@@ -7,8 +7,12 @@ export const THEME_LABEL: Record<Theme, string> = { system: "跟隨系統", ligh
 export const THEME_COLOR = { light: "#ffffff", dark: "#0d1117" } as const;
 export const THEME_COLOR_MEDIA = { light: "(prefers-color-scheme: light)", dark: "(prefers-color-scheme: dark)" } as const;
 
-/** Runs in <head> before first paint so a stored choice never flashes the other theme. */
-export const THEME_SCRIPT = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+/**
+ * Runs in <head> before first paint so a stored choice never flashes the other theme,
+ * and points the theme-color metas (rendered just above it) at the forced theme's colour.
+ */
+export const THEME_SCRIPT = `try{var t=localStorage.getItem("${KEY}"),c=${JSON.stringify(THEME_COLOR)};if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=c[t]})}}catch(e){}`;
+
 
 export function readTheme(): Theme {
   try {

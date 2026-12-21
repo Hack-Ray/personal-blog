@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { loadSiteContent } from "../content/load.ts";
@@ -31,19 +31,16 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: THEME_COLOR_MEDIA.light, color: THEME_COLOR.light },
-    { media: THEME_COLOR_MEDIA.dark, color: THEME_COLOR.dark },
-  ],
-};
-
 export default function RootLayout({ children }: { children: ReactNode }) {
   const { name, links, site } = loadSiteContent().profile;
   const { title } = site;
   return (
     <html lang="zh-Hant" suppressHydrationWarning>
       <head>
+        {/* Not viewport.themeColor: Next re-renders those on client navigation and would undo a forced theme's colour. */}
+        {(["light", "dark"] as const).map((scheme) => (
+          <meta key={scheme} name="theme-color" media={THEME_COLOR_MEDIA[scheme]} content={THEME_COLOR[scheme]} suppressHydrationWarning />
+        ))}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* Not metadata.alternates: every page sets its own alternates.canonical, which replaces the layout's. */}
         <link rel="alternate" type="application/rss+xml" title={title} href={absoluteUrl("/feed.xml")} />

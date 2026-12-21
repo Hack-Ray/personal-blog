@@ -105,6 +105,9 @@ test("the mobile browser bar colour follows the system scheme and a forced theme
   await toggle.click();
   await toggle.click();
   await expect.poll(bar).toBe("#0d1117");
+  await page.getByRole("navigation").getByRole("link", { name: "文章" }).click();
+  await expect(page).toHaveURL(/\/posts\/$/);
+  await expect.poll(bar).toBe("#0d1117");
   await page.reload();
   await expect.poll(bar).toBe("#0d1117");
   await toggle.click();
