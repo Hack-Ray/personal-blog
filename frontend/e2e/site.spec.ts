@@ -281,3 +281,17 @@ test.describe("on a touch screen", () => {
     expect(shared).toEqual({ url: "https://example.com/personal-blog/posts/nextjs-static-export/", title: "Next.js Static Export 部署到 GitHub Pages" });
   });
 });
+
+test("a wrapped article title splits into lines of similar width on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(SYNTAX_POST);
+  const widths = await page.getByRole("heading", { level: 1 }).evaluate((h1) => {
+    const range = document.createRange();
+    range.selectNodeContents(h1);
+    const lines = new Map<number, number>();
+    for (const r of range.getClientRects()) lines.set(Math.round(r.top), (lines.get(Math.round(r.top)) ?? 0) + r.width);
+    return [...lines.values()];
+  });
+  expect(widths.length).toBeGreaterThan(1);
+  expect(Math.min(...widths) / Math.max(...widths)).toBeGreaterThan(0.6);
+});
