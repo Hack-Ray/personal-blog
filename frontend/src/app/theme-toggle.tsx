@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
-import { readTheme, setTheme, THEME_LABEL, THEMES, type Theme } from "../theme.ts";
+import { readTheme, setTheme, syncThemeColor, THEME_LABEL, THEMES, type Theme } from "../theme.ts";
 
 // Inline SVG: the ◐ ☀ ☾ glyphs are missing or tiny in common system fonts.
 const ICON: Record<Theme, ReactNode> = {
@@ -22,7 +22,11 @@ const ICON: Record<Theme, ReactNode> = {
 
 export function ThemeToggle() {
   const [theme, setCurrent] = useState<Theme>("system");
-  useEffect(() => setCurrent(readTheme()), []);
+  useEffect(() => {
+    const stored = readTheme();
+    setCurrent(stored);
+    syncThemeColor(stored);
+  }, []);
 
   const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]!;
   return (

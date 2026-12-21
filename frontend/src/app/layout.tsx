@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { loadSiteContent } from "../content/load.ts";
 import { absoluteUrl, BASE_PATH, DEFAULT_OG_IMAGE, siteOg } from "../site.ts";
 import "./globals.css";
-import { THEME_SCRIPT } from "../theme.ts";
+import { THEME_COLOR, THEME_COLOR_MEDIA, THEME_SCRIPT } from "../theme.ts";
 import { GitHubPinned } from "./github-pinned.tsx";
 import { HeaderSearch } from "./header-search.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
@@ -30,6 +30,13 @@ export function generateMetadata(): Metadata {
     verification: googleVerification ? { google: googleVerification } : undefined,
   };
 }
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: THEME_COLOR_MEDIA.light, color: THEME_COLOR.light },
+    { media: THEME_COLOR_MEDIA.dark, color: THEME_COLOR.dark },
+  ],
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const { name, links, site } = loadSiteContent().profile;
