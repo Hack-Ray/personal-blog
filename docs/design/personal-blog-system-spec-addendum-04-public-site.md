@@ -251,6 +251,7 @@
 - **Consequences**：
   - 搜尋頁刻意 `noindex`，Lighthouse 的 `is-crawlable` 必然失敗，所以該頁 seo 最低分是 60。
   - 文章頁的 LCP 是內文圖片，performance 較低（本機 80 至 85），最低分 70。
+  - 搜尋頁的結果要等 JS 載入、再下載搜尋資料後才在瀏覽器端渲染，LCP 是結果摘要，約 4.4 秒。2026-11 起 runner 上 performance 在 84 至 86 間擺盪，在 85 的門檻上隨機失敗並曾讓一次部署被跳過；預先載入搜尋資料無改善。2026-12-21 使用者決定該頁 performance 最低分改為 80。
   - Lighthouse 執行時封鎖 `giscus.app`：它是第三方、需要網路，結果不屬於本站，且在沙箱中會造成 console 錯誤。
   - 分數在 GitHub runner 上會有雜訊，所以 performance 的門檻低於本機量測值約 10 到 15 分。
 
