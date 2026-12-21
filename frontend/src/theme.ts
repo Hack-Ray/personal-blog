@@ -7,11 +7,14 @@ export const THEME_LABEL: Record<Theme, string> = { system: "跟隨系統", ligh
 export const THEME_COLOR = { light: "#ffffff", dark: "#0d1117" } as const;
 export const THEME_COLOR_MEDIA = { light: "(prefers-color-scheme: light)", dark: "(prefers-color-scheme: dark)" } as const;
 
+const OVERRIDE = "theme-color-override";
+
 /**
- * Runs in <head> before first paint so a stored choice never flashes the other theme,
- * and points the theme-color metas (rendered just above it) at the forced theme's colour.
+ * Runs in <head> before first paint so a stored choice never flashes the other theme.
+ * A forced theme also gets its own theme-color meta, first in <head> so it wins over the
+ * layout's per-scheme metas, which React owns and must not be edited.
  */
-export const THEME_SCRIPT = `try{var t=localStorage.getItem("${KEY}"),c=${JSON.stringify(THEME_COLOR)};if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=c[t]})}}catch(e){}`;
+export const THEME_SCRIPT = `try{var t=localStorage.getItem("${KEY}"),c=${JSON.stringify(THEME_COLOR)};if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;var m=document.createElement("meta");m.name="theme-color";m.id="${OVERRIDE}";m.content=c[t];document.head.prepend(m)}}catch(e){}`;
 
 
 export function readTheme(): Theme {
@@ -38,10 +41,12 @@ export function setTheme(theme: Theme): void {
 
 export const giscusTheme = (theme: Theme): string => (theme === "system" ? "preferred_color_scheme" : theme);
 
-/** The theme-color metas follow the system scheme; a forced theme points both at its own colour. */
-export function syncThemeColor(theme: Theme): void {
-  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-    const own = meta.media === THEME_COLOR_MEDIA.dark ? "dark" : "light";
-    meta.content = THEME_COLOR[theme === "system" ? own : theme];
+function syncThemeColor(theme: Theme): void {
+  let meta = document.getElementById(OVERRIDE) as HTMLMetaElement | null;
+  if (theme === "system") return meta?.remove();
+  if (!meta) {
+    meta = Object.assign(document.createElement("meta"), { name: "theme-color", id: OVERRIDE });
+    document.head.prepend(meta);
   }
+  meta.content = THEME_COLOR[theme];
 }

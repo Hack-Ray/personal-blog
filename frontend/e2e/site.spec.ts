@@ -110,8 +110,10 @@ test("the mobile browser bar colour follows the system scheme and a forced theme
   await expect.poll(bar).toBe("#0d1117");
   await page.reload();
   await expect.poll(bar).toBe("#0d1117");
+  await expect(metas).toHaveCount(3);
   await toggle.click();
   await expect.poll(bar).toBe("#ffffff");
+  await expect(metas).toHaveCount(2);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(bar).toBe("#0d1117");
 });

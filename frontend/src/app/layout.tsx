@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* Not viewport.themeColor: Next re-renders those on client navigation and would undo a forced theme's colour. */}
         {(["light", "dark"] as const).map((scheme) => (
-          <meta key={scheme} name="theme-color" media={THEME_COLOR_MEDIA[scheme]} content={THEME_COLOR[scheme]} suppressHydrationWarning />
+          <meta key={scheme} name="theme-color" media={THEME_COLOR_MEDIA[scheme]} content={THEME_COLOR[scheme]} />
         ))}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* Not metadata.alternates: every page sets its own alternates.canonical, which replaces the layout's. */}
