@@ -14,6 +14,9 @@
   --callout-warning: #9a6700;
   --callout-caution: #d1242f;
   --mark: #fff1a8;
+  /* Brand accent for decoration and state; links keep --link. Forks change these two. */
+  --accent: #0f766e;
+  --accent-soft: #e6f4f2;
   /* Spacing scale: multiples of 4px. */
   --space-1: 4px;
   --space-2: 8px;
@@ -45,6 +48,8 @@
     --callout-warning: #d29922;
     --callout-caution: #f85149;
     --mark: #5c4a00;
+    --accent: #2dd4bf;
+    --accent-soft: #0f2a2a;
   }
 }
 
@@ -66,6 +71,8 @@
   --callout-warning: #d29922;
   --callout-caution: #f85149;
   --mark: #5c4a00;
+  --accent: #2dd4bf;
+  --accent-soft: #0f2a2a;
 }
 
 body {
@@ -283,8 +290,8 @@ input:focus-visible {
 }
 
 .toc a[aria-current] {
-  border-left-color: var(--link);
-  background: var(--code-bg);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
   color: var(--fg);
   font-weight: 600;
 }
@@ -1025,7 +1032,7 @@ input[type="search"] {
 }
 
 .taxon-tabs a[aria-current="page"] {
-  color: var(--link);
+  color: var(--accent);
   font-weight: 700;
 }
 
@@ -1064,9 +1071,10 @@ input[type="search"] {
 .pin-badge {
   margin-right: var(--space-2);
   padding: 1px var(--space-2);
-  border: 1px solid var(--link);
+  border: 1px solid var(--accent);
   border-radius: 999px;
-  color: var(--link);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 0.75em;
   vertical-align: 2px;
 }
@@ -1074,8 +1082,8 @@ input[type="search"] {
 .series {
   margin: 1em 0;
   padding: var(--space-2) var(--space-4);
-  border-left: 4px solid var(--link);
-  background: var(--code-bg);
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
   font-size: 0.9em;
 }
 
@@ -1132,7 +1140,7 @@ input[type="search"] {
   right: 0;
   z-index: 20;
   height: 3px;
-  background: var(--link);
+  background: var(--accent);
   transform-origin: left;
 }
 
