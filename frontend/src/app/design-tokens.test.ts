@@ -15,3 +15,10 @@ test("margins, paddings and gaps use the spacing scale instead of its raw px val
   );
   assert.deepEqual(raw, []);
 });
+
+test("radii and shadows use their tokens instead of the raw values", () => {
+  const tokens = new Map([...css.matchAll(/--((?:radius|shadow)[\w-]*): ([^;]+);/g)].map((m) => [m[2]!, m[1]!]));
+  assert.ok(tokens.size >= 6, "radius and shadow tokens are defined");
+  const raw = [...css.matchAll(/^\s*(border-radius|box-shadow): ([^;]+);/gm)].filter((m) => tokens.has(m[2]!)).map((m) => `${m[1]}: ${m[2]} -> var(--${tokens.get(m[2]!)})`);
+  assert.deepEqual(raw, []);
+});

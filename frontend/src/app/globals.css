@@ -26,6 +26,12 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --shadow-1: 0 4px 12px rgb(0 0 0 / 0.12);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.12);
   /* Type scale: sizes hold at the minimum up to 480px wide, then grow to the max at 1280px. */
   --step-1: clamp(1.1rem, 1.04rem + 0.2vw, 1.2rem);
   --step-2: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
@@ -164,7 +170,7 @@ header nav form {
   color: inherit;
   background: none;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -186,8 +192,8 @@ header nav form {
   padding: var(--space-2) var(--space-3);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
 }
 
 .search-preview p {
@@ -323,8 +329,8 @@ input:focus-visible {
   z-index: 20;
   height: 40px;
   padding: 0 14px;
-  border-radius: 20px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-1);
 }
 
 .toc-toggle:hover,
@@ -382,7 +388,7 @@ main:has(> article) > .github-pinned {
   gap: var(--space-1);
   padding: 10px var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   color: var(--fg);
   text-decoration: none;
 }
@@ -584,7 +590,7 @@ mark {
   width: 160px;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: var(--radius);
   margin-top: var(--space-1);
 }
 
@@ -597,7 +603,7 @@ mark {
 pre {
   padding: var(--space-3);
   overflow-x: auto;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--code-bg);
 }
 
@@ -620,7 +626,7 @@ pre {
 
 .article-body :not(pre) > code {
   padding: 0.15em 0.4em;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--code-bg);
   font-size: 0.875em;
 }
@@ -854,7 +860,7 @@ input[type="search"] {
   color: var(--fg);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
 .links {
@@ -902,7 +908,7 @@ input[type="search"] {
   padding: var(--space-4);
   background: var(--code-bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .project-card h3 {
@@ -931,7 +937,7 @@ input[type="search"] {
   line-height: 1.8;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .project-tags-more summary {
@@ -969,7 +975,7 @@ input[type="search"] {
   color: var(--muted);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.15s;
@@ -1050,7 +1056,7 @@ input[type="search"] {
   align-items: baseline;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .related {
@@ -1072,7 +1078,7 @@ input[type="search"] {
   margin-right: var(--space-2);
   padding: 1px var(--space-2);
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 0.75em;
@@ -1157,7 +1163,7 @@ input[type="search"] {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 50%;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  box-shadow: var(--shadow-1);
   cursor: pointer;
   transition: opacity 0.2s;
 }
