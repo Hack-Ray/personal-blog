@@ -22,3 +22,12 @@ test("radii and shadows use their tokens instead of the raw values", () => {
   const raw = [...css.matchAll(/^\s*(border-radius|box-shadow): ([^;]+);/gm)].filter((m) => tokens.has(m[2]!)).map((m) => `${m[1]}: ${m[2]} -> var(--${tokens.get(m[2]!)})`);
   assert.deepEqual(raw, []);
 });
+
+test("body text names a Traditional Chinese face for macOS, Windows and Linux before the generic fallback", () => {
+  const stack = /\nbody \{[^}]*font-family: ([^;]+);/.exec(css)![1]!.split(",").map((f) => f.trim().replace(/"/g, ""));
+  const generic = stack.indexOf("sans-serif");
+  for (const face of ["PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC"]) {
+    assert.ok(stack.indexOf(face) > 0 && stack.indexOf(face) < generic, `${face} in ${stack.join(", ")}`);
+  }
+  assert.equal(stack[0], "system-ui", "Latin text keeps the system UI font");
+});

@@ -85,7 +85,8 @@ body {
   margin: 0;
   color: var(--fg);
   background: var(--bg);
-  font-family: system-ui, "Noto Sans TC", sans-serif;
+  /* Latin from the system UI font; CJK from each platform's Traditional Chinese face, so Windows never falls back to a serif. */
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
   line-height: 1.7;
 }
 
