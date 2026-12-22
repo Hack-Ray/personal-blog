@@ -308,6 +308,23 @@ test("closing stops the save planned for an edit made during a failing save", as
   assert.equal(attempts, afterClose);
 });
 
+test("closing after a lost answer still saves the edit made since", async () => {
+  const server = fakeServer();
+  const sync = new DraftSync(server.api, "D", { revision: 1, content: content("initial") }, () => {}, 1000, 1000);
+  server.loseNextAnswer();
+  sync.edit(content("one"));
+  void sync.flush();
+  await server.releaseAll();
+  assert.equal(server.stored(), "one");
+  sync.edit(content("one two"));
+  void sync.close();
+  for (let i = 0; i < 50 && server.stored() !== "one two"; i++) {
+    await server.releaseAll();
+    await new Promise((r) => setTimeout(r, 1));
+  }
+  assert.equal(server.stored(), "one two");
+});
+
 test("a save the server rejects as invalid is not retried", async () => {
   const server = fakeServer();
   let calls = 0;

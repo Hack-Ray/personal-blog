@@ -69,10 +69,11 @@ export class DraftSync {
     this.flushIn(this.debounceMs);
   }
 
-  /** Replaces the save that is waiting, so close() can cancel the only one there is. */
+  /** Replaces the save that is waiting, so close() can cancel the only one there is. Works after close()
+   * too: an edit that could not be sent yet must still be saved. */
   private flushIn(ms: number): void {
     clearTimeout(this.timer);
-    if (!this.closed) this.timer = setTimeout(() => void this.flush(), ms);
+    this.timer = setTimeout(() => void this.flush(), ms);
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -93,7 +94,7 @@ export class DraftSync {
    * waiting twice as long each time up to a minute. A 401 waits for sign-in
    * (SIGNED_IN), and other 4xx answers will not change on their own. */
   private retryLater(e: unknown): void {
-    if (e instanceof ApiError && e.status < 500) return;
+    if (this.closed || (e instanceof ApiError && e.status < 500)) return;
     const delay = Math.min(this.retryMs * 2 ** this.failures, 60_000);
     this.failures += 1;
     this.flushIn(delay);
