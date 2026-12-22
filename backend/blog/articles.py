@@ -189,10 +189,10 @@ def list_articles(session: Session, state: ArticleState | None = None) -> list[A
     return list(session.scalars(query))
 
 
-def _snapshot_before_overwrite(session: Session, draft: WorkingDraft, new_markdown: str) -> None:
+def _snapshot_before_overwrite(session: Session, draft: WorkingDraft, new_markdown: str, *, always: bool) -> None:
     """Keeps the Markdown an Auto Save is about to replace (Baseline 6.2):
     the first change of an editing cycle, then at most one per 10 minutes,
-    plus any single change of 500 characters or more."""
+    plus any single change of 500 characters or more, or always."""
     old = draft.markdown
     if old == new_markdown or not old.strip():
         return
@@ -201,7 +201,7 @@ def _snapshot_before_overwrite(session: Session, draft: WorkingDraft, new_markdo
         return
     due = last is None or datetime.now(UTC) - last.created_at >= SNAPSHOT_INTERVAL
     big = abs(len(new_markdown) - len(old)) >= SNAPSHOT_BIG_CHANGE
-    if not (due or big):
+    if not (always or due or big):
         return
     session.add(DraftSnapshot(article_id=draft.article_id, revision=draft.revision, markdown=old))
     session.flush()
@@ -209,10 +209,10 @@ def _snapshot_before_overwrite(session: Session, draft: WorkingDraft, new_markdo
     session.execute(sql_delete(DraftSnapshot).where(DraftSnapshot.article_id == draft.article_id, DraftSnapshot.id.not_in(keep)))
 
 
-def save_draft(session: Session, doc_id: str, base_revision: int, content: DraftContent) -> WorkingDraft:
+def save_draft(session: Session, doc_id: str, base_revision: int, content: DraftContent, *, always_snapshot: bool = False) -> WorkingDraft:
     """Auto Save. Rejects a save based on any revision but the current one."""
     draft = _locked_draft(session, doc_id, Action.EDIT, base_revision)
-    _snapshot_before_overwrite(session, draft, content.markdown)
+    _snapshot_before_overwrite(session, draft, content.markdown, always=always_snapshot)
     _apply(session, draft, content)
     draft.revision += 1
     session.commit()
@@ -265,13 +265,13 @@ def list_snapshots(session: Session, doc_id: str) -> list[DraftSnapshot]:
 
 
 def restore_snapshot(session: Session, doc_id: str, snapshot_id: int, base_revision: int) -> WorkingDraft:
-    """Writes a snapshot's Markdown back through Auto Save, so the content it
-    replaces is itself snapshotted and the restore can be undone."""
+    """Writes a snapshot's Markdown back through Auto Save. The content it
+    replaces is always snapshotted first, so the restore can be undone."""
     article = get_article(session, doc_id)
     snapshot = session.get(DraftSnapshot, snapshot_id)
     if snapshot is None or snapshot.article_id != article.id:
         raise SnapshotNotFound(snapshot_id)
-    return save_draft(session, doc_id, base_revision, DraftContent.of(article.draft, markdown=snapshot.markdown))
+    return save_draft(session, doc_id, base_revision, DraftContent.of(article.draft, markdown=snapshot.markdown), always_snapshot=True)
 
 
 def set_pinned(session: Session, doc_id: str, pinned: bool) -> Article:
