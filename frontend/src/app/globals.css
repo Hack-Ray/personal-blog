@@ -639,12 +639,51 @@ main:has(> article) > .github-pinned {
 /* The title link stretches over the whole card; topic and tag links sit above it. */
 .article-card {
   position: relative;
+  isolation: isolate;
 }
 
+/* The hover surface and the link over it. They reach past the text on both sides and over the 1px border below. */
+.article-card::before,
 .article-card .post-link::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 calc(-1 * var(--space-3)) -1px;
+}
+
+.article-card::before {
+  z-index: -1;
+  background: var(--code-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .article-card:hover {
+    border-bottom-color: transparent;
+  }
+
+  .article-card:hover::before {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .article-card,
+    .article-card::before {
+      transition: 0.15s ease;
+      transition-property: transform, opacity, border-color;
+    }
+
+    .article-card:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Keep covering the 2px the card lifted from, or a pointer there would drop it and lift it again. */
+    .article-card:hover::before,
+    .article-card:hover .post-link::after {
+      bottom: -3px;
+    }
+  }
 }
 
 .article-card:hover .post-link {
