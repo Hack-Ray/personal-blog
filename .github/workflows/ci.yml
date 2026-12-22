@@ -29,12 +29,15 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      # A tag can be moved to other code; a commit can't. Dependabot updates the commit and the version comment.
+      - name: Check that actions are pinned to commits
+        run: "! grep -rnE '^ *(- )?uses: [^.]' ../.github/workflows | grep -vE '@[0-9a-f]{40} # v[0-9]'"
       - name: Test Lighthouse selection policy
         run: node --test ../.github/scripts/lighthouse-needed.test.mjs
       - name: Select Lighthouse check
@@ -54,7 +57,7 @@ jobs:
       # browser tests with Playwright's list of what to install. The build needs
       # Chromium too, for the sample post's Mermaid diagram (FE-023).
       - id: playwright-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
@@ -86,7 +89,7 @@ jobs:
         if: steps.lighthouse.outputs.run == 'true'
         run: npm run lighthouse
       - if: always() && steps.lighthouse.outputs.run == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse-reports
           path: frontend/lighthouse-reports/
@@ -107,8 +110,8 @@ jobs:
       run:
         working-directory: cms
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -139,16 +142,16 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql+psycopg://blog:blog@127.0.0.1:5432/blog_test
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # test_exporter runs the frontend snapshot parser on the exported files.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
       - run: uv sync --locked
       - run: python scripts/test-cloud-deploy.py
       - run: uv run ruff check

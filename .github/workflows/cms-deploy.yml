@@ -46,7 +46,7 @@ jobs:
       CMS_AWS_REGION: ${{ vars.CMS_AWS_REGION }}
       CMS_INSTANCE_ID: ${{ vars.CMS_INSTANCE_ID }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate deployment settings
         run: |
           set -euo pipefail
@@ -94,7 +94,7 @@ jobs:
           printf -v quoted '%q ' "${args[@]}"
           echo "DEPLOY_ARGS=$quoted" >> "$GITHUB_ENV"
       - if: env.DEPLOY_VIA == 'tailscale'
-        uses: tailscale/github-action@v4
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
@@ -105,7 +105,7 @@ jobs:
           set -euo pipefail
           tailscale ssh "$CMS_SSH_USER@$CMS_HOST" "bash -s -- $DEPLOY_ARGS" < backend/scripts/deploy-cloud.sh
       - if: env.DEPLOY_VIA == 'ssm'
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.CMS_AWS_ROLE_ARN }}
           aws-region: ${{ vars.CMS_AWS_REGION }}
