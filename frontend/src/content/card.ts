@@ -14,8 +14,16 @@ export const THUMBNAIL_WIDTH = 320;
  * The build writes a THUMBNAIL_WIDTH-wide WebP of every raster image to
  * thumbs/ (scripts/copy-snapshot-images.ts); SVGs scale, so they are used as is.
  */
-export const thumbnailOf = (image: string): string =>
-  image.endsWith(".svg") ? image : `thumbs/${image.slice("images/".length).replace(/\.[^.]+$/, "")}.webp`;
+export const thumbnailOf = (image: string): string => webpIn("thumbs", image);
+
+/** Twice the 720px content column, for sharp screens. */
+export const BANNER_WIDTH = 1440;
+
+/** Like thumbnailOf, but BANNER_WIDTH wide, and written only for the covers of pinned articles. */
+export const bannerOf = (image: string): string => webpIn("banners", image);
+
+const webpIn = (dir: string, image: string): string =>
+  image.endsWith(".svg") ? image : `${dir}/${image.slice("images/".length).replace(/\.[^.]+$/, "")}.webp`;
 
 const DESCRIPTION_TITLES = 3;
 

@@ -6,7 +6,7 @@ import { renderMarkdown } from "./markdown.ts";
 import type { DocId, Slug } from "./model.ts";
 import { ContentError, DEFAULT_PROFILE, DEFAULT_SITE, parseSnapshot, type Snapshot } from "./parse.ts";
 import { archive, findArticle, inSeries, inTopic, neighbors, page, PAGE_SIZE, pinned, postPath, postSegments, published, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
-import { coverOf, excerptOf, thumbnailOf } from "./card.ts";
+import { bannerOf, coverOf, excerptOf, thumbnailOf } from "./card.ts";
 import { sitemapEntries } from "./sitemap.ts";
 
 const A = "01K7M4Y7P65BDCF8AHRTQY7ZQA";
@@ -389,10 +389,12 @@ test("the author's excerpt and cover win over the ones derived from the Markdown
   assert.deepEqual([excerptOf(b), coverOf(b)], ["Opening text", "images/first.webp"]);
 });
 
-test("raster images get a WebP thumbnail and SVGs are used as is", () => {
+test("raster images get a WebP thumbnail and banner, and SVGs are used as is", () => {
   assert.equal(thumbnailOf("images/abc.png"), "thumbs/abc.webp");
   assert.equal(thumbnailOf("images/abc.webp"), "thumbs/abc.webp");
   assert.equal(thumbnailOf("images/abc.svg"), "images/abc.svg");
+  assert.equal(bannerOf("images/abc.png"), "banners/abc.webp");
+  assert.equal(bannerOf("images/abc.svg"), "images/abc.svg");
 });
 
 test("pinned lists pinned articles, most recently pinned first", () => {
