@@ -2,6 +2,7 @@ import { absoluteUrl } from "../site.ts";
 import { excerptOf } from "./card.ts";
 import type { Profile, PublishedArticle } from "./model.ts";
 import { postPath } from "./queries.ts";
+import { wordCount } from "./reading.ts";
 import { shareImageOf } from "./share-image.ts";
 
 /** schema.org Person for the site's author, described by the About page. */
@@ -33,6 +34,10 @@ export function blogPosting(a: PublishedArticle, profile: Pick<Profile, "name" |
     author: person(profile),
     ...(a.tags.length > 0 && { keywords: a.tags.map((t) => t.name) }),
     articleSection: a.topic.name,
+    wordCount: wordCount(a.markdown),
+    ...(a.series && {
+      isPartOf: { "@type": "CreativeWorkSeries", name: a.series.name, url: absoluteUrl(`/series/${a.series.slug}/`) },
+    }),
     inLanguage: "zh-Hant",
   };
 }

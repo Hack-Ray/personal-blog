@@ -89,6 +89,14 @@ test("the About page keeps each period beside its role and shows projects as car
   await expect(card.locator(".tag-chip")).toHaveText(project.tags);
 });
 
+test("the About page's experience is a timeline: a dot at each job and a line between them", async ({ page }) => {
+  await page.goto("about/");
+  const jobs = page.locator(".experience-list li");
+  await expect(jobs).toHaveCount(profile.experience.length);
+  const parts = await jobs.evaluateAll((items) => items.map((li) => ["::before", "::after"].map((p) => getComputedStyle(li, p).content !== "none")));
+  expect(parts).toEqual([[true, true], [true, false]]);
+});
+
 test("the About page opens with a card of who the author is and how to reach them", async ({ page }) => {
   await page.goto("about/");
   const card = page.locator(".profile-card");

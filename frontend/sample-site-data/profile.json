@@ -15,6 +15,12 @@
       "organization": "範例科技",
       "period": "2023 年至今",
       "description": "設計並維護內部 API 與資料管線。"
+    },
+    {
+      "role": "軟體工程師",
+      "organization": "範例工作室",
+      "period": "2020 年至 2023 年",
+      "description": "開發客戶網站，並導入自動化測試。"
     }
   ],
   "projects": [

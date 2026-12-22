@@ -1270,26 +1270,52 @@ input[type="search"] {
   padding: 0;
 }
 
+/* A timeline: a line down the left with a dot at each entry. */
 .experience-list li {
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--border);
+  position: relative;
+  padding: 0 0 var(--space-5) var(--space-5);
+  overflow-wrap: anywhere;
+  /* Print the dots and the line, which are backgrounds. */
+  print-color-adjust: exact;
+}
+
+.experience-list li::before {
+  content: "";
+  position: absolute;
+  top: calc(0.85em - 5px);
+  left: 0;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+/* From below this dot to just above the next one. */
+.experience-list li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(0.85em + 9px);
+  bottom: calc(9px - 0.85em);
+  left: 4px;
+  width: 2px;
+  background: var(--border);
+}
+
+.experience-list li:last-child {
+  padding-bottom: 0;
 }
 
 .experience-list p {
   margin: var(--space-1) 0 0;
 }
 
-/* The period stays on one line and drops below the title only when the row runs out of room. */
+/* The period drops below the title when the row runs out of room, and wraps only when it is wider than the row. */
 .experience-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: 0 var(--space-4);
-}
-
-.experience-period {
-  white-space: nowrap;
 }
 
 .project-grid {

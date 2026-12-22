@@ -54,7 +54,7 @@ export default function AboutPage() {
                   <span>
                     <strong>{e.role}</strong> · {e.organization}
                   </span>
-                  <span className="meta experience-period">{e.period}</span>
+                  <span className="meta">{e.period}</span>
                 </div>
                 {e.description && <p>{e.description}</p>}
               </li>
