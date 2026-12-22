@@ -700,11 +700,15 @@ test("an article page carries a BlogPosting JSON-LD whose headline is the h1, an
   expect(crumbs.itemListElement.at(-1).name).toBe(h1);
 });
 
-test("the home page carries a WebSite JSON-LD and no Search Console tag by default", async ({ page }) => {
+test("the home page carries a WebSite JSON-LD, the listed articles, and no Search Console tag by default", async ({ page }) => {
   await page.goto("");
   const scripts = page.locator('script[type="application/ld+json"]');
-  await expect(scripts).toHaveCount(1);
-  expect(JSON.parse((await scripts.textContent()) ?? "")["@type"]).toBe("WebSite");
+  await expect(scripts).toHaveCount(2);
+  const [site, collection] = (await scripts.allTextContents()).map((t) => JSON.parse(t));
+  expect(site["@type"]).toBe("WebSite");
+  expect(collection["@type"]).toBe("CollectionPage");
+  const titles = await page.locator(".article-list .post-link").allInnerTexts();
+  expect(collection.mainEntity.itemListElement.map((i: { name: string }) => i.name)).toEqual(titles);
   await expect(page.locator('meta[name="google-site-verification"]')).toHaveCount(0);
 });
 

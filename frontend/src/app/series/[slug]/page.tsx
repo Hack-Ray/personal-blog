@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { taxonDescription } from "../../../content/card.ts";
 import { loadSiteContent } from "../../../content/load.ts";
 import { inSeries, seriesList } from "../../../content/queries.ts";
+import { collectionPage } from "../../../content/structured-data.ts";
 import { ArticleList } from "../../article-list.tsx";
+import { JsonLd } from "../../json-ld.tsx";
 import { absoluteUrl } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
 
@@ -37,6 +39,7 @@ export default async function SeriesPage({ params }: Props) {
   const articles = inSeries(loadSiteContent(), t.slug);
   return (
     <>
+      <JsonLd data={collectionPage(t.name, `/series/${t.slug}/`, articles)} />
       <h1>{t.name}</h1>
       <p className="meta">{`系列文章，共 ${articles.length} 篇，由舊到新排列。`}</p>
       <ArticleList articles={articles} />

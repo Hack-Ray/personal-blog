@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { taxonDescription } from "../../../content/card.ts";
 import { loadSiteContent } from "../../../content/load.ts";
 import { isThinTag, tags, withTag } from "../../../content/queries.ts";
+import { collectionPage } from "../../../content/structured-data.ts";
 import { ArticleList } from "../../article-list.tsx";
+import { JsonLd } from "../../json-ld.tsx";
 import { absoluteUrl } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
 
@@ -35,10 +37,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function TagPage({ params }: Props) {
   const t = await tag(params);
+  const articles = withTag(loadSiteContent(), t.slug);
   return (
     <>
+      <JsonLd data={collectionPage(`#${t.name}`, `/tags/${t.slug}/`, articles)} />
       <h1>#{t.name}</h1>
-      <ArticleList articles={withTag(loadSiteContent(), t.slug)} />
+      <ArticleList articles={articles} />
     </>
   );
 }

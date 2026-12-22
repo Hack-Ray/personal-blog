@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DocId, PublishedArticle, Slug } from "./model.ts";
-import { blogPosting, breadcrumbList, jsonLd, profilePage, webSite } from "./structured-data.ts";
+import { blogPosting, breadcrumbList, collectionPage, jsonLd, profilePage, webSite } from "./structured-data.ts";
 
 const taxon = (name: string) => ({ slug: name.toLowerCase() as Slug, name });
 const profile = { name: "Ray", links: [] };
@@ -97,4 +97,14 @@ test("jsonLd round-trips and cannot close the script element", () => {
   const out = jsonLd(d);
   assert.ok(!out.includes("<"));
   assert.deepEqual(JSON.parse(out), d);
+});
+
+test("a list page names its articles in the order shown", () => {
+  const second = { ...base, docId: "01K7M4Y7P65BDCF8AHRTQY7ZQB" as DocId, slug: "second" as Slug, title: "第二篇" };
+  const d = collectionPage("文章", "/posts/", [second, base]);
+  assert.equal(d["@type"], "CollectionPage");
+  assert.ok(d.url.endsWith("/posts/"));
+  assert.equal(d.mainEntity.numberOfItems, 2);
+  assert.deepEqual(d.mainEntity.itemListElement.map((i) => [i.position, i.name]), [[1, "第二篇"], [2, "標題"]]);
+  assert.ok(d.mainEntity.itemListElement[0]!.url.endsWith("/posts/second/"));
 });

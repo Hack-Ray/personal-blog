@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { loadSiteContent } from "../content/load.ts";
 import { pinned, published } from "../content/queries.ts";
-import { jsonLd, webSite } from "../content/structured-data.ts";
+import { collectionPage, webSite } from "../content/structured-data.ts";
 import { absoluteUrl, BASE_PATH } from "../site.ts";
 import { ArticleList } from "./article-list.tsx";
+import { JsonLd } from "./json-ld.tsx";
 
 export const metadata: Metadata = { alternates: { canonical: absoluteUrl("/") } };
 
@@ -17,9 +18,11 @@ export default function HomePage() {
   const latest = published(content)
     .filter((a) => !a.pinnedAt)
     .slice(0, LATEST);
+  const listed = [...top, ...latest];
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(webSite(content.profile.site)) }} />
+      <JsonLd data={webSite(content.profile.site)} />
+      <JsonLd data={collectionPage(title, "/", listed)} />
       <section className="hero">
         <img src={`${BASE_PATH}/icon.svg`} alt="" width="80" height="80" />
         <div>
@@ -36,7 +39,7 @@ export default function HomePage() {
         </div>
       </section>
       <h2>最新文章</h2>
-      <ArticleList articles={[...top, ...latest]} showPinned />
+      <ArticleList articles={listed} showPinned />
       <p>
         <Link href="/posts/">所有文章</Link>
       </p>

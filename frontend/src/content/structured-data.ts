@@ -68,5 +68,26 @@ export function webSite(site: Profile["site"]) {
   };
 }
 
+/** schema.org ItemList of the articles a page lists, in its order. */
+export function itemList(articles: PublishedArticle[]) {
+  return {
+    "@type": "ItemList",
+    numberOfItems: articles.length,
+    itemListElement: articles.map((a, i) => ({ "@type": "ListItem", position: i + 1, name: a.title, url: absoluteUrl(postPath(a)) })),
+  };
+}
+
+/** schema.org CollectionPage for a page whose content is a list of articles. */
+export function collectionPage(name: string, path: string, articles: PublishedArticle[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name,
+    url: absoluteUrl(path),
+    inLanguage: "zh-Hant",
+    mainEntity: itemList(articles),
+  };
+}
+
 /** JSON for a <script type="application/ld+json"> body; `<` is escaped so "</script>" in a value cannot end the element. */
 export const jsonLd = (data: object): string => JSON.stringify(data).replace(/</g, "\\u003c");

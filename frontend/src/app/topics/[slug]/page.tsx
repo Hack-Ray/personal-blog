@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { taxonDescription } from "../../../content/card.ts";
 import { loadSiteContent } from "../../../content/load.ts";
 import { inTopic, topics } from "../../../content/queries.ts";
+import { collectionPage } from "../../../content/structured-data.ts";
 import { ArticleList } from "../../article-list.tsx";
+import { JsonLd } from "../../json-ld.tsx";
 import { absoluteUrl } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
 
@@ -34,10 +36,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function TopicPage({ params }: Props) {
   const t = await topic(params);
+  const articles = inTopic(loadSiteContent(), t.slug);
   return (
     <>
+      <JsonLd data={collectionPage(t.name, `/topics/${t.slug}/`, articles)} />
       <h1>{t.name}</h1>
-      <ArticleList articles={inTopic(loadSiteContent(), t.slug)} />
+      <ArticleList articles={articles} />
     </>
   );
 }

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { loadSiteContent } from "../../content/load.ts";
 import { page } from "../../content/queries.ts";
+import { collectionPage } from "../../content/structured-data.ts";
 import { ArticleList } from "../article-list.tsx";
+import { JsonLd } from "../json-ld.tsx";
 
 export const pageHref = (n: number) => (n === 1 ? "/posts/" : `/posts/page/${n}/`);
 
@@ -10,6 +12,7 @@ export function PostIndex({ n }: { n: number }) {
   const { articles, pages } = page(loadSiteContent(), n);
   return (
     <>
+      <JsonLd data={collectionPage("文章", pageHref(n), articles)} />
       <h1>文章</h1>
       <p className="meta">
         <Link href="/archive/">依年份瀏覽所有文章（可由舊到新排序）</Link>
