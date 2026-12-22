@@ -126,7 +126,7 @@ frontend 建置後，CI 還會檢查連結、頁面大小、無障礙（axe）�
 
 開發 CMS 介面時，可以在 `cms/` 執行 `npm run dev`，Vite 會把 `/api` 轉給 `127.0.0.1:8000` 的後端。
 
-合併到你的 fork 的 `main` 時，有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 才會重新部署網站，其他修改只跑 CI。各部分的細節：[`backend/README.md`](backend/README.md)、[`frontend/README.md`](frontend/README.md)、[`cms/README.md`](cms/README.md)。
+合併到你的 fork 的 `main` 時，有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 才會重新部署網站，其他修改只跑 CI。送出修改的規則見 [`CONTRIBUTING.md`](CONTRIBUTING.md)。各部分的細節：[`backend/README.md`](backend/README.md)、[`frontend/README.md`](frontend/README.md)、[`cms/README.md`](cms/README.md)。
 
 #### 5. 跟上原 repo 的更新
 
@@ -284,7 +284,7 @@ After the frontend build, CI also checks links, page weight, accessibility (axe)
 
 While working on the CMS UI, run `npm run dev` in `cms/`. Vite forwards `/api` to the backend on `127.0.0.1:8000`.
 
-A merge into your fork's `main` redeploys the site when it changes `frontend/`, `.nvmrc` or `deploy.yml`; other merges run CI only. Details for each part: [`backend/README.md`](backend/README.md), [`frontend/README.md`](frontend/README.md), [`cms/README.md`](cms/README.md).
+A merge into your fork's `main` redeploys the site when it changes `frontend/`, `.nvmrc` or `deploy.yml`; other merges run CI only. To contribute, see [`CONTRIBUTING.md`](CONTRIBUTING.md). Details for each part: [`backend/README.md`](backend/README.md), [`frontend/README.md`](frontend/README.md), [`cms/README.md`](cms/README.md).
 
 #### 5. Keep your fork up to date
 
