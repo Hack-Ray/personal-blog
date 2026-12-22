@@ -3,7 +3,7 @@ import Link from "next/link";
 import { loadSiteContent } from "../content/load.ts";
 import { pinned, published } from "../content/queries.ts";
 import { jsonLd, webSite } from "../content/structured-data.ts";
-import { absoluteUrl } from "../site.ts";
+import { absoluteUrl, BASE_PATH } from "../site.ts";
 import { ArticleList } from "./article-list.tsx";
 
 export const metadata: Metadata = { alternates: { canonical: absoluteUrl("/") } };
@@ -20,8 +20,21 @@ export default function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(webSite(content.profile.site)) }} />
-      <h1>{title}</h1>
-      {description && <p className="site-intro">{description}</p>}
+      <section className="hero">
+        <img src={`${BASE_PATH}/icon.svg`} alt="" width="80" height="80" />
+        <div>
+          <h1>{title}</h1>
+          {description && <p className="site-intro">{description}</p>}
+          <p className="hero-actions">
+            <Link href="/posts/" className="button button-primary">
+              看文章
+            </Link>
+            <Link href="/about/" className="button">
+              關於我
+            </Link>
+          </p>
+        </div>
+      </section>
       <h2>最新文章</h2>
       <ArticleList articles={[...top, ...latest]} showPinned />
       <p>

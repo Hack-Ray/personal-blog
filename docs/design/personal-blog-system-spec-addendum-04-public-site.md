@@ -96,7 +96,7 @@
   - `title`（網站名稱）不可空白；`description`（網站簡介）可為空字串。
   - 網站名稱用於：預設頁面標題與標題範本（`文章 | <網站名稱>`）、頁首的網站名稱、RSS 自動探索 `<link rel="alternate">` 的 `title`、`og:site_name`、RSS 頻道的 `<title>`。
   - 網站簡介不為空時，作為 layout 的 `description` meta（首頁與沒有自己 description 的頁面沿用）與 RSS 頻道的 `<description>`。RSS 2.0 要求頻道一定要有說明，所以簡介為空時 RSS 改用網站名稱。
-  - 首頁以網站名稱為 `h1`，網站簡介不為空時顯示在其下方，再接「最新文章」`h2` 與文章列表。
+  - 首頁以網站名稱為 `h1`，網站簡介不為空時顯示在其下方，旁邊是網站圖示（`icon.svg`，`profile.json` 沒有頭像欄位），下面是「看文章」與「關於我」兩個按鈕，再接「最新文章」`h2` 與文章列表。
   - `site` 在檔案中可省略：沒有 `profile.json`，或 `profile.json` 沒有 `site` 時，使用 `{title: "Personal Blog", description: ""}`。`site` 不是物件、名稱空白或欄位型別錯誤時 build 失敗。
   - CMS 的「網站與關於」頁（路由 `#/profile`）最上方是「網站」區塊，有「網站名稱」與「網站簡介」等欄位；驗證、未儲存提示與 409 衝突處理和頁面其他欄位相同。
 - **Consequences**：

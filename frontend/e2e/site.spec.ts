@@ -15,6 +15,16 @@ test("the home page shows the site name, its description and the latest posts he
   await expect(page.getByRole("heading", { level: 2, name: "最新文章" })).toBeVisible();
 });
 
+test("the home page's hero leads to the posts and the About page", async ({ page }) => {
+  for (const [label, url] of [["看文章", /\/posts\/$/], ["關於我", /\/about\/$/]] as const) {
+    await page.goto("");
+    const hero = page.locator(".hero");
+    await expect(hero.getByRole("heading", { level: 1 })).toHaveText(profile.site.title);
+    await hero.getByRole("link", { name: label }).click();
+    await expect(page).toHaveURL(url);
+  }
+});
+
 test("an article page starts its meta line with an author link to the About page", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const author = page.locator("main .meta").first().getByRole("link", { name: profile.name });
