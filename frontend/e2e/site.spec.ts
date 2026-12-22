@@ -675,3 +675,20 @@ test("a wrapped article title splits into lines of similar width on a phone", as
   expect(widths.length).toBeGreaterThan(1);
   expect(Math.min(...widths) / Math.max(...widths)).toBeGreaterThan(0.6);
 });
+
+test("the blocks after an article's text are each set off by a line and the same space", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  const comments = page.locator(".comments");
+  await expect(comments).toHaveCSS("border-top-width", "0px");
+  // giscus itself is a third party that tests do not load.
+  await comments.evaluate((section) => section.append(document.createElement("iframe")));
+  const styles = await page.locator(".related, .post-nav, .share, .comments").evaluateAll((blocks) =>
+    blocks.map((b) => {
+      const { marginTop, paddingTop, borderTop } = getComputedStyle(b);
+      return `${marginTop} ${paddingTop} ${borderTop}`;
+    }),
+  );
+  expect(styles).toHaveLength(4);
+  expect(new Set(styles).size).toBe(1);
+  expect(styles[0]).toMatch(/^32px 32px 1px solid /);
+});
