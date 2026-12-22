@@ -12,6 +12,7 @@ export function Suggestions() {
   if (posts.length === 0) return null;
   return (
     <section className="search-suggestions" aria-label="建議">
+      <p>也可以從這裡開始：</p>
       <h2>熱門主題</h2>
       <ul className="taxon-index">
         {taxonCounts(content, (a) => [a.topic])
