@@ -151,6 +151,20 @@ h3 {
   text-wrap: balance;
 }
 
+/* Sized so a line never holds more than 40 full-width characters: 18px in the 720px column. */
+.article-body {
+  font-size: clamp(1rem, 0.775rem + 0.75vw, 1.125rem);
+}
+
+.article-body h3 {
+  font-size: 1.1em;
+}
+
+/* Browsers shrink monospace to 13/16 only while the size around it is their default. */
+.article-body pre {
+  font-size: 0.8125em;
+}
+
 .article-body :is(p, li) {
   text-wrap: pretty;
 }

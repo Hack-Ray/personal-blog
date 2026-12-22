@@ -32,6 +32,21 @@ test("an article page starts its meta line with an author link to the About page
   await expect(author).toHaveAttribute("rel", "author");
 });
 
+test("article text holds at most 40 full-width characters a line, and is 16px with 13px code on phones", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  const paragraph = page.locator(".article-body > p").first();
+  const size = (locator: typeof paragraph) => locator.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const charsPerLine = async () => (await paragraph.boundingBox())!.width / (await size(paragraph));
+  for (const width of [390, 600, 720, 752, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await charsPerLine(), `${width}px`).toBeLessThanOrEqual(40.01);
+  }
+  expect(await charsPerLine()).toBeGreaterThanOrEqual(36);
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await size(paragraph)).toBe(16);
+  expect(await size(page.locator(".article-body pre code").first())).toBe(13);
+});
+
 test("the About page keeps each period beside its role and shows projects as cards with tag chips", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("about/");
