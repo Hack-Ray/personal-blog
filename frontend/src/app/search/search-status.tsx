@@ -4,8 +4,11 @@ import { startSearch, type SearchSnapshot } from "./load-index.ts";
 
 export function SearchStatus({ snapshot, count }: { snapshot: SearchSnapshot; count?: number }) {
   const failed = snapshot.phase === "metadata-error" || snapshot.phase === "body-error";
+  const loading = snapshot.phase === "idle" || snapshot.phase === "metadata-loading";
+  // Without a query there is nothing for the bars to stand for, so the text shows instead.
+  const bars = loading && count !== undefined;
   let message: string;
-  if (snapshot.phase === "idle" || snapshot.phase === "metadata-loading") {
+  if (loading) {
     message = "正在載入搜尋資料…";
   } else if (snapshot.phase === "metadata-error") {
     message = "無法載入搜尋資料。請重試；若持續失敗，請重新載入頁面。";
@@ -20,13 +23,28 @@ export function SearchStatus({ snapshot, count }: { snapshot: SearchSnapshot; co
   }
   return (
     <div className="search-status">
-      <p className="meta" role="status" data-search-phase={snapshot.phase}>{message}</p>
+      <p className={bars ? "visually-hidden" : "meta"} role="status" data-search-phase={snapshot.phase}>{message}</p>
+      {bars && <Skeleton />}
       {failed && (
         <div>
           <button type="button" onClick={() => { void startSearch(); }}>重試搜尋</button>{" "}
           <button type="button" onClick={() => window.location.reload()}>重新載入頁面</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Grey bars where the first results will be; the status above says the same to a screen reader. */
+function Skeleton() {
+  return (
+    <div className="skeleton" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <div key={i}>
+          <span />
+          <span />
+        </div>
+      ))}
     </div>
   );
 }

@@ -72,6 +72,34 @@ test("the search page adds body matches for an unchanged query as each year arri
   }
 });
 
+test("while the search data loads, bars stand in for the results and screen readers get the status", async ({ page }) => {
+  const pending = gate();
+  await page.route("**/search-metadata.json", async (route) => {
+    await pending.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto("search/");
+    await expect(page.locator("main [role=status]")).toHaveText("正在載入搜尋資料…");
+    await expect(page.locator("main [role=status]")).not.toHaveClass(/visually-hidden/);
+    await page.goto("search/?q=fastapi");
+    const skeleton = page.locator("main .skeleton");
+    await expect(skeleton).toBeVisible();
+    await expect(page.locator("main [role=status]")).toHaveText("正在載入搜尋資料…");
+    await page.goto("");
+    await page.getByRole("searchbox").first().fill("fastapi");
+    await expect(page.locator(".search-preview .skeleton")).toBeVisible();
+    pending.release();
+    await expect(page.locator(".search-preview li a").first()).toBeVisible();
+    await expect(page.locator(".skeleton")).toHaveCount(0);
+    await page.goto("search/");
+    await expect(page.getByText("在上方搜尋列輸入關鍵字。")).toBeVisible();
+    await expect(page.locator(".skeleton")).toHaveCount(0);
+  } finally {
+    pending.release();
+  }
+});
+
 test("a finished search without results suggests topics and the latest articles, and typing a match removes them", async ({ page }) => {
   await page.goto("search/?q=nosuchword");
   const suggestions = page.getByRole("region", { name: "建議" });

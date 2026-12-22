@@ -125,7 +125,7 @@
   - Release 狀態：`exported → pushed → dispatched → building → deployed`；也可能是 `superseded`（被較新的 release 或 run 取代，或部署步驟被跳過）或 `push_failed`／`dispatch_failed`／`failed`。
   - 以 workflow 的 `run-name: Deploy content <sha>` 找到對應的 run：只列出最近一次 dispatch 前 5 分鐘（容許 CMS 與 GitHub 的時鐘誤差）之後建立的 `workflow_dispatch` run，取 id 大於上次記錄的 run（重試會再啟動一次）；dispatch 後 30 分鐘還找不到記為 failed。run 被取消記為 superseded；run 成功但 `Deploy to GitHub Pages` 步驟被跳過也記為 superseded。
   - 只有最新一筆 release 可以重試；重試會從失敗的那一步繼續。新 release 建立時，較舊且還沒啟動部署的 release（exported、push_failed、pushed、dispatch_failed）標記為 superseded；已 dispatched／building 的留給 GitHub 的結果判斷。
-  - 狀態在開啟「網站發布」頁面時向 GitHub 查詢；有未完成的 release 時每 15 秒更新一次。不自動重試，失敗通知沿用 GitHub 的 Email（PUB-005）。
+  - 狀態在開啟「網站發布」頁面時向 GitHub 查詢；有未完成的 release 時每 15 秒更新一次。不自動重試，失敗通知是 GitHub 的 Email 與 issue（PUB-005）。
 - **Consequences**：測試以假的 GitHub API 與本機 bare repo 執行；作者在 2026-10-20 以真實的內容 repo 與 Pages 走完全流程。
 
 ### BE-011：Published Version 保留與清理

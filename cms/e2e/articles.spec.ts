@@ -65,6 +65,9 @@ test("an article is created, saved by itself, and published twice", async ({ pag
   await page.getByRole("link", { name: "← 文章列表" }).click();
   await expect(page.getByLabel("搜尋標題")).toHaveValue("測試 第一");
   await expect(row).toBeVisible();
+  await page.getByRole("button", { name: "清除篩選" }).click();
+  await expect(page.getByLabel("搜尋標題")).toHaveValue("");
+  await expect(page.getByLabel("搜尋標題")).toBeFocused();
 });
 
 test("an edit in a second tab is not overwritten: the first tab stops saving until it reloads", async ({ page, context }) => {

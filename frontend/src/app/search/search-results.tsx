@@ -47,7 +47,7 @@ export function SearchResults({ children }: { children: ReactNode }) {
       </ul>
       {nothingFound && (
         <>
-          <p>換個關鍵字，或減少字詞再試一次。也可以從這裡開始：</p>
+          <p>換個關鍵字，或減少字詞再試一次。</p>
           {children}
         </>
       )}

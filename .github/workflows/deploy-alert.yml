@@ -46,6 +46,8 @@ jobs:
             fi
             exit 0
           fi
+          # A push that changes nothing the site is built from (docs, backend, cms) has no deploy to fail.
+          if jq -se 'any(.[]; .name == "build" and .conclusion == "skipped")' <<< "$jobs" > /dev/null; then exit 0; fi
           failed=$(jq -rs '[.[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "`" + .name + "`"] | join("、")' <<< "$jobs")
           body="[這次部署]($RUN_URL)沒有完成，請打開連結看原因。
 

@@ -1,28 +1,35 @@
-import type { SiteContent } from "./model.ts";
-import { page, postPath, published, seriesList, tags, topics } from "./queries.ts";
+import type { PublishedArticle, SiteContent } from "./model.ts";
+import { inSeries, inTopic, page, postPath, published, seriesList, tags, topics, withTag } from "./queries.ts";
 
 interface SitemapEntry {
   path: string;
   lastModified?: Date;
 }
 
+const changed = (a: PublishedArticle): Date => a.updatedAt ?? a.publishedAt;
+
+/** When a page that lists these articles last changed: the latest publication or update among them. */
+const lastChange = (articles: PublishedArticle[]): Date | undefined =>
+  articles.map(changed).reduce<Date | undefined>((latest, d) => (latest && latest >= d ? latest : d), undefined);
+
 /** Every indexable page. Archived articles are noindex, so they are left out. */
 export function sitemapEntries(content: SiteContent): SitemapEntry[] {
   const posts = published(content);
   const series = seriesList(content);
-  const newest = posts[0]?.publishedAt;
+  const latest = lastChange(posts);
   return [
-    { path: "/", lastModified: newest },
-    { path: "/posts/", lastModified: newest },
-    ...Array.from({ length: page(content, 1).pages - 1 }, (_, i) => ({ path: `/posts/page/${i + 2}/`, lastModified: newest })),
-    { path: "/archive/", lastModified: newest },
+    { path: "/", lastModified: latest },
+    { path: "/posts/", lastModified: latest },
+    // A new article moves the others along, so every page of the list changes with it.
+    ...Array.from({ length: page(content, 1).pages - 1 }, (_, i) => ({ path: `/posts/page/${i + 2}/`, lastModified: latest })),
+    { path: "/archive/", lastModified: latest },
     { path: "/about/" },
-    { path: "/topics/" },
-    { path: "/tags/" },
-    ...(series.length > 0 ? [{ path: "/series/" }] : []),
-    ...posts.map((a) => ({ path: postPath(a), lastModified: a.updatedAt ?? a.publishedAt })),
-    ...topics(content).map((t) => ({ path: `/topics/${t.slug}/` })),
-    ...tags(content).map((t) => ({ path: `/tags/${t.slug}/` })),
-    ...series.map((t) => ({ path: `/series/${t.slug}/` })),
+    { path: "/topics/", lastModified: latest },
+    { path: "/tags/", lastModified: lastChange(posts.filter((a) => a.tags.length > 0)) },
+    ...(series.length > 0 ? [{ path: "/series/", lastModified: lastChange(posts.filter((a) => a.series)) }] : []),
+    ...posts.map((a) => ({ path: postPath(a), lastModified: changed(a) })),
+    ...topics(content).map((t) => ({ path: `/topics/${t.slug}/`, lastModified: lastChange(inTopic(content, t.slug)) })),
+    ...tags(content).map((t) => ({ path: `/tags/${t.slug}/`, lastModified: lastChange(withTag(content, t.slug)) })),
+    ...series.map((t) => ({ path: `/series/${t.slug}/`, lastModified: lastChange(inSeries(content, t.slug)) })),
   ];
 }

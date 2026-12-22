@@ -32,6 +32,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const toolbar = useRef<HTMLDivElement>(null);
+  const titleBox = useRef<HTMLInputElement>(null);
 
   // On a phone the page links collapse into a menu; a click outside or Escape closes it.
   useEffect(() => {
@@ -143,7 +144,14 @@ export function ArticleList({ method }: { method: SignInMethod }) {
       {error && <p className="banner">{error}</p>}
       {tab === "live" && (
         <div className="article-filter" role="search" aria-label="篩選文章">
-          <input type="search" aria-label="搜尋標題" placeholder="搜尋標題" value={filter.title} onChange={(e) => narrow({ ...filter, title: e.target.value })} />
+          <input
+            ref={titleBox}
+            type="search"
+            aria-label="搜尋標題"
+            placeholder="搜尋標題"
+            value={filter.title}
+            onChange={(e) => narrow({ ...filter, title: e.target.value })}
+          />
           <select aria-label="狀態" value={filter.state} onChange={(e) => narrow({ ...filter, state: e.target.value as ArticleFilter["state"] })}>
             <option value="">所有狀態</option>
             {LIVE_STATES.map((s) => (
@@ -159,7 +167,13 @@ export function ArticleList({ method }: { method: SignInMethod }) {
               <span className="hint" role="status">
                 {`${shown.length}／${items.length} 篇`}
               </span>
-              <button type="button" onClick={() => narrow(NO_FILTER)}>
+              <button
+                type="button"
+                onClick={() => {
+                  narrow(NO_FILTER);
+                  titleBox.current?.focus(); // this button goes away
+                }}
+              >
                 清除篩選
               </button>
             </>

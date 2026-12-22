@@ -48,6 +48,24 @@ test("sitemap lists published pages and leaves out archived articles", () => {
   assert.ok(!entries.some((e) => e.path.includes(C)));
 });
 
+test("sitemap dates a list by the latest publication or update of the articles in it", () => {
+  const base = content();
+  const updatedAt = new Date("2026-05-01T00:00:00Z");
+  // The older article, the only one tagged python, was updated after the newer one came out.
+  const articles = base.articles.map((a) => (a.docId === A && a.state === "published" ? { ...a, updatedAt } : a));
+  const dates = (c: SiteContent) => new Map(sitemapEntries(c).map((e) => [e.path, e.lastModified?.toISOString().slice(0, 10)]));
+  const before = dates(base);
+  assert.equal(before.get("/tags/python/"), "2026-01-01");
+  assert.equal(before.get("/tags/"), "2026-01-01", "the newest article has no tag");
+  assert.equal(before.get("/topics/backend/"), "2026-03-01");
+  const after = dates({ ...base, articles });
+  for (const path of ["/", "/posts/", "/archive/", "/topics/", "/tags/", "/topics/backend/", "/tags/python/", `/posts/${A}/`]) {
+    assert.equal(after.get(path), "2026-05-01", path);
+  }
+  assert.equal(after.get(`/posts/${B}/`), "2026-03-01");
+  assert.equal(after.get("/about/"), undefined);
+});
+
 test("sitemap lists the series pages once an article belongs to a series", () => {
   const paths = (c: SiteContent) => sitemapEntries(c).map((e) => e.path).filter((p) => p.startsWith("/series/"));
   const base = content();
@@ -55,6 +73,9 @@ test("sitemap lists the series pages once an article belongs to a series", () =>
   const series = { slug: "cms" as Slug, name: "CMS" };
   const articles = base.articles.map((a) => (a.state === "published" ? { ...a, series } : a));
   assert.deepEqual(paths({ ...base, articles }), ["/series/", "/series/cms/"]);
+  const older = base.articles.map((a) => (a.docId === A && a.state === "published" ? { ...a, series } : a));
+  const overview = sitemapEntries({ ...base, articles: older }).find((e) => e.path === "/series/");
+  assert.equal(overview?.lastModified?.toISOString(), "2026-01-01T00:00:00.000Z");
 });
 
 test("a topic or tag description counts the articles and lists the newest three titles", () => {
