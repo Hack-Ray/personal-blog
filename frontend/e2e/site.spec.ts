@@ -223,6 +223,27 @@ test("the 404 page lists the latest posts", async ({ page }) => {
   await expect(page.locator("main li")).toHaveCount(3);
 });
 
+test("the header marks the section the reader is in, also after client navigation", async ({ page }) => {
+  const current = page.getByRole("banner").locator("a[aria-current]");
+  for (const [path, label, value] of [
+    ["", "首頁", "page"],
+    ["posts/", "文章", "page"],
+    [FASTAPI_POST, "文章", "true"],
+    ["archive/", "文章", "true"],
+    ["topics/", "分類", "page"],
+    ["tags/", "分類", "true"],
+    ["about/", "關於", "page"],
+  ] as const) {
+    await page.goto(path);
+    await expect(current).toHaveText([label]);
+    await expect(current).toHaveAttribute("aria-current", value);
+  }
+  await page.getByRole("banner").getByRole("link", { name: "分類" }).click();
+  await expect(current).toHaveText(["分類"]);
+  await page.goto("search/");
+  await expect(current).toHaveCount(0);
+});
+
 test("on a phone the header is one row, and its search icon opens a box over that row", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("");
