@@ -2,26 +2,30 @@ import { Marked } from "marked";
 import { absoluteUrl } from "../site.ts";
 import type { SiteContent } from "./model.ts";
 import { postPath, published } from "./queries.ts";
+import { migrateSiteLink } from "./site-links.ts";
 
 const MARKDOWN = new Marked();
 
-function urlsIn(markdown: string): string[] {
+/** Links under a legacy root are left out: the site turns them into its own (LEGACY_SITE_URLS). */
+function urlsIn(markdown: string, legacyRoots: readonly string[]): string[] {
   const urls: string[] = [];
   MARKDOWN.walkTokens(MARKDOWN.lexer(markdown), (token) => {
-    if (token.type === "link" || token.type === "image") urls.push(token.href.replace(/&amp;/g, "&"));
+    if (token.type !== "link" && token.type !== "image") return;
+    if (token.type === "link" && migrateSiteLink(token.href, "", legacyRoots) !== token.href) return;
+    urls.push(token.href.replace(/&amp;/g, "&"));
   });
   return urls;
 }
 
 /** Every http(s) address the published articles and the About page link to or load, without its #fragment,
  * with the pages it is on. */
-export function externalLinks(content: SiteContent): Map<string, Set<string>> {
+export function externalLinks(content: SiteContent, legacyRoots: readonly string[] = []): Map<string, Set<string>> {
   const { intro, links, projects } = content.profile;
   const pages = [
-    ...published(content).map((a) => ({ page: absoluteUrl(postPath(a)), urls: urlsIn(a.markdown) })),
+    ...published(content).map((a) => ({ page: absoluteUrl(postPath(a)), urls: urlsIn(a.markdown, legacyRoots) })),
     {
       page: absoluteUrl("/about/"),
-      urls: [...urlsIn(intro), ...links.map((l) => l.url), ...projects.flatMap((p) => [p.url, p.demo, p.source].filter((u) => u !== undefined))],
+      urls: [...urlsIn(intro, legacyRoots), ...links.map((l) => l.url), ...projects.flatMap((p) => [p.url, p.demo, p.source].filter((u) => u !== undefined))],
     },
   ];
   const found = new Map<string, Set<string>>();
@@ -52,7 +56,7 @@ export function brokenLinksReport(links: Map<string, Set<string>>, results: Map<
   if (broken.length === 0) return "";
   const refused = [...results.values()].filter((r) => r.state === "refused").length;
   return [
-    "每週檢查發現下列連結打不開。請在 CMS 修正後重新發布；下次檢查全部正常時，這個 issue 會自動關閉。",
+    "每週檢查發現下列連結打不開。請在 CMS 修正後重新發布；下次檢查沒有失效連結時，這個 issue 會自動關閉。",
     "",
     ...broken.flatMap(({ url, reason }) => [`- <${url}>（${reason}）`, ...[...links.get(url)!].map((page) => `  - 出現在 <${page}>`)]),
     "",

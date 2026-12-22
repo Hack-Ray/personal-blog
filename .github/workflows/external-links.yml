@@ -73,6 +73,7 @@ jobs:
           SITE_DATA_DIR: ${{ github.workspace }}/site-data
           SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          LEGACY_SITE_URLS: ${{ vars.LEGACY_SITE_URLS }}
 
       - name: Open, update or close the issue
         env:
@@ -90,5 +91,5 @@ jobs:
               gh issue create --title "$TITLE" --body-file "$report"
             fi
           elif [ -n "$issue" ]; then
-            gh issue close "$issue" --comment "這次檢查所有外部連結都正常。"
+            gh issue close "$issue" --comment "這次檢查沒有發現失效的外部連結。"
           fi

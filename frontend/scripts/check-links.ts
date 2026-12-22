@@ -7,7 +7,7 @@ import { join, relative } from "node:path";
 
 const out = process.argv[2] ?? join(import.meta.dirname, "..", "out");
 const basePath = process.env.BASE_PATH ?? "/personal-blog";
-const ATTR = /\s(?:href|src)="([^"]*)"/g;
+const ATTR = /\s(href|src|srcset)="([^"]*)"/gi;
 
 function* htmlFiles(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
@@ -28,12 +28,15 @@ function servedFile(outDir: string, path: string, base: string): string | undefi
 const broken: string[] = [];
 let checked = 0;
 for (const page of htmlFiles(out)) {
-  for (const [, raw] of readFileSync(page, "utf8").matchAll(ATTR)) {
-    const url = raw!.replace(/&amp;/g, "&");
-    if (!url.startsWith("/") || url.startsWith("//")) continue;
-    const path = url.split(/[?#]/)[0]!;
-    checked++;
-    if (!servedFile(out, path || "/", basePath)) broken.push(`${relative(out, page)}: ${url}`);
+  for (const [, name, raw] of readFileSync(page, "utf8").matchAll(ATTR)) {
+    const value = raw!.replace(/&amp;/g, "&");
+    const urls = name!.toLowerCase() === "srcset" ? value.split(",").map((c) => c.trim().split(/\s/)[0]!) : [value];
+    for (const url of urls) {
+      if (!url.startsWith("/") || url.startsWith("//")) continue;
+      const path = url.split(/[?#]/)[0]!;
+      checked++;
+      if (!servedFile(out, path || "/", basePath)) broken.push(`${relative(out, page)}: ${url}`);
+    }
   }
 }
 for (const b of [...new Set(broken)]) console.error(`broken: ${b}`);

@@ -271,6 +271,22 @@ test("a code block says so when copying fails", async ({ page }) => {
   await expect(page.locator(".copy-code").first().getByText("複製失敗")).toBeInViewport({ ratio: 1 });
 });
 
+for (const [width, scale, expected] of [[390, 2, 800], [1280, 1, 800], [1280, 2, 1200]] as const) {
+  test(`an article image loads its ${expected}px AVIF copy at ${width}px and ${scale}x, and zooms to the original`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: scale });
+    const page = await context.newPage();
+    await page.goto(FASTAPI_POST);
+    const image = page.locator(".article-body picture img").first();
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.currentSrc)).toMatch(new RegExp(`/resized/[a-f0-9]{64}-${expected}\\.avif$`));
+    const column = (await page.locator(".article-body").boundingBox())!.width;
+    expect((await image.boundingBox())!.width).toBeCloseTo(column, 0);
+    await image.click();
+    await expect(page.locator("dialog.image-zoom img")).toHaveAttribute("src", /\/images\/[a-f0-9]{64}\.webp$/);
+    await context.close();
+  });
+}
+
 test("body images open in a dialog that closes on click or Escape", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const image = page.locator(".article-body figure img").first();

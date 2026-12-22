@@ -124,7 +124,8 @@
   - 文章檔有可省略的鍵（BE-018）：`updated_at`、`excerpt`、`cover`、`series: {slug, name}`、`pinned_at`。沒有設定時不輸出，`schema_version` 為 1。`cover` 必須是文章 Markdown 中的 `images/` 圖片，否則 build 失敗。
   - 摘要：有 `excerpt` 時用於列表、meta description、分享預覽與 RSS，並併入搜尋內容；沒有時沿用自動擷取的前 120 字。
   - 封面：有 `cover` 時取代「第一張上傳圖片」規則（FE-004、FE-022），用於列表縮圖與 `og:image`。
-  - 縮圖：build 時以 sharp 為每張點陣圖產生寬 320px 的 WebP 到 `thumbs/`，列表使用縮圖，文章內文仍用原圖；SVG 直接使用原圖。sharp 是明確的 devDependency，固定版本。
+  - 縮圖：build 時以 sharp 為每張點陣圖產生寬 320px 的 WebP 到 `thumbs/`，列表使用縮圖；SVG 直接使用原圖。sharp 是明確的 devDependency，固定版本。
+  - 內文圖片：build 時另外產生 480、800、1120px 寬的 WebP 與 AVIF（含原寬度）到 `resized/`，以 `<picture>` 與 `srcset` 輸出，瀏覽器依螢幕選擇；`src` 仍是原圖，點開放大也用原圖。比原圖大的 WebP 不輸出；原寬度的 AVIF 沒有比較小時，該圖不用 AVIF。SVG 與動畫不產生。
   - 更新日期：文章頁的 metadata 列在發布日期後顯示「更新於」；sitemap 的 `lastmod` 與 `article:modified_time` 使用更新時間。列表不顯示更新日期。
   - 系列：文章頁標題下方顯示系列名稱、本篇是第幾篇與全部篇目（依發布時間由舊到新），本篇不加連結。
   - 置頂：首頁先列出置頂文章（最近置頂的在前，標「置頂」），再列出最新 5 篇未置頂文章。置頂文章用加框的大卡片，封面橫跨整張卡片（build 時只為置頂文章的封面與文章頁頂部的封面產生寬 1440px 的 WebP 到 `banners/`）。`/posts/` 不受影響。

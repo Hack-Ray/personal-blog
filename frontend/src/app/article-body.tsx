@@ -64,7 +64,8 @@ export function ArticleBody({ html }: { html: string }) {
     if (zoomable(target)) zoom(target as HTMLImageElement);
   };
 
-  const zoom = (img: HTMLImageElement) => setZoomed({ src: img.currentSrc || img.src, alt: img.alt });
+  // src is the original; currentSrc may be a narrower copy.
+  const zoom = (img: HTMLImageElement) => setZoomed({ src: img.src, alt: img.alt });
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if ((e.key === "Enter" || e.key === " ") && zoomable(e.target)) {
