@@ -866,6 +866,7 @@ td {
 
 /* Scrolls sideways when the table is too wide, and down when it is taller than the screen, under a fixed header row. */
 .article-body .table-box {
+  box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
   max-height: 80dvh;

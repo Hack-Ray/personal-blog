@@ -34,6 +34,13 @@ test("a full URL is checked only when it names an article by id", () => {
   assert.deepEqual(check(`https://blog.example/posts/${DRAFT}/`), [`站內連結 https://blog.example/posts/${DRAFT}/ 的文章還沒發布`]);
 });
 
+test("links in footnotes count, also when the note is only a link or continues on an indented paragraph", () => {
+  const broken = (md: string) => brokenPostLinks(md, articles, SELF).length;
+  assert.equal(broken("t[^1]\n\n[^1]: [a](/posts/typo/)"), 1);
+  assert.equal(broken("t[^1]\n\n[^1]: 註\n\n    [a](/posts/typo/)"), 1);
+  assert.equal(broken("t[^1]\n\n[^1]: [a](/posts/live)"), 0);
+});
+
 test("other pages, anchors, mail and code samples are not article links", () => {
   const others = "[a](/posts/) [b](/posts/page/2/) [c](#part) [d](mailto:a@b.c) [e](/topics/posts/) `[f](/posts/typo/)` [g](images/a.webp)";
   assert.equal(hasPostLinks(others), false);
