@@ -37,12 +37,15 @@
   --step-2: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
   --step-3: clamp(1.5rem, 1.2rem + 1vw, 2rem);
   --step-4: clamp(1.75rem, 1.6rem + 0.5vw, 2rem);
-  /* Rendered height of the sticky header nav; anchors and focused elements scroll to below it. */
-  --nav-height: 71px;
+  /* Rendered height of the sticky header nav: the search box's text line plus fixed padding and borders. */
+  --nav-height: calc(1.7rem + 43px);
 }
 
-html {
-  scroll-padding-top: var(--nav-height);
+/* Anchors and focused elements stop below the sticky nav. Not scroll-padding on html: the nav sits inside
+   that padding, so typing in its search box would scroll the page up. */
+main,
+main * {
+  scroll-margin-top: calc(var(--nav-height) + var(--space-4));
 }
 
 /* Dark applies to the system preference unless light is forced, or when dark is forced. */
@@ -172,10 +175,16 @@ header nav form {
   min-width: 0;
 }
 
+@media print {
+  header nav {
+    position: static;
+  }
+}
+
 /* On narrow screens the search box gets its own row below the links. */
 @media (max-width: 480px) {
   :root {
-    --nav-height: 106px;
+    --nav-height: calc(1.7rem + max(36px, 1.7rem) + 43px);
   }
 
   header nav {
@@ -365,7 +374,7 @@ input:focus-visible {
   position: fixed;
   left: 16px;
   bottom: 16px;
-  z-index: 20;
+  z-index: 10;
   height: 40px;
   padding: 0 14px;
   border-radius: var(--radius-pill);
@@ -550,10 +559,6 @@ main:has(> article) > .github-pinned {
   .toc[data-open] {
     transition: none;
   }
-}
-
-.article-body :is(h2, h3) {
-  scroll-margin-top: 16px;
 }
 
 .article-list {
@@ -752,11 +757,6 @@ pre {
 
 .diagram-dark {
   display: none;
-}
-
-.footnote-ref a,
-.footnotes li {
-  scroll-margin-top: 16px;
 }
 
 /* Switched like .shiki: dark for the system preference unless light is forced, or when dark is forced. */
@@ -1193,7 +1193,7 @@ input[type="search"] {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 20;
+  z-index: 10;
   width: 40px;
   height: 40px;
   font: inherit;

@@ -168,7 +168,13 @@ for (const width of [390, 1280]) {
     expect(gap).toBeGreaterThanOrEqual(8);
     expect(gap).toBeLessThanOrEqual(24);
 
-    await page.getByRole("searchbox", { name: "搜尋文章" }).fill("FastAPI");
+    const scrolled = await page.evaluate(() => scrollY);
+    const box = page.getByRole("searchbox", { name: "搜尋文章" });
+    await box.click();
+    await box.pressSequentially("FastAPI");
+    await page.keyboard.press("Shift+Tab");
+    expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+    await box.focus();
     await expect(page.locator(".search-preview").getByRole("link", { name: /用 FastAPI 打造/ })).toBeInViewport();
     await nav.getByRole("link", { name: "首頁" }).click();
     await expect(page).toHaveURL(/\/personal-blog\/$/);
