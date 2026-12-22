@@ -181,6 +181,22 @@ for (const width of [390, 1280]) {
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`a page opened from the sticky nav starts at its top, and going back restores the position: ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    // Next.js alone leaves the title under the nav: after a short scroll, or when a short page clamps a deep one.
+    for (const y of [130, 400]) {
+      await page.goto(FASTAPI_POST);
+      await page.evaluate((top) => scrollTo(0, top), y);
+      await page.getByRole("banner").getByRole("link", { name: "關於" }).click();
+      await expect(page.locator("h1")).toHaveText(profile.name);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      await page.goBack();
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+    }
+  });
+}
+
 test("the archive switches between newest and oldest first", async ({ page }) => {
   await page.goto("archive/");
   const first = page.locator(".archive-list a").first();

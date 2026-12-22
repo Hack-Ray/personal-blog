@@ -7,6 +7,7 @@ import "./globals.css";
 import { THEME_COLOR, THEME_COLOR_MEDIA, THEME_SCRIPT } from "../theme.ts";
 import { GitHubPinned } from "./github-pinned.tsx";
 import { HeaderSearch } from "./header-search.tsx";
+import { ScrollToTop } from "./scroll-to-top.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
 
 export function generateMetadata(): Metadata {
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="alternate" type="application/rss+xml" title={title} href={absoluteUrl("/feed.xml")} />
       </head>
       <body>
+        <ScrollToTop />
         <a className="skip-link" href="#main">
           跳到主要內容
         </a>
