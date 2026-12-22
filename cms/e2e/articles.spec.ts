@@ -125,3 +125,20 @@ test("an uploaded image asks for its alternative text, and the button leads to w
   await expect(markdown(page)).toHaveValue(/!\[架構圖說明\]\(images\/[^)]+\)\n!\[\]\(images\/[^)]+\)\n!\[\]\(images\/[^)]+\)\n/);
   await expect(status(page)).toHaveText("已儲存");
 });
+
+test("publishing warns about links to articles readers cannot open", async ({ page, context }) => {
+  await signIn(context);
+  const target = (await createDraft(page, "還沒發布的文章")).split("/").at(-1)!;
+  await createDraft(page, "有站內連結的文章");
+  await markdown(page).fill(`[草稿](/posts/${target}/) [打錯](/posts/typo/)`);
+  const messages: string[] = [];
+  page.on("dialog", (dialog) => {
+    messages.push(dialog.message());
+    void dialog.accept();
+  });
+  await publish(page).click();
+  await expect(page.getByText("已發布第 1 版")).toBeVisible();
+  expect(messages).toHaveLength(1);
+  expect(messages[0]).toContain(`站內連結 /posts/${target}/ 的文章還沒發布`);
+  expect(messages[0]).toContain("站內連結 /posts/typo/ 找不到對應的文章");
+});

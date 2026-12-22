@@ -1060,21 +1060,60 @@ pre {
   display: block;
 }
 
-.article-body table {
-  display: block;
+/* Scrolls sideways when the table is too wide, and down when it is taller than the screen, under a fixed header row. */
+.article-body .table-box {
+  box-sizing: border-box;
+  width: fit-content;
   max-width: 100%;
-  overflow-x: auto;
-  border-collapse: collapse;
+  max-height: 80dvh;
+  margin: 1em 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
-.article-body th,
-.article-body td {
+/* Separate borders, because collapsed ones scroll away from a fixed header row. */
+.article-body table {
+  border-spacing: 0;
+}
+
+.article-body :is(th, td) {
+  min-width: 4em;
   padding: 6px var(--space-3);
-  border: 1px solid var(--border);
+  border: 0 solid var(--border);
+}
+
+.article-body :is(th, td) + :is(th, td) {
+  border-left-width: 1px;
+}
+
+.article-body td {
+  border-top-width: 1px;
 }
 
 .article-body th {
+  position: sticky;
+  top: 0;
   background: var(--code-bg);
+}
+
+.article-body th:not([align]) {
+  text-align: left;
+}
+
+.article-body tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--code-bg) 50%, transparent);
+}
+
+@media print {
+  .article-body .table-box {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .article-body th {
+    position: static;
+  }
 }
 
 .article-body hr {

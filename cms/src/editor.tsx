@@ -10,6 +10,7 @@ import { type Diagram, type Highlight, loadHighlighter, loadMermaid, renderPrevi
 import { isSaveShortcut } from "./save-shortcut.ts";
 import { SnapshotPanel } from "./snapshot-panel.tsx";
 import { imageIds } from "./cover.ts";
+import { brokenPostLinks, hasPostLinks } from "./article-links.ts";
 import { emptyAltCount, imageInsertionPoint, nextEmptyAlt } from "./image-alt.ts";
 import { URL_POLICY, prePublishWarnings, urlProblems } from "./publish-checks.ts";
 import { readingMinutes, wordCount } from "./reading.ts";
@@ -174,6 +175,10 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
 
   const publish = async () => {
     const warnings = prePublishWarnings(content);
+    if (hasPostLinks(content.markdown)) {
+      const links = api.list().then((articles) => brokenPostLinks(content.markdown, articles, draft.doc_id));
+      warnings.push(...(await links.catch(() => ["無法讀取文章列表，沒有檢查站內連結"])));
+    }
     if (warnings.length > 0 && !window.confirm(`發布前請確認：\n\n${warnings.map((w) => `・${w}`).join("\n")}\n\n仍要發布嗎？`)) return;
     const result = await sync.current?.publish();
     if (!result) return;

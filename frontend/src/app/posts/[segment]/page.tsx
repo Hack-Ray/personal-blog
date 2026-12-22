@@ -5,13 +5,14 @@ import { tocHeadings } from "../../../content/headings.ts";
 import { loadSiteContent } from "../../../content/load.ts";
 import { renderMarkdown } from "../../../content/markdown.ts";
 import { findArticle, inSeries, neighbors, postPath, postSegments, related } from "../../../content/queries.ts";
-import { jsonLd, blogPosting, breadcrumbList } from "../../../content/structured-data.ts";
+import { blogPosting, breadcrumbList } from "../../../content/structured-data.ts";
 import { readingMinutes } from "../../../content/reading.ts";
 import { excerptOf } from "../../../content/card.ts";
 import { hasGeneratedShareImage, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageOf } from "../../../content/share-image.ts";
 import { ArticleHeader } from "./article-header.tsx";
 import { absoluteUrl, BASE_PATH, siteOg } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
+import { JsonLd } from "../../json-ld.tsx";
 import { ArticleBody } from "../../article-body.tsx";
 import { ArticleToc } from "./article-toc.tsx";
 import { Comments } from "./comments.tsx";
@@ -89,14 +90,8 @@ export default async function PostPage({ params }: Props) {
   const series = a.series && inSeries(loadSiteContent(), a.series.slug);
   return (
     <article>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(blogPosting(a, loadSiteContent().profile)) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbList(a, loadSiteContent().profile.site.title)) }}
-      />
+      <JsonLd data={blogPosting(a, loadSiteContent().profile)} />
+      <JsonLd data={breadcrumbList(a, loadSiteContent().profile.site.title)} />
       <ReadingProgress />
       <ArticleHeader article={a} author={loadSiteContent().profile} readingMinutes={readingMinutes(a.markdown)} />
       {a.series && series && (

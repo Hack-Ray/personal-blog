@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { authorImageOf } from "../../content/card.ts";
 import { loadSiteContent } from "../../content/load.ts";
 import { renderMarkdown } from "../../content/markdown.ts";
-import { jsonLd, profilePage } from "../../content/structured-data.ts";
+import { profilePage } from "../../content/structured-data.ts";
+import { JsonLd } from "../json-ld.tsx";
 import { absoluteUrl, BASE_PATH } from "../../site.ts";
 import { ArticleBody } from "../article-body.tsx";
 
@@ -20,7 +21,7 @@ export default function AboutPage() {
   // Profile entries may repeat, and these lists never reorder, so positions are the keys.
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(profilePage({ name, links })) }} />
+      <JsonLd data={profilePage({ name, links })} />
       <section className="profile-card">
         <img src={`${BASE_PATH}/${authorImageOf(profile)}`} alt="" width="96" height="96" />
         <div>

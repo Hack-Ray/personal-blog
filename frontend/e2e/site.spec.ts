@@ -700,11 +700,15 @@ test("an article page carries a BlogPosting JSON-LD whose headline is the h1, an
   expect(crumbs.itemListElement.at(-1).name).toBe(h1);
 });
 
-test("the home page carries a WebSite JSON-LD and no Search Console tag by default", async ({ page }) => {
+test("the home page carries a WebSite JSON-LD, the listed articles, and no Search Console tag by default", async ({ page }) => {
   await page.goto("");
   const scripts = page.locator('script[type="application/ld+json"]');
-  await expect(scripts).toHaveCount(1);
-  expect(JSON.parse((await scripts.textContent()) ?? "")["@type"]).toBe("WebSite");
+  await expect(scripts).toHaveCount(2);
+  const [site, collection] = (await scripts.allTextContents()).map((t) => JSON.parse(t));
+  expect(site["@type"]).toBe("WebSite");
+  expect(collection["@type"]).toBe("CollectionPage");
+  const titles = await page.locator(".article-list .post-link").allInnerTexts();
+  expect(collection.mainEntity.itemListElement.map((i: { name: string }) => i.name)).toEqual(titles);
   await expect(page.locator('meta[name="google-site-verification"]')).toHaveCount(0);
 });
 
@@ -824,4 +828,34 @@ test("a phone's notch and home indicator cover neither the text nor the buttons 
   await toggle.click();
   const link = page.getByRole("navigation", { name: "目錄" }).getByRole("link").first();
   await expect.poll(async () => (await box(link)).x).toBeGreaterThanOrEqual(59);
+});
+
+test("a table too wide for a phone scrolls in its own box, by keyboard too, and a tall one keeps its header row", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(SYNTAX_POST);
+  const box = page.getByRole("group", { name: "表格" });
+  await box.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+  await box.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => box.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+
+  await box.evaluate((el) => {
+    const body = el.querySelector("tbody")!;
+    for (let i = 0; i < 40; i++) body.append(body.rows[0]!.cloneNode(true));
+    el.scrollTop = 500;
+  });
+  const top = (await box.boundingBox())!.y;
+  const header = (await box.getByRole("columnheader").first().boundingBox())!;
+  expect(Math.abs(header.y - top)).toBeLessThanOrEqual(1);
+
+  // On paper the whole table shows, and the header stays above the first row instead of following the window.
+  await page.emulateMedia({ media: "print" });
+  await box.getByRole("cell").last().scrollIntoViewIfNeeded();
+  expect((await box.boundingBox())!.y).toBeLessThan(0);
+  const printed = (await box.getByRole("columnheader").first().boundingBox())!;
+  const firstRow = (await box.getByRole("cell").first().boundingBox())!;
+  expect(printed.y + printed.height).toBeLessThanOrEqual(firstRow.y + 1);
+  expect(await box.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
 });
