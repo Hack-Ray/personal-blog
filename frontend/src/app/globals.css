@@ -502,8 +502,9 @@ a:hover {
   outline: none;
 }
 
-/* An outer ring would be cut off by the scrolling .toc, or cover the language name beside the button. */
+/* An outer ring would be cut off by the scrolling sidebars, or cover the language name beside the button. */
 .toc a:focus-visible,
+.repo-card:focus-visible,
 .copy-code:focus-visible {
   outline-offset: -2px;
 }
@@ -1321,6 +1322,12 @@ input[type="search"] {
   border: 0;
   background: none;
   cursor: zoom-out;
+}
+
+/* The backdrop is dark in both themes, where the light theme's accent hardly shows. */
+.image-zoom:focus-visible,
+.image-zoom :focus-visible {
+  outline-color: #fff;
 }
 
 .image-zoom::backdrop {
