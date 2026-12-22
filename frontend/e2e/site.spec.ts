@@ -829,3 +829,24 @@ test("a phone's notch and home indicator cover neither the text nor the buttons 
   const link = page.getByRole("navigation", { name: "目錄" }).getByRole("link").first();
   await expect.poll(async () => (await box(link)).x).toBeGreaterThanOrEqual(59);
 });
+
+test("a table too wide for a phone scrolls in its own box, by keyboard too, and a tall one keeps its header row", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(SYNTAX_POST);
+  const box = page.getByRole("group", { name: "表格" });
+  await box.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+  await box.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => box.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+
+  await box.evaluate((el) => {
+    const body = el.querySelector("tbody")!;
+    for (let i = 0; i < 40; i++) body.append(body.rows[0]!.cloneNode(true));
+    el.scrollTop = 500;
+  });
+  const top = (await box.boundingBox())!.y;
+  const header = (await box.getByRole("columnheader").first().boundingBox())!;
+  expect(Math.abs(header.y - top)).toBeLessThanOrEqual(1);
+});

@@ -864,21 +864,55 @@ td {
   white-space: pre-wrap;
 }
 
-.article-body table {
-  display: block;
+/* Scrolls sideways when the table is too wide, and down when it is taller than the screen, under a fixed header row. */
+.article-body .table-box {
+  width: fit-content;
   max-width: 100%;
-  overflow-x: auto;
-  border-collapse: collapse;
+  max-height: 80dvh;
+  margin: 1em 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
-.article-body th,
-.article-body td {
+/* Separate borders, because collapsed ones scroll away from a fixed header row. */
+.article-body table {
+  width: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* The CMS's own tables are aligned left, which would win over the align attribute Markdown sets. */
+.article-body [align="center"] {
+  text-align: center;
+}
+
+.article-body [align="right"] {
+  text-align: right;
+}
+
+.article-body :is(th, td) {
+  min-width: 4em;
   padding: 6px 12px;
-  border: 1px solid var(--border);
+  border: 0 solid var(--border);
+}
+
+.article-body :is(th, td) + :is(th, td) {
+  border-left-width: 1px;
+}
+
+.article-body td {
+  border-top-width: 1px;
 }
 
 .article-body th {
+  position: sticky;
+  top: 0;
   background: var(--code-bg);
+}
+
+.article-body tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--code-bg) 50%, transparent);
 }
 
 .article-body hr {

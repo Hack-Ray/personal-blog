@@ -129,3 +129,11 @@ test("a diagram SVG that could run code or embed HTML is refused", () => {
 test("plain text leaves out footnote and callout markers", () => {
   assert.equal(plainText("> [!NOTE]\n> 先讀這段[^1]。\n\n[^1]: 來源"), "先讀這段。 來源");
 });
+
+test("a table sits in a box that scrolls and can take the focus, with alignment and inline Markdown kept", () => {
+  const html = render("| A | B |\n| --- | :-: |\n| `x` | **y** |\n");
+  assert.match(html, /^<div class="table-box" role="group" aria-label="表格" tabindex="0"><table>\n<thead>/);
+  assert.match(html, /<th align="center">B<\/th>/);
+  assert.match(html, /<td><code>x<\/code><\/td>\n<td align="center"><strong>y<\/strong><\/td>/);
+  assert.match(html, /<\/table>\n<\/div>\n$/);
+});

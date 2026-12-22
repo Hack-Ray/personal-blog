@@ -1,4 +1,4 @@
-import { Marked, marked, type MarkedExtension, type Token, type Tokens } from "marked";
+import { Marked, marked, type MarkedExtension, Renderer, type Token, type Tokens } from "marked";
 
 // Copy of frontend/src/content/article-syntax.ts (FE-023), so the preview
 // renders footnotes, callouts and diagrams like the site.
@@ -77,6 +77,13 @@ const FOOTNOTE_REF = /^\[\^([^\]\s]+)\]/;
 export function articleSyntax(): MarkedExtension {
   const defs = new Map<string, FootnoteDef>();
   return {
+    renderer: {
+      // A wide table scrolls inside its own box, which the keyboard can reach too.
+      table(token) {
+        const table = Renderer.prototype.table.call(this, token);
+        return `<div class="table-box" role="group" aria-label="表格" tabindex="0">${table}</div>\n`;
+      },
+    },
     hooks: {
       preprocess(src) {
         defs.clear();
