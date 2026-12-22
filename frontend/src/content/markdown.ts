@@ -102,9 +102,11 @@ export function renderMarkdown(
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
         // Same order and rule as headings(), so the table of contents links match.
-        return depth === 2 || depth === 3
-          ? `<h${depth} id="${idFor(inlineText(tokens).trim())}">${inner}</h${depth}>\n`
-          : `<h${depth}>${inner}</h${depth}>\n`;
+        if (depth !== 2 && depth !== 3) return `<h${depth}>${inner}</h${depth}>\n`;
+        const id = idFor(inlineText(tokens).trim());
+        // The "#" comes from CSS, so it is not part of the heading's text. The click handler is in article-body.tsx.
+        const link = `<a class="heading-link" href="#${id}" aria-label="這一節的連結" aria-live="polite"></a>`;
+        return `<h${depth} id="${id}">${inner}${link}</h${depth}>\n`;
       },
     },
     walkTokens(token) {

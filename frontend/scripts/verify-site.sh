@@ -5,7 +5,7 @@ check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails
 code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
 body() { curl -s "$1"; }
 check "home lists the pinned posts first, last pinned on top and marked, then the newest" '[ "$(body $B/ | grep -o "/personal-blog/posts/[A-Za-z0-9-][A-Za-z0-9-]*/" | uniq | head -3 | tr "\n" " ")" = "/personal-blog/posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/ /personal-blog/posts/01K7R6F2M8KD4S9V1YCX3BNQWE/ /personal-blog/posts/nextjs-static-export/ " ] && body $B/ | grep -q "class=\"pin-badge\">置頂"'
-check "published post renders markdown" 'body $B/posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/ | grep -q "<h2 id=\"為什麼自建-cms\">為什麼自建 CMS</h2>"'
+check "published post renders markdown" 'body $B/posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/ | grep -q "<h2 id=\"為什麼自建-cms\">為什麼自建 CMS<a class=\"heading-link\" href=\"#為什麼自建-cms\""'
 check "published post is indexable" '! body $B/posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/ | grep -q noindex'
 check "archived post shows archive notice" 'body $B/posts/01K6ZT3H5J7K9M1N3P5Q7R9S1T/ | grep -q "<h1>文章已封存</h1>"'
 check "archived post is noindex" 'body $B/posts/01K6ZT3H5J7K9M1N3P5Q7R9S1T/ | grep -q "noindex"'
