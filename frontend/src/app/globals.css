@@ -380,6 +380,48 @@ header nav form {
   font-size: 0.8em;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Each pair of bars stands for a result: its title and the line below it. */
+.skeleton > div {
+  padding: var(--space-2) 0;
+}
+
+.skeleton span {
+  display: block;
+  width: 60%;
+  height: 0.9em;
+  background: var(--border);
+  border-radius: var(--radius);
+  opacity: 0.7;
+}
+
+.skeleton span + span {
+  width: 35%;
+  height: 0.7em;
+  margin-top: var(--space-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton span {
+    animation: skeleton 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes skeleton {
+  to {
+    opacity: 0.35;
+  }
+}
+
 .search-preview li:has(a:focus-visible) {
   background: var(--accent-soft);
 }
