@@ -13,7 +13,7 @@
 - **Status**：Accepted (delegated)
 - **Context**：Baseline 7.1（封存頁 noindex、不列入 Sitemap）。
 - **Decision**：
-  - Build 時產生 `sitemap.xml`：首頁、文章列表與各分頁、歸檔、關於頁、分類總覽、所有 published 文章、Topic 與 Tag 頁，有系列時再加上系列總覽與各系列頁。Archived、不存在的文章與轉址頁不列入。
+  - Build 時產生 `sitemap.xml`：首頁、文章列表與各分頁、歸檔、關於頁、分類總覽、所有 published 文章、Topic 與 Tag 頁，有系列時再加上系列總覽與各系列頁。Archived、不存在的文章與轉址頁不列入。`lastmod` 是文章的更新時間（沒更新過就是發布時間）；列表、歸檔與分類頁用其中最晚的一個；關於頁沒有時間資料，不輸出。
   - 每頁有 canonical URL。絕對網址由 `SITE_ORIGIN` 加 basePath 組成，兩者由部署環境提供（FE-014）。文章網址見 FE-015。
   - 文章頁有 description（有摘要時用摘要，否則是 Markdown 轉純文字的前 120 字，FE-011）與 Open Graph article metadata。
   - 封存頁 `noindex`；沒有資料時的動態路由佔位頁是 404 頁並且 `noindex`。
