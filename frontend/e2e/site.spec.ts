@@ -259,6 +259,25 @@ test("an article card lifts onto a surface on hover and opens its post from its 
   expect((await card.boundingBox())!.y).toBe(box.y);
 });
 
+test("pinned articles lead the home page as large cards, with the cover across the card", async ({ page }) => {
+  await page.goto("");
+  const cards = page.locator(".article-card");
+  await expect(cards.locator(".pin-badge")).toHaveText(["置頂", "置頂"]);
+  const pinned = cards.first();
+  await expect(pinned.locator(".post-link")).toHaveText("用 FastAPI 打造個人部落格的後端");
+  const banner = pinned.locator("img");
+  await expect.poll(() => banner.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
+  const [card, image, title] = [await pinned.boundingBox(), await banner.boundingBox(), await pinned.locator(".post-link").boundingBox()];
+  expect(card!.width - image!.width).toBeCloseTo(2);
+  expect(title!.y).toBeGreaterThan(image!.y + image!.height);
+  // The title link lies over the image.
+  await page.mouse.click(image!.x + image!.width / 2, image!.y + image!.height / 2);
+  await expect(page).toHaveURL(new RegExp(FASTAPI_POST));
+
+  await page.goto("posts/");
+  await expect(page.locator(".pinned-card")).toHaveCount(0);
+});
+
 test("the header marks the section the reader is in, also after client navigation", async ({ page }) => {
   const current = page.getByRole("banner").locator("a[aria-current]");
   for (const [path, label, value] of [

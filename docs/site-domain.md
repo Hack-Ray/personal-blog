@@ -93,4 +93,4 @@ CDN 往 HTML 插入的 script 若不是來自同一個網域，或是沒有列�
 
 ### 快取標頭
 
-`out/cdn-headers.json` 也列出每個檔案建議的 `Cache-Control`，供可以逐路徑設定標頭的 CDN 使用。目前 Cloudflare 沿用 Pages 的快取時間（見上一節），不需要套用這份檔案。`_next/static/` 以及檔名是 64 位 SHA-256 的 `images/`、`thumbs/` 可以快取一年，其餘檔案每次重新驗證，CDN 最多快取 60 秒。若之後延長 HTML 的快取，部署後要清除 HTML、RSS、sitemap、robots 與搜尋資料的快取。不要把 CDN API token 寫入文章或 `cdn-headers.json`。
+`out/cdn-headers.json` 也列出每個檔案建議的 `Cache-Control`，供可以逐路徑設定標頭的 CDN 使用。目前 Cloudflare 沿用 Pages 的快取時間（見上一節），不需要套用這份檔案。`_next/static/` 以及檔名是 64 位 SHA-256 的 `images/`、`thumbs/`、`banners/` 可以快取一年，其餘檔案每次重新驗證，CDN 最多快取 60 秒。若之後延長 HTML 的快取，部署後要清除 HTML、RSS、sitemap、robots 與搜尋資料的快取。不要把 CDN API token 寫入文章或 `cdn-headers.json`。

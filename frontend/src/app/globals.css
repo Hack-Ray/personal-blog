@@ -1209,6 +1209,54 @@ input[type="search"] {
   font-size: 0.8em;
 }
 
+/* A pinned article on the home page: always on a surface, with its image across the top. */
+.article-list .pinned-card {
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: var(--space-4);
+  padding: 0;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* The card has its own surface; this only keeps the pointer on it while it lifts. */
+.pinned-card::before {
+  background: none;
+  box-shadow: none;
+}
+
+.pinned-card::before,
+.pinned-card .post-link::after {
+  inset-inline: -1px;
+  top: -1px;
+}
+
+.pinned-card > div {
+  padding: var(--space-4) var(--space-5);
+}
+
+.pinned-card .post-link {
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.pinned-card .banner {
+  order: -1;
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+}
+
+@media (hover: hover) {
+  .article-list .pinned-card:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-1);
+  }
+}
+
 .pin-badge {
   margin-right: var(--space-2);
   padding: 1px var(--space-2);

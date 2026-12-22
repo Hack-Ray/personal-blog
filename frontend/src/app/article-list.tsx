@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { PublishedArticle } from "../content/model.ts";
-import { coverOf, excerptOf, thumbnailOf } from "../content/card.ts";
+import { bannerOf, coverOf, excerptOf, thumbnailOf } from "../content/card.ts";
 import { postPath } from "../content/queries.ts";
 import { BASE_PATH, TIME_ZONE } from "../site.ts";
 
@@ -53,17 +53,23 @@ export function ArticleList({ articles, showPinned = false }: { articles: Publis
     <ul className="article-list">
       {articles.map((a) => {
         const image = coverOf(a);
+        const isPinned = showPinned && a.pinnedAt !== undefined;
         return (
-          <li key={a.docId} className="article-card">
+          <li key={a.docId} className={isPinned ? "article-card pinned-card" : "article-card"}>
             <div>
-              {showPinned && a.pinnedAt && <span className="pin-badge">置頂</span>}
+              {isPinned && <span className="pin-badge">置頂</span>}
               <Link href={postPath(a)} className="post-link">
                 {a.title}
               </Link>
               <ArticleMeta article={a} />
               <p className="excerpt">{excerptOf(a)}</p>
             </div>
-            {image && <img className="thumbnail" src={`${BASE_PATH}/${thumbnailOf(image)}`} alt="" loading="lazy" />}
+            {image &&
+              (isPinned ? (
+                <img className="banner" src={`${BASE_PATH}/${bannerOf(image)}`} alt="" />
+              ) : (
+                <img className="thumbnail" src={`${BASE_PATH}/${thumbnailOf(image)}`} alt="" loading="lazy" />
+              ))}
           </li>
         );
       })}
