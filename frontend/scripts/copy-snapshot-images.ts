@@ -31,9 +31,14 @@ async function writeVariants(image: string, width: number): Promise<number[]> {
   return written;
 }
 
+/** 1440 × 2880, a screenshot three or four screens long. */
+const AVIF_MAX_PIXELS = 1440 * 2880;
+
 /** Writes AVIF copies and returns their widths; none when AVIF would not make the image itself smaller.
- * Effort 2 is about four times faster than the default for files about 10% larger. */
-async function writeAvif(image: string, width: number): Promise<number[]> {
+ * Effort 2 is about four times faster than the default, for files up to about 50% larger. An image much taller than a
+ * screen would still take tens of seconds on every build, so it keeps only WebP. */
+async function writeAvif(image: string, width: number, height: number): Promise<number[]> {
+  if (width * height > AVIF_MAX_PIXELS) return [];
   const path = join(SITE_DATA_DIR, image);
   const encode = (w: number) => sharp(path).resize({ width: w }).avif({ effort: 2 }).toBuffer();
   const full = await encode(width);
@@ -53,7 +58,7 @@ if (existsSync(source)) {
     // An SVG scales by itself, and a copy of an animation would stand still.
     const still = format !== "svg" && (pages ?? 1) === 1;
     const image = `images/${name}`;
-    sizes[image] = { width, height, ...(still && { widths: await writeVariants(image, width), avifWidths: await writeAvif(image, width) }) };
+    sizes[image] = { width, height, ...(still && { widths: await writeVariants(image, width), avifWidths: await writeAvif(image, width, height) }) };
     const thumb = thumbnailOf(`images/${name}`);
     if (thumb.startsWith("thumbs/")) await writeWebp(`images/${name}`, THUMBNAIL_WIDTH, thumb);
   }
