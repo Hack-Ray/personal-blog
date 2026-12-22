@@ -161,6 +161,20 @@ h3 {
   font-size: 1.1em;
 }
 
+/* Shows where a link to a section landed, then fades. The shadow pads the colour without moving the text. */
+.article-body :is(h2, h3):target {
+  border-radius: var(--radius-sm);
+  animation: target-highlight 2s ease-out;
+}
+
+@keyframes target-highlight {
+  0%,
+  40% {
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 var(--space-1) var(--accent-soft);
+  }
+}
+
 /* Browsers shrink monospace to 13/16 only while the size around it is their default. */
 .article-body pre {
   font-size: 0.8125em;
