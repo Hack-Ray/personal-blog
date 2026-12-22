@@ -175,6 +175,39 @@ h3 {
   }
 }
 
+/* The no-break space keeps the "#" on the line of the heading's last word. */
+.article-body .heading-link {
+  padding: 0.2em 0.5em 0.2em 0;
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+}
+
+.heading-link::before {
+  content: "\00a0";
+}
+
+.heading-link:empty::before {
+  content: "\00a0#";
+}
+
+:is(h2, h3):hover > .heading-link,
+.heading-link:focus-visible,
+.heading-link:not(:empty) {
+  opacity: 1;
+}
+
+.article-body .heading-link:hover {
+  color: var(--link);
+}
+
+@media (hover: none) {
+  .article-body .heading-link {
+    opacity: 1;
+  }
+}
+
 /* Browsers shrink monospace to 13/16 only while the size around it is their default. */
 .article-body pre {
   font-size: 0.8125em;

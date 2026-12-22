@@ -204,6 +204,36 @@ test("a section opened from the table of contents is highlighted, then fades wit
   await expect.poll(background).toBe(plain);
 });
 
+test("a heading's # link appears on hover, goes to the section and copies its URL", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.goto(`${FASTAPI_POST}?from=feed`);
+  const heading = page.locator(".article-body h2").nth(1);
+  const link = heading.getByRole("link", { name: "這一節的連結" });
+  await expect(link).toHaveCSS("opacity", "0");
+  await heading.hover();
+  await expect(link).toHaveCSS("opacity", "1");
+  await link.click();
+  await expect(link).toHaveText("已複製");
+  const id = encodeURIComponent((await heading.getAttribute("id"))!);
+  expect(new URL(page.url()).hash).toBe(`#${id}`);
+  // The query string is the reader's own and stays out of the shared URL.
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`#${id}`, page.url().split("?")[0]).href);
+  await expect(link).toHaveText("");
+});
+
+test("a heading's # link always shows on a touch screen and is at least 24px", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto(FASTAPI_POST);
+  for (const link of await page.locator(".article-body .heading-link").all()) {
+    await expect(link).toHaveCSS("opacity", "1");
+    const box = (await link.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+  }
+  await context.close();
+});
+
 for (const width of [390, 1280]) {
   test(`the header nav stays on screen while reading and never covers an anchor target: ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 500 });

@@ -30,7 +30,7 @@ test("rendered h2 and h3 carry the ids of headings(), h1 does not", () => {
   const html = renderMarkdown(md, "/base");
   assert.match(html, /<h1>Top<\/h1>/);
   for (const h of headings(md)) assert.ok(html.includes(`id="${h.id}"`), h.id);
-  assert.match(html, /<h2 id="other-one">Other <em>one<\/em><\/h2>/);
+  assert.match(html, /<h2 id="other-one">Other <em>one<\/em><a class="heading-link" href="#other-one" aria-label="這一節的連結" aria-live="polite"><\/a><\/h2>/);
 });
 
 test("a table of contents needs three h2 or h3 headings", () => {

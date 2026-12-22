@@ -6,7 +6,20 @@ const COPIED_MS = 2000;
 
 const zoomable = (el: EventTarget) => el instanceof HTMLImageElement && !el.closest("a");
 
-/** Rendered article HTML with copy buttons on code blocks and click-to-zoom images. */
+/** Copies the text and shows the result in place of the control's own label for a moment. */
+async function copy(text: string, control: HTMLElement) {
+  const label = control.dataset.label ?? control.textContent;
+  control.dataset.label = label;
+  try {
+    await navigator.clipboard.writeText(text);
+    control.textContent = "已複製";
+  } catch {
+    control.textContent = "複製失敗";
+  }
+  setTimeout(() => (control.textContent = label), COPIED_MS);
+}
+
+/** Rendered article HTML with copy buttons on code blocks, copyable heading links and click-to-zoom images. */
 export function ArticleBody({ html }: { html: string }) {
   const body = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,18 +44,17 @@ export function ArticleBody({ html }: { html: string }) {
     if (zoomed) dialog.current?.showModal();
   }, [zoomed]);
 
-  const onClick = async (e: MouseEvent<HTMLDivElement>) => {
+  const onClick = (e: MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
     const button = target.closest<HTMLButtonElement>(".copy-code");
     if (button) {
-      const code = button.parentElement?.querySelector("pre")?.textContent ?? "";
-      try {
-        await navigator.clipboard.writeText(code);
-        button.textContent = "已複製";
-      } catch {
-        button.textContent = "複製失敗";
-      }
-      setTimeout(() => (button.textContent = "複製"), COPIED_MS);
+      copy(button.parentElement?.querySelector("pre")?.textContent ?? "", button);
+      return;
+    }
+    // The link also works as usual, so the address bar shows the section's URL when copying isn't possible.
+    const headingLink = target.closest<HTMLAnchorElement>(".heading-link");
+    if (headingLink) {
+      if (navigator.clipboard) copy(location.origin + location.pathname + headingLink.hash, headingLink);
       return;
     }
     if (zoomable(target)) zoom(target as HTMLImageElement);
