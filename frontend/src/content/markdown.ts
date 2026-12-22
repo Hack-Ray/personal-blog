@@ -7,6 +7,7 @@ import { DIAGRAMS_FILE, IMAGE_SIZES_FILE } from "./load.ts";
 import { articleSyntax, diagramHtml, isMermaid } from "./article-syntax.ts";
 import { type Diagrams, diagramKey } from "./diagrams.ts";
 import { allowedImage, allowedLink } from "./url-policy.ts";
+import { type ImageInfo, responsiveAttrs } from "./responsive-images.ts";
 import { legacySiteUrls, migrateSiteLink } from "./site-links.ts";
 
 const legacyRoots = legacySiteUrls(process.env.LEGACY_SITE_URLS ?? "");
@@ -53,7 +54,7 @@ const codeBlock = (code: string, lang: string) =>
   `<div class="code-block"><div class="code-bar"><span>${escapeHtml(langName(lang))}</span>` +
   `<button type="button" class="copy-code" hidden>${COPY_ICONS}<span aria-live="polite">複製程式碼</span></button></div>${highlight(code, lang)}</div>\n`;
 
-type ImageSizes = Record<string, { width: number; height: number }>;
+type ImageSizes = Record<string, ImageInfo>;
 
 // Written by the build; without it (unit tests, a fresh checkout) images get no size attributes.
 const imageSizes: ImageSizes = existsSync(IMAGE_SIZES_FILE) ? JSON.parse(readFileSync(IMAGE_SIZES_FILE, "utf8")) : {};
@@ -101,8 +102,9 @@ export function renderMarkdown(
       // marked leaves the alt text unescaped. walkTokens has put basePath in front of images/ hrefs.
       image({ href, title, text }) {
         if (href === "") return escapeHtml(text);
-        const size = href.startsWith(`${basePath}/images/`) ? sizes[href.slice(basePath.length + 1)] : undefined;
-        const dims = size ? ` width="${size.width}" height="${size.height}"` : "";
+        const path = href.startsWith(`${basePath}/images/`) ? href.slice(basePath.length + 1) : "";
+        const size = sizes[path];
+        const dims = size ? ` width="${size.width}" height="${size.height}"${responsiveAttrs(path, size, basePath)}` : "";
         // The first image is often near the top and the page's largest paint, so it loads right away.
         const loading = imagesSeen++ === 0 ? ' fetchpriority="high"' : ' loading="lazy"';
         return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ""}${dims}${loading} decoding="async">`;
