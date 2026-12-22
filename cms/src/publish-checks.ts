@@ -1,4 +1,4 @@
-import { Marked } from "marked";
+import { Marked, type Token } from "marked";
 import type { DraftContent } from "./api.ts";
 import { imageIds } from "./cover.ts";
 import { wordCount } from "./reading.ts";
@@ -12,19 +12,36 @@ const EXCERPT_LIMIT = 120;
 // A shorter article reads well without subheadings.
 const HEADINGS_FROM = 500;
 
+/** Where to type the missing alternative text: the offset inside the empty brackets of each image, in document order. */
+export function emptyAlts(markdown: string): number[] {
+  const offsets: number[] = [];
+  let start = 0;
+  for (const block of marked.lexer(markdown)) {
+    let from = 0;
+    marked.walkTokens([block], (token: Token) => {
+      if (token.type !== "image" || token.text.trim() !== "") return;
+      // Tokens carry their source text but not its position.
+      const at = Math.max(block.raw.indexOf(token.raw, from), from);
+      offsets.push(start + at + "![".length);
+      from = at + token.raw.length;
+    });
+    start += block.raw.length;
+  }
+  return offsets;
+}
+
 /** Things worth a second look before publishing; none of them blocks it. */
 export function prePublishWarnings(content: DraftContent): string[] {
-  let noAlt = 0;
   let insecure = 0;
   let html = 0;
   let subheadings = 0;
   marked.walkTokens(marked.lexer(content.markdown), (token) => {
-    if (token.type === "image" && token.text.trim() === "") noAlt++;
     // http: images are not allowed at all; publishBlockers reports them.
     if (token.type === "link" && token.href.startsWith("http://")) insecure++;
     if (token.type === "html") html++;
     if (token.type === "heading" && token.depth > 1) subheadings++;
   });
+  const noAlt = emptyAlts(content.markdown).length;
   const warnings: string[] = [];
   if (content.tags.length === 0) warnings.push("沒有任何 Tag");
   if (noAlt > 0) warnings.push(`${noAlt} 張圖片沒有替代文字（![這裡](…)），圖片也就沒有圖說`);

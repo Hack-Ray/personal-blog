@@ -9,7 +9,7 @@ import { type Diagram, type Highlight, loadHighlighter, loadMermaid, renderPrevi
 import { isSaveShortcut } from "./save-shortcut.ts";
 import { SnapshotPanel } from "./snapshot-panel.tsx";
 import { imageIds } from "./cover.ts";
-import { URL_POLICY, prePublishWarnings, urlProblems } from "./publish-checks.ts";
+import { URL_POLICY, emptyAlts, prePublishWarnings, urlProblems } from "./publish-checks.ts";
 import { readingMinutes, wordCount } from "./reading.ts";
 import { TaxonPicker } from "./taxon-picker.tsx";
 import { onSlugBlur, publicPath, slugSaveFailed, type SlugStatus } from "./slug.ts";
@@ -143,6 +143,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   }, [draft]);
 
   const covers = useMemo(() => imageIds(content.markdown), [content.markdown]);
+  const noAlt = useMemo(() => emptyAlts(content.markdown), [content.markdown]);
   const badUrls = useMemo(() => urlProblems(content.markdown), [content.markdown]);
   const length = useMemo(
     () => `${wordCount(content.markdown).toLocaleString()} 字，閱讀約 ${readingMinutes(content.markdown)} 分鐘`,
@@ -201,6 +202,15 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
         setUploading((n) => n - 1);
       }
     }
+  };
+
+  /** Puts the caret in the brackets of the next image without alternative text, starting over after the last. */
+  const goToEmptyAlt = () => {
+    const el = textarea.current!;
+    const at = noAlt.find((offset) => offset > el.selectionStart) ?? noAlt[0]!;
+    el.setSelectionRange(at, at);
+    el.blur();
+    el.focus(); // focusing is what scrolls to the caret
   };
 
   const restore = async (snapshotId: number) => {
@@ -319,7 +329,18 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
       {uploading > 0 && <p className="hint">圖片上傳中…</p>}
       {uploadError && <p className="banner">圖片上傳失敗 {uploadError}</p>}
       {showSnapshots && <SnapshotPanel docId={draft.doc_id} blocked={unsavedReason(content)} onRestore={restore} />}
-      <p className="hint">{length}</p>
+      <p className="hint">
+        {length}
+        <span role="status">{noAlt.length > 0 && `，${noAlt.length} 張圖片沒有替代文字（也是圖說）`}</span>
+        {noAlt.length > 0 && (
+          <>
+            {" "}
+            <button type="button" onClick={goToEmptyAlt}>
+              去填寫
+            </button>
+          </>
+        )}
+      </p>
       <div className="split">
         <textarea
           ref={textarea}
