@@ -84,6 +84,34 @@ test("the header search previews matches and opens the search page", async ({ pa
   await expect(page.locator("main")).toContainText("用 FastAPI 打造個人部落格的後端");
 });
 
+test("the arrow keys walk through the header search results, and Enter opens one", async ({ page }) => {
+  await page.goto("");
+  const box = page.getByRole("searchbox", { name: "搜尋文章" }).first();
+  const preview = page.locator(".search-preview");
+  await box.fill("FastAPI");
+  await expect(preview).toContainText("1 篇符合");
+  const result = preview.getByRole("link").first();
+  // An input method picks characters with the arrows.
+  await box.evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, isComposing: true })));
+  await expect(box).toBeFocused();
+  await box.press("ArrowDown");
+  await expect(result).toBeFocused();
+  const row = preview.locator("li").first();
+  await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.keyboard.press("ArrowUp");
+  await expect(box).toBeFocused();
+  await expect(row).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  await expect(box).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(preview).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(FASTAPI_POST));
+});
+
 test("a header search result opens its post when tapped", async ({ page }) => {
   await page.goto("");
   const box = page.getByRole("searchbox", { name: "搜尋文章" }).first();
