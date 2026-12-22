@@ -6,16 +6,26 @@ export interface ImageInfo {
   width: number;
   height: number;
   widths?: number[];
+  /** The widths of the AVIF copies, the image's own included. */
+  avifWidths?: number[];
 }
 
 /** The site path of a copy of an images/ file, such as "resized/<id>-480.webp". */
-export const variantOf = (image: string, width: number): string =>
-  `resized/${image.slice("images/".length).replace(/\.[^.]+$/, "")}-${width}.webp`;
+export const variantOf = (image: string, width: number, format: "webp" | "avif" = "webp"): string =>
+  `resized/${image.slice("images/".length).replace(/\.[^.]+$/, "")}-${width}.${format}`;
 
-/** The srcset and sizes attributes, or "" for an image without copies. The width in `sizes` is the article column's
- * (main in globals.css), and never more than the image's own. */
+/** The width in `sizes` is the article column's (main in globals.css), and never more than the image's own. */
+const attrs = (srcset: string[], info: ImageInfo) =>
+  ` srcset="${srcset.join(", ")}" sizes="(min-width: 752px) ${Math.min(720, info.width)}px, calc(100vw - 32px)"`;
+
+/** The <img> srcset and sizes attributes, or "" for an image without narrower copies. */
 export function responsiveAttrs(image: string, info: ImageInfo, basePath: string): string {
   if (!info.widths?.length) return "";
-  const srcset = [...info.widths.map((w) => `${basePath}/${variantOf(image, w)} ${w}w`), `${basePath}/${image} ${info.width}w`];
-  return ` srcset="${srcset.join(", ")}" sizes="(min-width: 752px) ${Math.min(720, info.width)}px, calc(100vw - 32px)"`;
+  return attrs([...info.widths.map((w) => `${basePath}/${variantOf(image, w)} ${w}w`), `${basePath}/${image} ${info.width}w`], info);
+}
+
+/** The <source> of the AVIF copies, or "" for an image without any. */
+export function avifSource(image: string, info: ImageInfo, basePath: string): string {
+  if (!info.avifWidths?.length) return "";
+  return `<source type="image/avif"${attrs(info.avifWidths.map((w) => `${basePath}/${variantOf(image, w, "avif")} ${w}w`), info)}>`;
 }

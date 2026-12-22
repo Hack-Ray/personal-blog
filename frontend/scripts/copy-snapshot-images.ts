@@ -31,6 +31,18 @@ async function writeVariants(image: string, width: number): Promise<number[]> {
   return written;
 }
 
+/** Writes AVIF copies and returns their widths; none when AVIF would not make the image itself smaller.
+ * Effort 2 is about four times faster than the default for files about 10% larger. */
+async function writeAvif(image: string, width: number): Promise<number[]> {
+  const path = join(SITE_DATA_DIR, image);
+  const encode = (w: number) => sharp(path).resize({ width: w }).avif({ effort: 2 }).toBuffer();
+  const full = await encode(width);
+  if (full.length >= statSync(path).size) return [];
+  const widths = [...VARIANT_WIDTHS.filter((v) => v < width), width];
+  for (const w of widths) writeFileSync(join(publicDir, variantOf(image, w, "avif")), w === width ? full : await encode(w));
+  return widths;
+}
+
 const sizes: Record<string, ImageInfo> = {};
 if (existsSync(source)) {
   cpSync(source, join(publicDir, "images"), { recursive: true });
@@ -40,7 +52,8 @@ if (existsSync(source)) {
     const { width, height, format, pages } = await sharp(join(source, name)).metadata();
     // An SVG scales by itself, and a copy of an animation would stand still.
     const still = format !== "svg" && (pages ?? 1) === 1;
-    sizes[`images/${name}`] = { width, height, ...(still && { widths: await writeVariants(`images/${name}`, width) }) };
+    const image = `images/${name}`;
+    sizes[image] = { width, height, ...(still && { widths: await writeVariants(image, width), avifWidths: await writeAvif(image, width) }) };
     const thumb = thumbnailOf(`images/${name}`);
     if (thumb.startsWith("thumbs/")) await writeWebp(`images/${name}`, THUMBNAIL_WIDTH, thumb);
   }

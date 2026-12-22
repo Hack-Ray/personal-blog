@@ -7,7 +7,7 @@ import { DIAGRAMS_FILE, IMAGE_SIZES_FILE } from "./load.ts";
 import { articleSyntax, diagramHtml, isMermaid } from "./article-syntax.ts";
 import { type Diagrams, diagramKey } from "./diagrams.ts";
 import { allowedImage, allowedLink } from "./url-policy.ts";
-import { type ImageInfo, responsiveAttrs } from "./responsive-images.ts";
+import { avifSource, type ImageInfo, responsiveAttrs } from "./responsive-images.ts";
 import { legacySiteUrls, migrateSiteLink } from "./site-links.ts";
 
 const legacyRoots = legacySiteUrls(process.env.LEGACY_SITE_URLS ?? "");
@@ -107,7 +107,9 @@ export function renderMarkdown(
         const dims = size ? ` width="${size.width}" height="${size.height}"${responsiveAttrs(path, size, basePath)}` : "";
         // The first image is often near the top and the page's largest paint, so it loads right away.
         const loading = imagesSeen++ === 0 ? ' fetchpriority="high"' : ' loading="lazy"';
-        return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ""}${dims}${loading} decoding="async">`;
+        const source = size ? avifSource(path, size, basePath) : "";
+        const img = `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ""}${dims}${loading} decoding="async">`;
+        return source ? `<picture>${source}${img}</picture>` : img;
       },
       // An image alone in its paragraph is a figure, captioned with its alt text.
       paragraph({ tokens }) {

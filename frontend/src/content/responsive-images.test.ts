@@ -18,3 +18,16 @@ test("an image narrower than the column is not asked to fill it", () => {
 test("an image without copies has no srcset", () => {
   for (const info of [{ width: 300, height: 200 }, { width: 300, height: 200, widths: [] }]) assert.doesNotMatch(img(info), /srcset|sizes/);
 });
+
+test("AVIF copies come first in a picture, with the same img as the fallback", () => {
+  const info = { width: 1440, height: 900, widths: [480] };
+  const html = img({ ...info, avifWidths: [480, 1440] });
+  assert.ok(
+    html.includes(
+      '<picture><source type="image/avif" srcset="/blog/resized/abc-480.avif 480w, /blog/resized/abc-1440.avif 1440w" sizes="(min-width: 752px) 720px, calc(100vw - 32px)"><img src=',
+    ),
+    html,
+  );
+  assert.equal(html.replace(/<picture>.*?(<img[^>]*>)<\/picture>/, "$1"), img(info));
+  assert.doesNotMatch(img({ ...info, avifWidths: [] }), /<picture>/);
+});
