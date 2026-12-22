@@ -345,6 +345,17 @@ td {
   border-radius: 50%;
 }
 
+.profile-page {
+  overflow-wrap: anywhere;
+}
+
+/* A save the server refused names every rejected field: too long for one line, so it takes a row and wraps. */
+.profile-page .status-error {
+  flex-basis: auto;
+  min-width: 0;
+  white-space: normal;
+}
+
 .profile-fields .field {
   min-width: 0;
 }
