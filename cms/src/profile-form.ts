@@ -4,6 +4,10 @@ import { URL_POLICY, urlProblems } from "./publish-checks.ts";
 // Same rule as the backend and the public site's snapshot parser.
 const URL_SCHEME = /^(https:\/\/|mailto:)\S+$/;
 
+// Same limits as Site.aliases in backend/blog/profile.py.
+const MAX_ALIASES = 10;
+const MAX_ALIAS_LENGTH = 100;
+
 export interface ProfileForm {
   name: string;
   headline: string;
@@ -74,6 +78,10 @@ export function validate(f: ProfileForm): Record<string, string> {
   const badUrl = (s: string) => !URL_SCHEME.test(s.trim());
   const URL_RULE = "網址必須以 https:// 或 mailto: 開頭";
   if (blank(f.site.title)) errors["site.title"] = "網站名稱不可空白";
+  const aliases = parseTagList(f.site.aliases);
+  if (aliases.length > MAX_ALIASES || aliases.some((a) => [...a].length > MAX_ALIAS_LENGTH)) {
+    errors["site.aliases"] = `別名最多 ${MAX_ALIASES} 個，每個最多 ${MAX_ALIAS_LENGTH} 字`;
+  }
   if (blank(f.name)) errors.name = "名字不可空白";
   const introUrls = urlProblems(f.intro);
   if (introUrls.length > 0) errors.intro = `${introUrls.join("、")}（${URL_POLICY}）`;

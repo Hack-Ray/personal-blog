@@ -71,6 +71,18 @@ test("the site title must not be blank and the description may be", () => {
   assert.deepEqual(validate(form), { "site.title": "網站名稱不可空白" });
 });
 
+test("aliases follow the backend's limits of 10 names and 100 characters", () => {
+  const errorsFor = (aliases: string) => {
+    const form = toForm(profile);
+    form.site.aliases = aliases;
+    return Object.keys(validate(form));
+  };
+  assert.deepEqual(errorsFor([...Array(10).keys()].join(",")), []);
+  assert.deepEqual(errorsFor([...Array(11).keys()].join(",")), ["site.aliases"]);
+  assert.deepEqual(errorsFor("😀".repeat(100)), []);
+  assert.deepEqual(errorsFor("x".repeat(101)), ["site.aliases"]);
+});
+
 test("a valid profile has no errors", () => {
   assert.deepEqual(validate(toForm(profile)), {});
 });
