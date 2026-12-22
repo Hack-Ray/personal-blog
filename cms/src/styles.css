@@ -345,7 +345,8 @@ td {
   border-radius: 50%;
 }
 
-.profile-page {
+/* Not the whole page: in the preview's tables it would break words instead of letting the table scroll. */
+.profile-page :is(.status-error, .hint, .field-error) {
   overflow-wrap: anywhere;
 }
 
