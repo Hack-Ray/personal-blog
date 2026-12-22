@@ -279,6 +279,25 @@ export function ProfilePage() {
                 onChange={(e) => set({ ...p, url: e.target.value })}
               />
             </Field>
+            <Field label="Demo 網址（可留空）" error={errors[`projects.${i}.demo`]}>
+              <input
+                value={p.demo}
+                placeholder="https://…"
+                aria-invalid={`projects.${i}.demo` in errors}
+                onChange={(e) => set({ ...p, demo: e.target.value })}
+              />
+            </Field>
+            <Field label="原始碼網址（可留空）" error={errors[`projects.${i}.source`]}>
+              <input
+                value={p.source}
+                placeholder="https://…"
+                aria-invalid={`projects.${i}.source` in errors}
+                onChange={(e) => set({ ...p, source: e.target.value })}
+              />
+            </Field>
+            <Field label="挑戰與成果（一行，可留空）">
+              <input value={p.outcome} maxLength={200} onChange={(e) => set({ ...p, outcome: e.target.value })} />
+            </Field>
             <Field label="Tags（逗號分隔）">
               <input value={p.tags} onChange={(e) => set({ ...p, tags: e.target.value })} />
             </Field>

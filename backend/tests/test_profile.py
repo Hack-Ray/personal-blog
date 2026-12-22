@@ -29,8 +29,16 @@ EDITED = {
     "links": [{"label": "Email", "url": "mailto:me@example.com"}],
     "experience": [{"role": "Engineer", "organization": "Acme", "period": "2023", "description": "APIs"}],
     "projects": [
-        {"name": "Blog", "url": "https://github.com/Hack-Ray/personal-blog", "description": "This site", "tags": ["FastAPI"]},
-        {"name": "Notes", "description": "", "tags": []},
+        {
+            "name": "Blog",
+            "url": "https://github.com/Hack-Ray/personal-blog",
+            "description": "This site",
+            "outcome": "Safe edits",
+            "demo": "https://demo.example",
+            "source": "https://git.example",
+            "tags": ["FastAPI"],
+        },
+        {"name": "Notes", "description": "", "outcome": "", "tags": []},
     ],
     "site": {"title": "Ray's notes", "description": "Software engineering & <backend> notes", "footer": "© Ray · CC BY 4.0", "aliases": ["Rays notes"]},
 }
@@ -69,7 +77,7 @@ def test_save_strips_strings(client):
     content = {**SEED, "name": "  Ray ", "projects": [{"name": " Blog ", "description": " x ", "tags": [" go "]}]}
     saved = put(client, content).json()["content"]
     assert saved["name"] == "Ray"
-    assert saved["projects"] == [{"name": "Blog", "description": "x", "tags": ["go"]}]
+    assert saved["projects"] == [{"name": "Blog", "description": "x", "outcome": "", "tags": ["go"]}]
     site = {"title": " Notes ", "description": " About code ", "footer": " © Ray ", "aliases": [" Rays notes "]}
     saved = put(client, {**SEED, "site": site}, revision=2).json()["content"]
     assert saved["site"] == {"title": "Notes", "description": "About code", "footer": "© Ray", "aliases": ["Rays notes"]}
@@ -80,6 +88,8 @@ def test_urls_must_be_https_or_mailto(client, url):
     assert put(client, {**SEED, "links": [{"label": "x", "url": url}]}).status_code == 422
     project = {"name": "x", "url": url, "description": "", "tags": []}
     assert put(client, {**SEED, "projects": [project]}).status_code == 422
+    for key in ("demo", "source"):
+        assert put(client, {**SEED, "projects": [{"name": "x", key: url}]}).status_code == 422
 
 
 @pytest.mark.parametrize("intro", ["[x](javascript:alert(1))", "![x](http://example.com/x.png)", "[x](&#106avascript:alert(1))"])

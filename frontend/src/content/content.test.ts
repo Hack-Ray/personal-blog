@@ -111,10 +111,18 @@ test("rejects a site with a blank title or wrong types", () => {
 });
 
 test("a project url is optional and kept when present", () => {
-  const projects = [{ name: "A", description: "", tags: [] }, { name: "B", url: "mailto:me@example.com", description: "", tags: [] }];
+  const projects = [
+    { name: "A", description: "", outcome: "", tags: [] },
+    { name: "B", url: "mailto:me@example.com", description: "", outcome: "Faster", demo: "https://b.example", source: "https://git.example/b", tags: [] },
+  ];
   const { profile } = parseSnapshot(snapshot({ profile: profileFile({ projects }) }));
   assert.deepEqual(profile.projects, projects);
   assert.equal("url" in profile.projects[0]!, false);
+});
+
+test("a project exported before the outcome, demo and source fields existed has none of them", () => {
+  const { profile } = parseSnapshot(snapshot({ profile: profileFile({ projects: [{ name: "A", description: "", tags: [] }] }) }));
+  assert.deepEqual(profile.projects, [{ name: "A", description: "", outcome: "", tags: [] }]);
 });
 
 test("rejects profile links and project urls that are not https or mailto", () => {
@@ -122,6 +130,10 @@ test("rejects profile links and project urls that are not https or mailto", () =
     assert.throws(() => parseSnapshot(snapshot({ profile: profileFile({ links: [{ label: "x", url }] }) })), /profile\.json\.links\[0\]\.url/);
     const projects = [{ name: "x", url, description: "", tags: [] }];
     assert.throws(() => parseSnapshot(snapshot({ profile: profileFile({ projects }) })), /profile\.json\.projects\[0\]\.url/);
+    for (const key of ["demo", "source"]) {
+      const linked = [{ name: "x", description: "", tags: [], [key]: url }];
+      assert.throws(() => parseSnapshot(snapshot({ profile: profileFile({ projects: linked }) })), new RegExp(`projects\\[0\\]\\.${key}`));
+    }
   }
 });
 

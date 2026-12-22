@@ -71,7 +71,7 @@
   - `/about/` 頁讀取 Snapshot 根目錄的 `profile.json`：名字、標語、所在地、頭像、自我介紹、連結、經歷、作品；空的清單不顯示該區塊。
   - 頁面頂部是個人卡片：頭像、名字、標語、所在地與連結按鈕，`mailto:` 連結用主要按鈕樣式。`avatar` 是 `images/<id>`，和 `location` 都可省略；沒有頭像時顯示網站圖示。文章頁的作者列用同一張圖。
   - 自我介紹是 Markdown，以文章相同的 renderer 產生，可引用 `images/` 圖片。
-  - 前端解析的嚴格程度與文章相同：名字、連結名稱、經歷職稱、作品名稱不可空白；連結與作品網址必須是 `https://` 或 `mailto:`；作品沒有網址時省略 `url`；自我介紹引用的圖片必須存在。不符合時 build 失敗、不部署。
+  - 前端解析的嚴格程度與文章相同：名字、連結名稱、經歷職稱、作品名稱不可空白；連結與作品網址必須是 `https://` 或 `mailto:`；作品沒有網址時省略 `url`；作品可另有一行 `outcome`（挑戰與成果）與 `demo`、`source` 兩個連結，都可省略；自我介紹引用的圖片必須存在。不符合時 build 失敗、不部署。
   - Snapshot 沒有 `profile.json` 時（例如 `test-fixtures/empty-site-data`），使用預設內容（名字 Hack-Ray、GitHub 連結）。
   - CMS 新增「關於」頁，以「儲存」按鈕明確存檔，不自動儲存。修改要到「網站發布 → 更新網站」才會上線。後端與匯出規則見 Addendum 03 BE-017。
 - **Consequences**：介紹的修改不需要改程式碼。預設內容同時存在於 migration 0008 的 seed 與 `frontend/src/content/parse.ts`，後端測試檢查兩者一致。

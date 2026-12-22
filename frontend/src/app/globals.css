@@ -1317,6 +1317,17 @@ input[type="search"] {
   margin: var(--space-1) 0 var(--space-3);
 }
 
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.project-links a {
+  color: var(--link);
+  font-weight: 600;
+}
+
 .project-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1688,7 +1699,8 @@ input[type="search"] {
   .taxon-tabs a,
   .taxon-index a,
   .topic-chip,
-  .article-tags a {
+  .article-tags a,
+  .project-links a {
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;

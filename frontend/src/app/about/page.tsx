@@ -78,6 +78,26 @@ export default function AboutPage() {
                   )}
                 </h3>
                 <p>{p.description}</p>
+                {p.outcome && (
+                  <p>
+                    <strong>挑戰與成果：</strong>
+                    {p.outcome}
+                  </p>
+                )}
+                {(p.demo || p.source) && (
+                  <p className="project-links">
+                    {p.demo && (
+                      <a href={p.demo} target="_blank" rel="noopener" aria-label={`${p.name} 的 Demo`}>
+                        Demo
+                      </a>
+                    )}
+                    {p.source && (
+                      <a href={p.source} target="_blank" rel="noopener" aria-label={`${p.name} 的原始碼`}>
+                        原始碼
+                      </a>
+                    )}
+                  </p>
+                )}
                 {p.tags.length > 0 && <ProjectTags tags={p.tags} />}
               </li>
             ))}

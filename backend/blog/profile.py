@@ -33,6 +33,10 @@ class Project(BaseModel):
     name: Title
     url: Url | None = None
     description: Paragraph = ""
+    # One line on the hardest problem solved and what came of it.
+    outcome: Line = ""
+    demo: Url | None = None
+    source: Url | None = None
     tags: list[Tag] = Field(default=[], max_length=20)
 
 
