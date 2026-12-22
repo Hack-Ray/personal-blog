@@ -8,6 +8,12 @@ A self-hosted blog: you write in your own CMS, and the public site is a static s
 
 範例 / Example: <https://hackray.dev/>
 
+| 公開網站 / Public site | CMS 編輯器 / CMS editor |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/site-dark.webp"><img src="docs/images/site-light.webp" alt="公開網站首頁：網站名稱與簡介、看文章按鈕、最新文章 / The public site's home page with its introduction and latest articles"></picture> | <img src="docs/images/cms.webp" alt="CMS 編輯器：左邊寫 Markdown，右邊即時預覽 / The CMS editor with Markdown on the left and a live preview on the right"> |
+
+截圖是範例內容 / Screenshots show the sample content. 架構 / Architecture: [圖](#架構) · [diagram](#architecture) · [系統怎麼運作](docs/architecture/how-it-works.md) · [為什麼這樣設計](docs/architecture/why.md)（in Traditional Chinese）
+
 ---
 
 ## 繁體中文
