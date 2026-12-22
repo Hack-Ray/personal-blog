@@ -384,6 +384,10 @@ header nav form {
   font-size: 0.8em;
 }
 
+.search-preview li:has(a:focus-visible) {
+  background: var(--accent-soft);
+}
+
 a {
   color: inherit;
   text-decoration: none;

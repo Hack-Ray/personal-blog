@@ -6,6 +6,7 @@ import { STATE_LABEL } from "./labels.ts";
 import { useLeaveGuard } from "./leave-guard.ts";
 import { mermaidSources } from "./article-syntax.ts";
 import { type Diagram, type Highlight, loadHighlighter, loadMermaid, renderPreview, scrollToAnchor } from "./preview.ts";
+import { isSaveShortcut } from "./save-shortcut.ts";
 import { SnapshotPanel } from "./snapshot-panel.tsx";
 import { imageIds } from "./cover.ts";
 import { URL_POLICY, prePublishWarnings, urlProblems } from "./publish-checks.ts";
@@ -49,7 +50,7 @@ function Field({ label, wide, children }: { label: string; wide?: boolean; child
   );
 }
 
-// Saved on its own when the field loses focus, not through DraftSync: the slug
+// Saved on its own when the field loses focus or on Ctrl/⌘+S, not through DraftSync: the slug
 // is not part of a Published Version and changes the URL without republishing.
 function SlugField({ docId, initial }: { docId: string; initial: string | null }) {
   const id = useId();
@@ -67,7 +68,7 @@ function SlugField({ docId, initial }: { docId: string; initial: string | null }
       setStatus(slugSaveFailed(e));
     }
   };
-  const onBlur = () => {
+  const saveText = () => {
     const next = onSlugBlur(text, saved);
     if (next.kind === "save") void save(next.slug);
     else if (next.kind === "invalid") setStatus(next);
@@ -81,7 +82,8 @@ function SlugField({ docId, initial }: { docId: string; initial: string | null }
         value={text}
         aria-invalid={status.kind === "invalid" || status.kind === "taken"}
         onChange={(e) => setText(e.target.value)}
-        onBlur={onBlur}
+        onBlur={saveText}
+        onKeyDown={(e) => isSaveShortcut(e) && !e.repeat && saveText()}
       />
       {status.kind === "idle" && <span className="hint">公開網址：{publicPath(docId, saved)}</span>}
       {status.kind === "saving" && <span className="hint">儲存中…</span>}
@@ -124,10 +126,17 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   useEffect(() => {
     const current = new DraftSync(api, draft.doc_id, { revision: draft.revision, content: draft }, setStatus);
     sync.current = current;
-    const retry = () => void current.flush();
-    addEventListener(SIGNED_IN, retry);
+    const flush = () => void current.flush();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!isSaveShortcut(e)) return;
+      e.preventDefault(); // the browser's own "save page"
+      if (!e.repeat) flush();
+    };
+    addEventListener(SIGNED_IN, flush);
+    addEventListener("keydown", onKeyDown);
     return () => {
-      removeEventListener(SIGNED_IN, retry);
+      removeEventListener(SIGNED_IN, flush);
+      removeEventListener("keydown", onKeyDown);
       void current.close();
     };
   }, [draft]);
@@ -208,7 +217,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
     <div className="editor">
       <div className="toolbar">
         <a href="#/">← 文章列表</a>
-        <span className={`status status-${label.kind}`} role="status">
+        <span className={`status status-${label.kind}`} role="status" title="Ctrl+S 或 ⌘+S 立即儲存">
           {label.text}
         </span>
         <span className="state">{STATE_LABEL[state]}</span>

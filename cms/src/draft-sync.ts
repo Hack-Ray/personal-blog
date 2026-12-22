@@ -66,8 +66,14 @@ export class DraftSync {
     this.content = content;
     this.dirty = true;
     if (this.status.kind !== "saving" && this.status.kind !== "publishing") this.set({ kind: "dirty" });
+    this.flushIn(this.debounceMs);
+  }
+
+  /** Replaces the save that is waiting, so close() can cancel the only one there is. Works after close()
+   * too: an edit that could not be sent yet must still be saved. */
+  private flushIn(ms: number): void {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.flush(), this.debounceMs);
+    this.timer = setTimeout(() => void this.flush(), ms);
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -91,7 +97,7 @@ export class DraftSync {
     if (this.closed || (e instanceof ApiError && e.status < 500)) return;
     const delay = Math.min(this.retryMs * 2 ** this.failures, 60_000);
     this.failures += 1;
-    this.timer = setTimeout(() => void this.flush(), delay);
+    this.flushIn(delay);
   }
 
   /** Saves pending edits one last time and stops retrying, for an editor
@@ -118,7 +124,7 @@ export class DraftSync {
         if (await this.storedBefore(e)) {
           this.failures = 0;
           this.set(this.dirty ? { kind: "dirty" } : { kind: "saved" });
-          if (this.dirty) this.timer = setTimeout(() => void this.flush(), 0);
+          if (this.dirty) this.flushIn(0);
           return;
         }
         if (!(e instanceof ApiError) || e.status >= 500) this.unanswered = sent;
@@ -129,7 +135,7 @@ export class DraftSync {
       this.unanswered = undefined;
       this.failures = 0;
       this.set(this.dirty ? { kind: "dirty" } : { kind: "saved" });
-      if (this.dirty) this.timer = setTimeout(() => void this.flush(), this.debounceMs);
+      if (this.dirty) this.flushIn(this.debounceMs);
     });
   }
 

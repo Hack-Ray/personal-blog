@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { highlight, search, terms } from "../content/search.ts";
 import { BASE_PATH } from "../site.ts";
 import { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, startSearch } from "./search/load-index.ts";
@@ -44,6 +44,25 @@ export function HeaderSearch() {
   const wanted = terms(query);
   const showPreview = open && !onSearchPage && query.trim() !== "";
 
+  // The arrow keys move the focus through the box and the result links, so Enter opens the focused result.
+  const onKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
+    const box = e.currentTarget.querySelector("input")!;
+    if (e.key === "Escape") {
+      if (e.target !== box) box.focus();
+      setOpen(false);
+      return;
+    }
+    // An input method uses the arrows to pick characters; with a modifier they move or select text.
+    if (e.nativeEvent.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (onSearchPage || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+    if (!open) return setOpen(true);
+    const stops: HTMLElement[] = [box, ...e.currentTarget.querySelectorAll<HTMLElement>(".search-preview a")];
+    const at = stops.indexOf(e.target as HTMLElement);
+    if (at === -1) return;
+    e.preventDefault();
+    stops[at + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
+  };
+
   return (
     <form
       ref={form}
@@ -58,7 +77,7 @@ export function HeaderSearch() {
         // relatedTarget is null on a tap; only a Tab out of the form closes here.
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
-      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+      onKeyDown={onKeyDown}
     >
       <input
         type="search"
