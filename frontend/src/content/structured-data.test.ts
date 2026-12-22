@@ -30,7 +30,9 @@ test("a bare article gets the required fields and none of the optional ones", ()
   assert.equal(d.author.name, "Ray");
   assert.ok(d.author.url.endsWith("/about/"));
   assert.ok(d.image.endsWith(`/og/${base.docId}.png`), "without a cover the image is the one drawn from the title");
+  assert.equal(d.wordCount, 2);
   assert.ok(!("keywords" in d));
+  assert.ok(!("isPartOf" in d));
   assert.ok(!("sameAs" in d.author));
 });
 
@@ -54,6 +56,13 @@ test("cover, tags and updatedAt show up when the article has them", () => {
   assert.ok(d.image?.endsWith("/images/a.png"));
   assert.deepEqual(d.keywords, ["Python", "API"]);
   assert.equal(d.dateModified, "2026-02-01T00:00:00.000Z");
+});
+
+test("an article in a series is part of it", () => {
+  const { isPartOf } = blogPosting({ ...base, series: taxon("CMS") }, profile);
+  assert.equal(isPartOf?.["@type"], "CreativeWorkSeries");
+  assert.equal(isPartOf?.name, "CMS");
+  assert.ok(isPartOf?.url.endsWith("/series/cms/"));
 });
 
 test("breadcrumbList runs from the site through the topic to the article, with absolute URLs", () => {
