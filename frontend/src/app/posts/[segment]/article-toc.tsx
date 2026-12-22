@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Heading } from "../../../content/headings.ts";
 
-// A heading counts as read once its top passes this line; headings land at 16px (scroll-margin-top).
-const ACTIVE_LINE = 32;
+// A heading counts as read once its top is this close to the sticky nav; headings land 16px below it (scroll-margin-top).
+const ACTIVE_OFFSET = 32;
 
 /**
  * The article's table of contents: a sidebar fixed left of the article on wide screens, a drawer
@@ -22,7 +22,8 @@ export function ArticleToc({ headings }: { headings: Heading[] }) {
       const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
       // At the bottom the last sections may never reach the line; the last one is what the reader sees.
       const atBottom = scrollTop + clientHeight >= scrollHeight - 2;
-      const passed = targets.filter((el) => el.getBoundingClientRect().top <= ACTIVE_LINE);
+      const activeLine = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + ACTIVE_OFFSET;
+      const passed = targets.filter((el) => el.getBoundingClientRect().top <= activeLine);
       const current = atBottom ? targets.at(-1) : (passed.at(-1) ?? targets[0]);
       setActive(current?.id);
     };

@@ -155,6 +155,26 @@ test("the back-to-top button appears after scrolling and returns to the top", as
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });
 
+for (const width of [390, 1280]) {
+  test(`the header nav stays on screen while reading and never covers an anchor target: ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 500 });
+    await page.goto(FASTAPI_POST);
+    const nav = page.getByRole("banner").getByRole("navigation");
+    const heading = page.locator(".article-body h2").nth(1);
+    await page.goto(`${FASTAPI_POST}#${encodeURIComponent((await heading.getAttribute("id"))!)}`);
+    await expect.poll(async () => (await nav.boundingBox())!.y).toBe(0);
+    const navBottom = (await nav.boundingBox())!.height;
+    const gap = (await heading.boundingBox())!.y - navBottom;
+    expect(gap).toBeGreaterThanOrEqual(8);
+    expect(gap).toBeLessThanOrEqual(24);
+
+    await page.getByRole("searchbox", { name: "搜尋文章" }).fill("FastAPI");
+    await expect(page.locator(".search-preview").getByRole("link", { name: /用 FastAPI 打造/ })).toBeInViewport();
+    await nav.getByRole("link", { name: "首頁" }).click();
+    await expect(page).toHaveURL(/\/personal-blog\/$/);
+  });
+}
+
 test("the archive switches between newest and oldest first", async ({ page }) => {
   await page.goto("archive/");
   const first = page.locator(".archive-list a").first();
