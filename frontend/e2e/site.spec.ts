@@ -850,8 +850,10 @@ test("a table too wide for a phone scrolls in its own box, by keyboard too, and 
   const header = (await box.getByRole("columnheader").first().boundingBox())!;
   expect(Math.abs(header.y - top)).toBeLessThanOrEqual(1);
 
-  // On paper the whole table shows, with the header above the first row wherever the box was scrolled to.
+  // On paper the whole table shows, and the header stays above the first row instead of following the window.
   await page.emulateMedia({ media: "print" });
+  await box.getByRole("cell").last().scrollIntoViewIfNeeded();
+  expect((await box.boundingBox())!.y).toBeLessThan(0);
   const printed = (await box.getByRole("columnheader").first().boundingBox())!;
   const firstRow = (await box.getByRole("cell").first().boundingBox())!;
   expect(printed.y + printed.height).toBeLessThanOrEqual(firstRow.y + 1);
