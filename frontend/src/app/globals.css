@@ -181,9 +181,18 @@ header nav form {
   }
 }
 
-/* On narrow screens the search box gets its own row below the links. */
+.search-icon {
+  display: none;
+}
+
+/* Narrow screens: one row, where the search box is an icon that covers the row while in use. The search page
+   has no other box, so there it stays open on a second row. */
 @media (max-width: 480px) {
   :root {
+    --nav-height: calc(max(36px, 1.7rem) + 17px);
+  }
+
+  :root:has(header form[data-own-row]) {
     --nav-height: calc(1.7rem + max(36px, 1.7rem) + 43px);
   }
 
@@ -195,11 +204,53 @@ header nav form {
 
   header nav form {
     order: 1;
-    flex-basis: 100%;
+    flex: none;
+    margin-left: auto;
   }
 
   header nav .theme-toggle {
+    order: 2;
+  }
+
+  header nav form[data-own-row] {
+    order: 3;
+    flex: 0 0 100%;
+  }
+
+  header nav form[data-own-row] ~ .theme-toggle {
     margin-left: auto;
+  }
+
+  header nav form:not([data-own-row]):is([data-open], :focus-within) {
+    position: absolute;
+    inset-inline: 0;
+    z-index: 1;
+    background: var(--bg);
+  }
+
+  header nav form:not([data-own-row]) input {
+    height: 36px;
+    padding-block: 0;
+  }
+
+  header nav form:not([data-own-row], [data-open], :focus-within) {
+    width: 36px;
+
+    & input {
+      color: transparent;
+      cursor: pointer;
+    }
+
+    & input::placeholder {
+      color: transparent;
+    }
+
+    & .search-icon {
+      display: block;
+      position: absolute;
+      inset: 9px;
+      pointer-events: none;
+    }
   }
 }
 

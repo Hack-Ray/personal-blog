@@ -50,6 +50,8 @@ export function HeaderSearch() {
       role="search"
       method="get"
       action={`${BASE_PATH}/search/`}
+      data-open={open || undefined}
+      data-own-row={onSearchPage || undefined}
       onSubmit={(e) => onSearchPage && e.preventDefault()}
       onFocus={() => setOpen(true)}
       onBlur={(e) => {
@@ -72,6 +74,10 @@ export function HeaderSearch() {
           if (onSearchPage) writeQuery(e.target.value);
         }}
       />
+      <svg className="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M16 16l5 5" />
+      </svg>
       {showPreview && (
         <div className="search-preview">
           <SearchStatus snapshot={snapshot} count={hits.length} />
