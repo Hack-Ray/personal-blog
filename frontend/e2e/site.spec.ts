@@ -677,10 +677,11 @@ test("a wrapped article title splits into lines of similar width on a phone", as
 });
 
 test("the blocks after an article's text are each set off by a line and the same space", async ({ page }) => {
+  await page.route("https://giscus.app/**", (route) => route.abort());
   await page.goto(FASTAPI_POST);
   const comments = page.locator(".comments");
   await expect(comments).toHaveCSS("border-top-width", "0px");
-  // giscus itself is a third party that tests do not load.
+  // Stands in for the giscus frame.
   await comments.evaluate((section) => section.append(document.createElement("iframe")));
   const styles = await page.locator(".related, .post-nav, .share, .comments").evaluateAll((blocks) =>
     blocks.map((b) => {
