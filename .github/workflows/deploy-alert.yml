@@ -1,0 +1,60 @@
+name: Deploy alert
+
+# Opens an issue when a run of Deploy site on main fails, so the author learns
+# about it outside the CMS too. Later failures add a comment, and the next
+# deploy that reaches GitHub Pages closes the issue. Separate from deploy.yml
+# so an alert can neither delay a deploy nor change its result, which the CMS
+# reads. It checks out no code.
+on:
+  workflow_run:
+    workflows: [Deploy site]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: deploy-alert
+
+jobs:
+  issue:
+    if: contains(fromJSON('["success", "failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open, comment on or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          TITLE: 網站部署失敗
+        run: |
+          # The issue this workflow opened, not one a person gave the same title.
+          issue=$(gh issue list --state open --app github-actions --limit 200 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[]')
+          if [ "$CONCLUSION" = success ]; then
+            # A run also succeeds when it had nothing to deploy, which fixes nothing.
+            deployed=$(jq -s 'any(.[].steps[]?; .name == "Deploy to GitHub Pages" and .conclusion == "success")' <<< "$jobs")
+            if [ -n "$issue" ] && [ "$deployed" = true ]; then
+              gh issue close "$issue" --comment "已恢復：[這次部署]($RUN_URL)成功。"
+            fi
+            exit 0
+          fi
+          failed=$(jq -rs '[.[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "`" + .name + "`"] | join("、")' <<< "$jobs")
+          body="[這次部署]($RUN_URL)沒有完成，請打開連結看原因。
+
+          - 程式碼：$SHA
+          - 失敗的工作：${failed:-（沒有工作失敗，可能是 workflow 無法啟動）}
+
+          如果失敗的是 \`deploy\` 的「Check the live site」，新內容可能已經上線；其他情況網站維持上一次部署的內容。下一次部署成功時，這個 issue 會自動關閉。"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body"
+          fi

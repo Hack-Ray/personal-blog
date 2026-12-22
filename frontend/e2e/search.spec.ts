@@ -54,6 +54,7 @@ test("the search page adds body matches for an unchanged query as each year arri
     const status = page.locator("main [role=status]");
     await expect(status).toContainText("目前 0 篇符合");
     await expect(status).toHaveAttribute("data-search-phase", "bodies");
+    await expect(page.getByRole("region", { name: "建議" })).toHaveCount(0);
     await expect.poll(() => requests.length).toBe(2);
     newest.release();
     await expect(page.locator("main .article-list li")).toHaveCount(1);
@@ -69,6 +70,19 @@ test("the search page adds body matches for an unchanged query as each year arri
     newest.release();
     oldest.release();
   }
+});
+
+test("a finished search without results suggests topics and the latest articles, and typing a match removes them", async ({ page }) => {
+  await page.goto("search/?q=nosuchword");
+  const suggestions = page.getByRole("region", { name: "建議" });
+  await expect(suggestions.getByRole("link", { name: /^Backend/ })).toHaveAttribute("href", /\/topics\/backend\/$/);
+  await expect(suggestions.locator('a[href*="/posts/"]')).toHaveCount(3);
+  await page.getByRole("searchbox").first().fill("fastapi");
+  await expect(page.locator("main .article-list li").first()).toBeVisible();
+  await expect(suggestions).toHaveCount(0);
+  await page.getByRole("searchbox").first().fill("");
+  await expect(page.getByText("在上方搜尋列輸入關鍵字。")).toBeVisible();
+  await expect(suggestions).toHaveCount(0);
 });
 
 test("the header reranks completed body matches and retains results through a failed year and retry", async ({ page }) => {

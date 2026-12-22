@@ -32,6 +32,9 @@ export interface ArticleSummary {
   doc_id: string;
   state: ArticleState;
   title: string;
+  /** As in the Working Draft. */
+  topic: Taxon;
+  series: Taxon | null;
   pinned: boolean;
   slug: string | null;
   deleted_at: string | null;

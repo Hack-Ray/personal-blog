@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ACCESS_LOGOUT, api, type ArticleState, type ArticleSummary, type SignInMethod } from "./api.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ACCESS_LOGOUT, api, type ArticleState, type ArticleSummary, type SignInMethod, type Taxon } from "./api.ts";
+import { type ArticleFilter, NO_FILTER, distinctTaxa, filterArticles, isFiltering } from "./article-filter.ts";
 import { STATE_LABEL } from "./labels.ts";
 
-type Filter = "live" | "pending_deletion";
+type Tab = "live" | "pending_deletion";
+
+const LIVE_STATES = ["draft", "published", "archived"] as const;
+
+// Outlives the page, so coming back from an article shows the same list. A reload starts over.
+let lastFilter = NO_FILTER;
 
 const date = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium" });
 
@@ -20,7 +26,8 @@ const ACTIONS: Record<ArticleState, { label: string; run: (docId: string) => Pro
 };
 
 export function ArticleList({ method }: { method: SignInMethod }) {
-  const [filter, setFilter] = useState<Filter>("live");
+  const [tab, setTab] = useState<Tab>("live");
+  const [filter, setFilter] = useState(lastFilter);
   const [items, setItems] = useState<ArticleSummary[]>([]);
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -44,13 +51,22 @@ export function ArticleList({ method }: { method: SignInMethod }) {
   }, [menuOpen]);
 
   const load = useCallback(async () => {
-    const all = await api.list(filter === "pending_deletion" ? "pending_deletion" : undefined);
-    setItems(filter === "live" ? all.filter((a) => a.state !== "pending_deletion") : all);
-  }, [filter]);
+    const all = await api.list(tab === "pending_deletion" ? "pending_deletion" : undefined);
+    setItems(tab === "live" ? all.filter((a) => a.state !== "pending_deletion") : all);
+  }, [tab]);
 
   useEffect(() => {
     load().catch((e) => setError(String(e)));
   }, [load]);
+
+  const narrow = (next: ArticleFilter) => {
+    lastFilter = next;
+    setFilter(next);
+  };
+  const topics = useMemo(() => distinctTaxa(items.map((a) => a.topic)), [items]);
+  const series = useMemo(() => distinctTaxa(items.map((a) => a.series)), [items]);
+  // The deleted list has no filters of its own.
+  const shown = tab === "live" ? filterArticles(items, filter) : items;
 
   const act = async (run: (docId: string) => Promise<unknown>, docId: string, confirmText?: string) => {
     if (confirmText && !window.confirm(confirmText)) return;
@@ -112,37 +128,62 @@ export function ArticleList({ method }: { method: SignInMethod }) {
         </nav>
       </div>
       <div role="tablist" className="tabs">
-        <button type="button" role="tab" aria-selected={filter === "live"} onClick={() => setFilter("live")}>
+        <button type="button" role="tab" aria-selected={tab === "live"} onClick={() => setTab("live")}>
           所有文章
         </button>
         <button
           type="button"
           role="tab"
-          aria-selected={filter === "pending_deletion"}
-          onClick={() => setFilter("pending_deletion")}
+          aria-selected={tab === "pending_deletion"}
+          onClick={() => setTab("pending_deletion")}
         >
           待刪除區
         </button>
       </div>
       {error && <p className="banner">{error}</p>}
+      {tab === "live" && (
+        <div className="article-filter" role="search" aria-label="篩選文章">
+          <input type="search" aria-label="搜尋標題" placeholder="搜尋標題" value={filter.title} onChange={(e) => narrow({ ...filter, title: e.target.value })} />
+          <select aria-label="狀態" value={filter.state} onChange={(e) => narrow({ ...filter, state: e.target.value as ArticleFilter["state"] })}>
+            <option value="">所有狀態</option>
+            {LIVE_STATES.map((s) => (
+              <option key={s} value={s}>
+                {STATE_LABEL[s]}
+              </option>
+            ))}
+          </select>
+          <TaxonSelect label="Topic" all="所有 Topic" options={topics} value={filter.topic} onChange={(topic) => narrow({ ...filter, topic })} />
+          <TaxonSelect label="系列" all="所有系列" options={series} value={filter.series} onChange={(s) => narrow({ ...filter, series: s })} />
+          {isFiltering(filter) && (
+            <>
+              <span className="hint" role="status">
+                {`${shown.length}／${items.length} 篇`}
+              </span>
+              <button type="button" onClick={() => narrow(NO_FILTER)}>
+                清除篩選
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <table className="card-table">
         <thead>
           <tr>
             <th>標題</th>
             <th>狀態</th>
-            {filter === "pending_deletion" && <th>永久刪除日</th>}
+            {tab === "pending_deletion" && <th>永久刪除日</th>}
             <th />
           </tr>
         </thead>
         <tbody>
-          {items.map((a) => (
+          {shown.map((a) => (
             <tr key={a.doc_id}>
               <td>
                 {a.pinned && a.state !== "pending_deletion" && <span className="pin">置頂</span>}
                 {a.state === "pending_deletion" ? a.title || "（無標題）" : <a href={`#/edit/${a.doc_id}`}>{a.title || "（無標題）"}</a>}
               </td>
               <td className="muted-cell">{STATE_LABEL[a.state]}</td>
-              {filter === "pending_deletion" && <td data-label="永久刪除日">{a.purge_after && date.format(new Date(a.purge_after))}</td>}
+              {tab === "pending_deletion" && <td data-label="永久刪除日">{a.purge_after && date.format(new Date(a.purge_after))}</td>}
               <td className="actions">
                 {a.state === "published" && (
                   <button type="button" onClick={() => act((id) => api.setPinned(id, !a.pinned), a.doc_id)}>
@@ -159,7 +200,23 @@ export function ArticleList({ method }: { method: SignInMethod }) {
           ))}
         </tbody>
       </table>
-      {items.length === 0 && <p className="hint">沒有文章。</p>}
+      {shown.length === 0 && <p className="hint">{items.length === 0 ? "沒有文章。" : "沒有符合篩選的文章。"}</p>}
     </>
+  );
+}
+
+function TaxonSelect(props: { label: string; all: string; options: Taxon[]; value: string; onChange: (slug: string) => void }) {
+  const { label, all, options, value, onChange } = props;
+  return (
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{all}</option>
+      {options.map((t) => (
+        <option key={t.slug} value={t.slug}>
+          {t.name}
+        </option>
+      ))}
+      {/* A filter kept from before its last article changed or went away. */}
+      {value && !options.some((t) => t.slug === value) && <option value={value}>{value}</option>}
+    </select>
   );
 }

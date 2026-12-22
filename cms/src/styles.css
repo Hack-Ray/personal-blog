@@ -171,6 +171,24 @@ textarea {
   border-color: var(--accent);
 }
 
+.article-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.article-filter input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.article-filter select {
+  max-width: 100%;
+  min-width: 0;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
