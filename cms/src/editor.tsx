@@ -318,7 +318,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
       )}
       {uploading > 0 && <p className="hint">圖片上傳中…</p>}
       {uploadError && <p className="banner">圖片上傳失敗 {uploadError}</p>}
-      {showSnapshots && <SnapshotPanel docId={draft.doc_id} onRestore={restore} />}
+      {showSnapshots && <SnapshotPanel docId={draft.doc_id} blocked={unsavedReason(content)} onRestore={restore} />}
       <p className="hint">{length}</p>
       <div className="split">
         <textarea

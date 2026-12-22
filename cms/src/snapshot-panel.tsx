@@ -3,7 +3,8 @@ import { api, type Snapshot } from "./api.ts";
 
 const time = new Intl.DateTimeFormat("zh-TW", { dateStyle: "short", timeStyle: "short" });
 
-export function SnapshotPanel({ docId, onRestore }: { docId: string; onRestore: (id: number) => void }) {
+/** `blocked` says why the current text cannot be saved; restoring then would lose it, so the button is off. */
+export function SnapshotPanel({ docId, blocked, onRestore }: { docId: string; blocked?: string; onRestore: (id: number) => void }) {
   const [snapshots, setSnapshots] = useState<Snapshot[]>();
   const [selected, setSelected] = useState<Snapshot>();
 
@@ -30,12 +31,14 @@ export function SnapshotPanel({ docId, onRestore }: { docId: string; onRestore: 
           <pre className="snapshot-text">{selected.markdown}</pre>
           <button
             type="button"
+            disabled={blocked !== undefined}
             onClick={() => {
               if (window.confirm("用這個快照取代目前的 Markdown？目前內容會先存成快照。")) onRestore(selected.id);
             }}
           >
             還原這個快照
           </button>
+          {blocked && <p className="hint">目前的修改還不能儲存（{blocked}），修正後才能還原，以免遺失。</p>}
         </>
       )}
     </aside>
