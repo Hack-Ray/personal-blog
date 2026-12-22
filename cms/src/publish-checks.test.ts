@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EMPTY_METADATA, type DraftContent } from "./api.ts";
-import { emptyAlts, prePublishWarnings, urlProblems } from "./publish-checks.ts";
+import { prePublishWarnings, urlProblems } from "./publish-checks.ts";
 
 const content = (overrides: Partial<DraftContent> = {}): DraftContent => ({
   title: "Title",
@@ -61,18 +61,6 @@ test("a 60-character title and TODO inside a word are fine", () => {
 
 test("HTML inside code is not raw HTML", () => {
   assert.deepEqual(prePublishWarnings(content({ markdown: "`<b>` and\n\n```html\n<div></div>\n```\n" })), []);
-});
-
-test("finds where each image lacks alternative text", () => {
-  const image = "![](images/a.webp)";
-  const spots = (md: string) => emptyAlts(md).map((at) => `${md.slice(0, at)}|${md.slice(at)}`);
-  assert.deepEqual(spots("沒有圖片"), []);
-  assert.deepEqual(spots("![說明](images/a.webp)"), []);
-  assert.deepEqual(spots(`前言\n\n${image}\n`), ["前言\n\n![|](images/a.webp)\n"]);
-  // The same image twice, then one in a list.
-  const md = `${image} ${image}\n\n- 項目\n\n  ${image}`;
-  assert.deepEqual(emptyAlts(md), [2, 21, md.length - image.length + 2]);
-  assert.deepEqual(emptyAlts(`\`\`\`md\n${image}\n\`\`\`\n\n${image}`), [`\`\`\`md\n${image}\n\`\`\`\n\n`.length + 2]);
 });
 
 test("URLs the site would reject are listed", () => {

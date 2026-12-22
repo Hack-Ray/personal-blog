@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { SIGNED_IN, api, type Draft, type DraftContent, type TaxonKind, type TaxonUsage } from "./api.ts";
 import { DraftSync, type SyncStatus } from "./draft-sync.ts";
 import { statusLabel, unsavedReason } from "./editor-status.ts";
@@ -9,7 +10,8 @@ import { type Diagram, type Highlight, loadHighlighter, loadMermaid, renderPrevi
 import { isSaveShortcut } from "./save-shortcut.ts";
 import { SnapshotPanel } from "./snapshot-panel.tsx";
 import { imageIds } from "./cover.ts";
-import { URL_POLICY, emptyAlts, prePublishWarnings, urlProblems } from "./publish-checks.ts";
+import { emptyAltCount, imageInsertionPoint, nextEmptyAlt } from "./image-alt.ts";
+import { URL_POLICY, prePublishWarnings, urlProblems } from "./publish-checks.ts";
 import { readingMinutes, wordCount } from "./reading.ts";
 import { TaxonPicker } from "./taxon-picker.tsx";
 import { onSlugBlur, publicPath, slugSaveFailed, type SlugStatus } from "./slug.ts";
@@ -143,7 +145,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   }, [draft]);
 
   const covers = useMemo(() => imageIds(content.markdown), [content.markdown]);
-  const noAlt = useMemo(() => emptyAlts(content.markdown), [content.markdown]);
+  const noAlt = useMemo(() => emptyAltCount(content.markdown), [content.markdown]);
   const badUrls = useMemo(() => urlProblems(content.markdown), [content.markdown]);
   const length = useMemo(
     () => `${wordCount(content.markdown).toLocaleString()} 字，閱讀約 ${readingMinutes(content.markdown)} 分鐘`,
@@ -192,10 +194,13 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
         const { markdown } = await api.uploadImage(file);
         const el = textarea.current;
         const md = latest.current.markdown;
-        const at = el ? el.selectionStart : md.length;
+        const caret = el ? el.selectionStart : md.length;
+        const at = imageInsertionPoint(md, caret);
         const snippet = `${at > 0 && md[at - 1] !== "\n" ? "\n" : ""}${markdown}\n`;
-        update({ ...latest.current, markdown: md.slice(0, at) + snippet + md.slice(at) });
-        requestAnimationFrame(() => el?.setSelectionRange(at + snippet.length, at + snippet.length));
+        // The new value moves the caret to the end, so render it now and put the caret back before the next image.
+        flushSync(() => update({ ...latest.current, markdown: md.slice(0, at) + snippet + md.slice(at) }));
+        const next = at === caret ? at + snippet.length : caret; // stays where the author is typing an image's text
+        el?.setSelectionRange(next, next);
       } catch (e) {
         setUploadError(`${file.name}：${e instanceof Error ? e.message : String(e)}`);
       } finally {
@@ -207,8 +212,8 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   /** Puts the caret in the brackets of the next image without alternative text, starting over after the last. */
   const goToEmptyAlt = () => {
     const el = textarea.current!;
-    const at = noAlt.find((offset) => offset > el.selectionStart) ?? noAlt[0]!;
-    el.setSelectionRange(at, at);
+    const at = nextEmptyAlt(content.markdown, el.selectionStart);
+    if (at !== undefined) el.setSelectionRange(at, at);
     el.blur();
     el.focus(); // focusing is what scrolls to the caret
   };
@@ -331,8 +336,8 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
       {showSnapshots && <SnapshotPanel docId={draft.doc_id} blocked={unsavedReason(content)} onRestore={restore} />}
       <p className="hint">
         {length}
-        <span role="status">{noAlt.length > 0 && `，${noAlt.length} 張圖片沒有替代文字（也是圖說）`}</span>
-        {noAlt.length > 0 && (
+        <span role="status">{noAlt > 0 && `，${noAlt} 張圖片沒有替代文字（也是圖說）`}</span>
+        {noAlt > 0 && (
           <>
             {" "}
             <button type="button" onClick={goToEmptyAlt}>

@@ -92,7 +92,7 @@ main * {
 }
 
 /* The page runs to the screen's edges (viewport-fit=cover in layout.tsx), so the env() insets here and on
-   everything fixed to an edge keep content clear of a phone's notch, rounded corners and home indicator. */
+   what is fixed to the sides or the bottom keep content clear of a phone's notch and home indicator. */
 body {
   margin: 0;
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -353,7 +353,7 @@ header nav form {
   right: 0;
   z-index: 10;
   /* The sticky nav keeps it on screen, so a long list scrolls inside it. */
-  max-height: calc(100dvh - var(--nav-height) - var(--space-6));
+  max-height: calc(100dvh - var(--nav-height) - var(--space-6) - env(safe-area-inset-bottom));
   overflow-y: auto;
   padding: var(--space-2) var(--space-3);
   background: var(--bg);
@@ -774,7 +774,7 @@ main:has(> article) > .github-pinned {
     left: 0;
     width: calc(min(300px, 85vw) + env(safe-area-inset-left));
     box-sizing: border-box;
-    padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-3)
+    padding: var(--space-4) var(--space-3)
       calc(var(--space-5) + env(safe-area-inset-bottom)) calc(var(--space-4) + env(safe-area-inset-left));
     border-right: 1px solid var(--border);
     background: var(--bg);
@@ -1539,7 +1539,7 @@ input[type="search"] {
 /* Never larger than the image itself, so small images stay sharp. */
 .image-zoom img {
   display: block;
-  max-width: 95vw;
+  max-width: calc(95vw - env(safe-area-inset-left) - env(safe-area-inset-right));
   max-height: 95dvh;
 }
 
@@ -1778,7 +1778,7 @@ input[type="search"] {
 /* Keyboard users can jump past the header; the link shows only while focused. */
 .skip-link {
   position: absolute;
-  left: 0.5rem;
+  left: calc(0.5rem + env(safe-area-inset-left));
   top: -3rem;
   z-index: 100;
   padding: 0.5rem 0.75rem;

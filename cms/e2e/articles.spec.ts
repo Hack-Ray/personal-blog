@@ -115,5 +115,13 @@ test("an uploaded image asks for its alternative text, and the button leads to w
   await page.keyboard.type("架構圖");
   await expect(markdown(page)).toHaveValue(/!\[架構圖\]\(images\/[^)]+\)/);
   await expect(reminder).toBeHidden();
+
+  // The caret is still inside the first image: more images go after it, in order, and typing goes on in place.
+  const image = (name: string) => ({ name, mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await page.getByLabel("選擇圖片").setInputFiles([image("b.png"), image("c.png")]);
+  await expect(page.getByText("2 張圖片沒有替代文字")).toBeVisible();
+  await markdown(page).focus();
+  await page.keyboard.type("說明");
+  await expect(markdown(page)).toHaveValue(/!\[架構圖說明\]\(images\/[^)]+\)\n!\[\]\(images\/[^)]+\)\n!\[\]\(images\/[^)]+\)\n/);
   await expect(status(page)).toHaveText("已儲存");
 });
