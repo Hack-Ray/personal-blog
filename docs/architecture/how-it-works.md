@@ -310,7 +310,7 @@ stateDiagram-v2
 **DraftSync**（`draft-sync.ts`）是編輯器的核心：
 
 - 一條 promise 佇列序列化 save、publish、restore，每個操作帶上前一個操作得到的 revision。
-- 輸入後 debounce 1 秒才送出。Topic 不合法時不自動儲存（狀態顯示未儲存原因）；不合法的 tag 與 series 會被默默略過。
+- 輸入後 debounce 1 秒才送出。Topic 不合法時不自動儲存（狀態顯示未儲存原因）；不合法的 tag 與 series 會被默默略過。Topic 不合法時也不能還原快照，因為目前的文字還沒送到伺服器，還原會遺失它。
 - 網路錯誤與 5xx 以 2 秒起、最多 60 秒的指數退避重試。
 - 409 且帶 `current_revision`：進入 conflict 狀態，停止儲存，顯示橫幅（複製 Markdown、捨棄並重新載入）。分類改名或合併也會觸發這個情況。
 - 401：等使用者重新登入（`SIGNED_IN` 事件）後 `flush()`。登入覆蓋層蓋在 `inert` 的頁面上，不會卸載編輯器，所以內容不會遺失。
@@ -343,7 +343,7 @@ stateDiagram-v2
 
 - **`articles.purge_expired`**：待刪除滿 30 天的文章永久刪除（`FOR UPDATE SKIP LOCKED`）。
 - **`retention.cleanup_versions`**：還沒有任何 DEPLOYED Release 時不做事。受保護的版本是最新一個 DEPLOYED Release 與所有 exported／pushed／dispatched／building Release 中的版本。一個版本在以下條件都成立時才刪除：在該文章中排名第 4 以後（`KEEP_LATEST = 3`）、文章不是 pending_deletion、有一個較新版本的 `published_at` 不晚於上線 Release 的 `created_at`、不在受保護集合中。
-- **`images.collect_garbage`**：以 `LOCK TABLE ... IN SHARE MODE` 鎖住草稿、快照、版本、profile，解析所有 Markdown（含 profile 的 intro），設定或清除 `unreferenced_since`，刪除未被引用滿 7 天的圖。從未被引用的上傳也會在 7 天後刪除。
+- **`images.collect_garbage`**：以 `LOCK TABLE ... IN SHARE MODE` 鎖住草稿、快照、版本、profile，解析所有 Markdown（含 profile 的 intro）與 profile 的頭像，設定或清除 `unreferenced_since`，刪除未被引用滿 7 天的圖。從未被引用的上傳也會在 7 天後刪除。
 
 **備份與還原**：`backup.sh` 以 `pg_dump -Fc` 輸出並附 `.sha256`，目標可以是資料夾或 `s3://`。`restore.sh` 先停掉本機 CMS、把備份轉成 SQL，再用 `backup.sh` 備份目前資料（放到 `BACKUP_TARGET`，沒設定時放在備份檔旁；不套用 `BACKUP_KEEP`），然後把 SQL 連同 `DROP SCHEMA public CASCADE` 在同一個交易內執行（失敗時舊資料不變；`pg_restore` 17 以上寫出的 `SET transaction_timeout` 會先拿掉），接著 `alembic upgrade head`、清空 `admin_sessions`、把排隊或執行中的 `release_jobs` 標為 failed，最後執行 `python -m blog.content_repository after-restore`。它把內容 repo 目前的 HEAD 記成最新 Release，下一次「更新網站」就以它為 parent，用資料庫的內容覆蓋遠端（網站倒回備份時的內容）；沒設定 `CONTENT_REPO` 時不需要記錄。`backup.sh` 有 `BACKUP_KEEP` 時只保留資料夾中最新 N 份。CMS 執行期間，`blog/backups.py` 的 `Scheduler`（在 `api.py` 的 lifespan 啟動）每 10 分鐘看一次牆上時間，距離上次成功備份滿 `BACKUP_EVERY_HOURS`（本機預設 24，雲端預設 0 即關閉）就以子程序執行 `scripts/backup.sh`；起點是 CMS 啟動的時間，因為 `start.sh` 剛備份過。失敗只記 log，下次檢查再試。子程序在自己的 process group，CMS 關閉時整組送 SIGTERM（`backup.sh` 的 EXIT trap 會刪掉 `.partial`），`stop_cms` 等 CMS 程序結束（最多 30 秒）而不是只等 port 關閉，所以先停 CMS 的 `restore.sh` 與 `start.sh` 不會與排程備份的 `BACKUP_KEEP` 清理同時進行。例外是強制結束（第二次 Ctrl+C、SIGKILL、當機）：uvicorn 跳過 lifespan shutdown，正在跑的備份會自己跑完。`lib.sh` 以 `PGPASSWORD` 傳密碼，不放在 argv。圖片在 Postgres 裡，所以一份 `pg_dump` 涵蓋內容 repo 以外的所有資料。
 

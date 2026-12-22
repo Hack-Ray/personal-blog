@@ -345,6 +345,10 @@ td {
   border-radius: 50%;
 }
 
+.profile-fields .field {
+  min-width: 0;
+}
+
 .split.profile-intro {
   height: 320px;
 }
