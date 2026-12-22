@@ -117,6 +117,7 @@ cd backend && uv run ruff check && uv run ruff format --check && TEST_DATABASE_U
 
 # cms
 cd cms && npm ci && npm test && npm run build
+npx playwright install chromium && npm run test:e2e   # 瀏覽器測試；需要 PostgreSQL 與 uv，會重建資料庫 blog_e2e
 
 # frontend：以 frontend/sample-site-data 的範例內容建置
 cd frontend && npm ci && npm test && npm run typecheck && npm run build
@@ -275,6 +276,7 @@ cd backend && uv run ruff check && uv run ruff format --check && TEST_DATABASE_U
 
 # cms
 cd cms && npm ci && npm test && npm run build
+npx playwright install chromium && npm run test:e2e   # browser tests; need PostgreSQL and uv, and recreate the database blog_e2e
 
 # frontend: builds from the sample content in frontend/sample-site-data
 cd frontend && npm ci && npm test && npm run typecheck && npm run build
