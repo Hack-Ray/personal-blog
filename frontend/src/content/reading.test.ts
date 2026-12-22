@@ -23,6 +23,11 @@ test("code blocks and images are not read; empty text still takes a minute", () 
   assert.equal(readingMinutes(""), 1);
 });
 
+test("compatibility ideographs count as CJK, icons in the private use area do not", () => {
+  assert.equal(readingMinutes("\uF900".repeat(401)), 2);
+  assert.equal(readingMinutes("\uE000 ".repeat(401)), 1);
+});
+
 test("the word count adds CJK characters and other words, without punctuation, code or images", () => {
   assert.equal(wordCount("用 Next.js 寫部落格，很快。"), 8);
   assert.equal(wordCount("# 標題\n\n```ts\nconst a = 1;\n```\n\n![圖](images/a.png)"), 2);

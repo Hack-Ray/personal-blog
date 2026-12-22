@@ -2,7 +2,7 @@ import { plainText } from "./plain-text.ts";
 
 // Copy of frontend/src/content/reading.ts, so the editor shows the reading time the site will show.
 
-const CJK = /[㐀-䶿一-鿿豈-﫿぀-ヿ가-힯]/gu;
+const CJK = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u3040-\u30FF\uAC00-\uD7AF]/gu;
 const CJK_PER_MINUTE = 400;
 const WORDS_PER_MINUTE = 200;
 
