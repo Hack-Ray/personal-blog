@@ -81,7 +81,7 @@
 - **Context**：文章貼到社群沒有預覽圖，長文沒有導覽，深淺色只能跟隨系統。
 - **Decision**：
   - 分享預覽：`og:image` 的規則見 FE-017 與 FE-022。全站 `og:site_name` 為網站名稱（FE-009）、`og:locale` 為 `zh_TW`，非文章頁的 `og:type` 為 `website`；文章頁自己的 `openGraph` 會取代而不是合併 layout 的設定，所以由 `siteOg()` 展開帶入。
-  - 閱讀時間：只顯示在文章頁的 metadata 列，格式「約 N 分鐘」；中日韓字元每分鐘 400 字，其他文字每分鐘 200 詞，只計純文字（不含程式碼區塊與圖片），無條件進位、最少 1 分鐘。
+  - 閱讀時間：只顯示在文章頁的 metadata 列，格式「約 N 分鐘」；中日韓字元每分鐘 400 字，其他文字每分鐘 200 詞，只計純文字（不含程式碼區塊與圖片），無條件進位、最少 1 分鐘。CMS 編輯器在 Markdown 欄位上方顯示同一算法的閱讀時間與字數（每個中日韓字元、每個其他詞各算一字）；`plain-text.ts` 與 `reading.ts` 在 CMS 有副本，測試會比對兩邊一致。
   - 目錄：renderer 為 h2、h3 產生固定 `id`（保留中文、英文轉小寫、空白轉 `-`、移除標點，重複時加 `-2`、`-3`）。文章至少有 3 個 h2／h3 時，內文上方顯示「目錄」，h3 縮排在 h2 之下；連結為純 `#id`，不受 basePath 影響。跳到某個標題時，該標題的底色短暫變成淡強調色（約 2 秒後淡去）。每個 h2、h3 後面有 `#` 連結（滑過標題或鍵盤聚焦時顯示，觸控裝置一直顯示），點擊會跳到該節並複製網址（不含查詢字串），短暫顯示「已複製」；沒有 JavaScript 或 Clipboard API 時仍是一般連結。`#` 由 CSS 產生，不會混進標題文字。
   - 手動深淺色：頁首「關於」之後的按鈕依序切換跟隨系統、淺色、深色，選擇存在 `localStorage`，以 `<html data-theme="light|dark">` 套用，沒有屬性即跟隨系統。`<head>` 內的小段 inline script 在繪製前套用，避免閃爍。giscus 初始主題依選擇計算，切換時以 `postMessage` 通知 iframe。
   - 頁首導覽列固定：導覽列（連結、搜尋框、深淺色按鈕）捲動時停在畫面頂端，網站名稱隨頁面捲走；背景半透明加模糊。`--nav-height` 記錄導覽列高度，用於 `main` 內元素的 `scroll-margin-top`（不用 `html` 的 `scroll-padding-top`，否則在導覽列的搜尋框打字會讓頁面往上捲；Next.js 換頁時只看 `scroll-padding-top` 判斷頁首是否被遮住，所以由 `scroll-to-top.tsx` 在點連結換頁後捲到頂），錨點與鍵盤焦點不會被遮住；改動導覽列高度時要同步修改，e2e 會檢查標題落點。
@@ -245,6 +245,7 @@
 - **Decision**：
   - `frontend/quality-budget.json` 是唯一來源：要檢查的頁面（首頁、文章、文章列表、搜尋、關於、標籤）、每頁的 HTML＋JS＋CSS 位元組預算（原始與 gzip），以及 Lighthouse 的次數與各類別最低分。頁面可用 `minScores` 覆寫最低分。
   - `e2e/a11y.spec.ts` 用 `@axe-core/playwright`（固定版本）對每頁以 WCAG 2 A/AA 規則檢查，淺色與深色主題各跑手機（390px）與電腦（1280px）寬度，違規數必須為 0，沒有停用任何規則。主題以 localStorage 的 `theme` 設定。
+  - 鍵盤焦點外框全站只有一種：`globals.css` 的 `:focus-visible`（強調色、2px、外移 2px）；外框會被裁切或蓋到文字的元件改為內移。`e2e/site.spec.ts` 逐一按 Tab 檢查外框樣式與是否被裁切。
   - `scripts/check-budget.ts` 讀 `out/`，加總每頁 HTML 與它引用的 JS、CSS 的位元組，超過預算就失敗並印出表格。預算是 2026-10-28 實測值加約 15%（進位到 KB）。
   - `scripts/lighthouse.ts` 啟動 `serve-out.sh`，用 Playwright 的 Chromium 對每頁以 Lighthouse 預設的手機設定跑 3 次，取各類別中位數，低於最低分就失敗；中位數那次的 HTML／JSON 報告寫到 `frontend/lighthouse-reports/`，CI 以 artifact 上傳。accessibility、best-practices、seo 要求 100，performance 要求 85。
   - 兩者在 `ci.yml` 中接在第一次 build（範例資料）之後，空 Snapshot 重建之前。

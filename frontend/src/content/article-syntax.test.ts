@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { diagramSvg, diagramTitle, mermaidSources } from "./article-syntax.ts";
 import { diagramKey } from "./diagrams.ts";
 import { renderMarkdown } from "./markdown.ts";
-import { plainText } from "./summary.ts";
+import { plainText } from "./plain-text.ts";
 
 const render = (md: string, diagrams = {}) => renderMarkdown(md, "/blog", {}, diagrams);
 

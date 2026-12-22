@@ -249,6 +249,26 @@ test("a save that fails on the network is retried until it succeeds", async () =
   assert.equal(sync.status.kind, "saved");
 });
 
+test("text typed while a save is failing does not wait for the retry delay", async () => {
+  const sent: string[] = [];
+  let fail = () => {};
+  const api = {
+    save(_docId: string, _base: number, c: DraftContent) {
+      sent.push(c.markdown);
+      return new Promise((_, reject) => (fail = () => reject(new TypeError("Failed to fetch"))));
+    },
+  } as unknown as DraftApi;
+  const sync = new DraftSync(api, "D", { revision: 1, content: content("initial") }, () => {}, 5, 60_000);
+  sync.edit(content("one"));
+  void sync.flush();
+  await new Promise((r) => setTimeout(r, 0));
+  sync.edit(content("one two"));
+  fail();
+  await new Promise((r) => setTimeout(r, 50));
+  void sync.close();
+  assert.deepEqual(sent, ["one", "one two"]);
+});
+
 test("closing the editor saves once and does not retry afterwards", async () => {
   const server = fakeServer();
   let attempts = 0;
@@ -306,6 +326,28 @@ test("closing stops the save planned for an edit made during a failing save", as
   const afterClose = attempts;
   await new Promise((r) => setTimeout(r, 60));
   assert.equal(attempts, afterClose);
+});
+
+test("saves asked for during a slow failing save do not pile up behind it", async () => {
+  const sent: string[] = [];
+  const api = {
+    async save(_docId: string, _base: number, c: DraftContent) {
+      sent.push(c.markdown);
+      await new Promise((r) => setTimeout(r, 5));
+      throw new TypeError("Failed to fetch");
+    },
+  } as unknown as DraftApi;
+  const sync = new DraftSync(api, "D", { revision: 1, content: content("initial") }, () => {}, 1000, 60_000);
+  sync.edit(content("one"));
+  void sync.flush();
+  await new Promise((r) => setTimeout(r, 0));
+  for (const text of ["two", "three", "four"]) {
+    sync.edit(content(text));
+    void sync.flush();
+  }
+  await sync.close();
+  await new Promise((r) => setTimeout(r, 40));
+  assert.deepEqual(sent, ["one", "four"]);
 });
 
 test("closing after a lost answer still saves the edit made since", async () => {

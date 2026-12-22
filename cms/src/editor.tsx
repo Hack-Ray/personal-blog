@@ -10,6 +10,7 @@ import { isSaveShortcut } from "./save-shortcut.ts";
 import { SnapshotPanel } from "./snapshot-panel.tsx";
 import { imageIds } from "./cover.ts";
 import { URL_POLICY, prePublishWarnings, urlProblems } from "./publish-checks.ts";
+import { readingMinutes, wordCount } from "./reading.ts";
 import { TaxonPicker } from "./taxon-picker.tsx";
 import { onSlugBlur, publicPath, slugSaveFailed, type SlugStatus } from "./slug.ts";
 
@@ -143,6 +144,10 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
 
   const covers = useMemo(() => imageIds(content.markdown), [content.markdown]);
   const badUrls = useMemo(() => urlProblems(content.markdown), [content.markdown]);
+  const length = useMemo(
+    () => `${wordCount(content.markdown).toLocaleString()} 字，閱讀約 ${readingMinutes(content.markdown)} 分鐘`,
+    [content.markdown],
+  );
   const topicValid = unsavedReason(content) === undefined;
   const label = statusLabel(status, content, sync.current?.current ?? draft);
   // Leaving the editor saves pending edits on the way out; edits that cannot
@@ -314,6 +319,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
       {uploading > 0 && <p className="hint">圖片上傳中…</p>}
       {uploadError && <p className="banner">圖片上傳失敗 {uploadError}</p>}
       {showSnapshots && <SnapshotPanel docId={draft.doc_id} onRestore={restore} />}
+      <p className="hint">{length}</p>
       <div className="split">
         <textarea
           ref={textarea}

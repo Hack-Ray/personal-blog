@@ -26,6 +26,8 @@ export class DraftSync {
   private readonly debounceMs: number;
   private readonly retryMs: number;
   private failures = 0;
+  /** A flush still waiting its turn. It sends whatever is current when it runs, so a second one would add nothing. */
+  private queued: Promise<void> | undefined;
   private closed = false;
   /** A save or publish whose answer never arrived (network or server error); the server may have stored it. */
   private unanswered: DraftContent | undefined;
@@ -92,12 +94,14 @@ export class DraftSync {
 
   /** A network error or a server error may pass, so the save is tried again,
    * waiting twice as long each time up to a minute. A 401 waits for sign-in
-   * (SIGNED_IN), and other 4xx answers will not change on their own. */
-  private retryLater(e: unknown): void {
+   * (SIGNED_IN), and other 4xx answers will not change on their own. Text
+   * edited during the failed save has not been sent yet, so it does not wait
+   * longer than any other edit. */
+  private retryLater(e: unknown, edited: boolean): void {
     if (this.closed || (e instanceof ApiError && e.status < 500)) return;
     const delay = Math.min(this.retryMs * 2 ** this.failures, 60_000);
     this.failures += 1;
-    this.flushIn(delay);
+    this.flushIn(edited ? Math.min(delay, this.debounceMs) : delay);
   }
 
   /** Saves pending edits one last time and stops retrying, for an editor
@@ -112,7 +116,8 @@ export class DraftSync {
   /** Saves pending edits now. Resolves once they are stored or have failed. */
   flush(): Promise<void> {
     clearTimeout(this.timer);
-    return this.enqueue(async () => {
+    return (this.queued ??= this.enqueue(async () => {
+      this.queued = undefined;
       if (!this.dirty || this.blocked) return;
       const sent = this.content;
       this.dirty = false;
@@ -129,14 +134,14 @@ export class DraftSync {
         }
         if (!(e instanceof ApiError) || e.status >= 500) this.unanswered = sent;
         this.fail(e);
-        this.retryLater(e);
+        this.retryLater(e, this.content !== sent);
         return;
       }
       this.unanswered = undefined;
       this.failures = 0;
       this.set(this.dirty ? { kind: "dirty" } : { kind: "saved" });
       if (this.dirty) this.flushIn(this.debounceMs);
-    });
+    }));
   }
 
   /** A stale-revision answer after a save whose answer was lost is no
