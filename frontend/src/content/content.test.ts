@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { loadSiteContent } from "./load.ts";
 import { renderMarkdown } from "./markdown.ts";
-import type { DocId, Slug, PublishedArticle } from "./model.ts";
+import type { DocId, Slug, PublishedArticle, SiteContent } from "./model.ts";
 import { ContentError, DEFAULT_PROFILE, DEFAULT_SITE, parseSnapshot, type Snapshot } from "./parse.ts";
 import { archive, findArticle, inSeries, inTopic, neighbors, page, PAGE_SIZE, pinned, postPath, postSegments, published, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
-import { bannerOf, coverOf, excerptOf, headerCoverOf, thumbnailOf } from "./card.ts";
+import { bannerImages, bannerOf, coverOf, excerptOf, headerCoverOf, thumbnailOf } from "./card.ts";
 import { sitemapEntries } from "./sitemap.ts";
 
 const A = "01K7M4Y7P65BDCF8AHRTQY7ZQA";
@@ -561,5 +561,20 @@ test("an article page shows a chosen cover above the text, unless the text opens
   assert.equal(header(`Intro\n\n![a](${cover})`, cover), cover);
   assert.equal(header(`![b](${other})\n\n![a](${cover})`, cover), cover);
   assert.equal(header(`\n![a](${cover})\n\nText`, cover), undefined);
+  assert.equal(header(`[![a](${cover})](https://example.com/)`, cover), undefined);
   assert.equal(header(`Intro\n\n![a](${cover})`), undefined);
+});
+
+test("banners are made for pinned cards and for every chosen cover an article page shows", () => {
+  const image = (letter: string) => `images/${letter.repeat(64)}.webp`;
+  const post = (letter: string, more: object) =>
+    ({ state: "published", publishedAt: new Date(0), markdown: `Intro\n\n![](${image(letter)})`, ...more }) as unknown as PublishedArticle;
+  const articles = [
+    post("a", { pinnedAt: new Date(0) }),
+    post("b", { cover: image("b") }),
+    post("c", {}),
+    post("d", { cover: image("d"), pinnedAt: new Date(0) }),
+    { state: "archived" },
+  ];
+  assert.deepEqual(new Set(bannerImages({ articles } as unknown as SiteContent)), new Set([image("a"), image("b"), image("d")]));
 });
