@@ -83,7 +83,7 @@ function SlugField({ docId, initial }: { docId: string; initial: string | null }
         aria-invalid={status.kind === "invalid" || status.kind === "taken"}
         onChange={(e) => setText(e.target.value)}
         onBlur={saveText}
-        onKeyDown={(e) => isSaveShortcut(e) && saveText()}
+        onKeyDown={(e) => isSaveShortcut(e) && !e.repeat && saveText()}
       />
       {status.kind === "idle" && <span className="hint">公開網址：{publicPath(docId, saved)}</span>}
       {status.kind === "saving" && <span className="hint">儲存中…</span>}
@@ -130,7 +130,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
     const onKeyDown = (e: KeyboardEvent) => {
       if (!isSaveShortcut(e)) return;
       e.preventDefault(); // the browser's own "save page"
-      flush();
+      if (!e.repeat) flush();
     };
     addEventListener(SIGNED_IN, flush);
     addEventListener("keydown", onKeyDown);

@@ -266,6 +266,48 @@ test("closing the editor saves once and does not retry afterwards", async () => 
   assert.equal(attempts, 1);
 });
 
+test("closing stops every retry when saving by hand several times has failed", async () => {
+  let attempts = 0;
+  const api = {
+    async save() {
+      attempts += 1;
+      throw new TypeError("Failed to fetch");
+    },
+  } as unknown as DraftApi;
+  const sync = new DraftSync(api, "D", { revision: 1, content: content("initial") }, () => {}, 1000, 5);
+  sync.edit(content("one"));
+  await Promise.all([sync.flush(), sync.flush(), sync.flush()]);
+  await sync.close();
+  const afterClose = attempts;
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(attempts, afterClose);
+});
+
+test("closing stops the save planned for an edit made during a failing save", async () => {
+  let attempts = 0;
+  let fail = () => {};
+  const api = {
+    save() {
+      attempts += 1;
+      return new Promise((_, reject) => (fail = () => reject(new TypeError("Failed to fetch"))));
+    },
+  } as unknown as DraftApi;
+  const sync = new DraftSync(api, "D", { revision: 1, content: content("initial") }, () => {}, 20, 5);
+  sync.edit(content("one"));
+  void sync.flush();
+  await new Promise((r) => setTimeout(r, 0));
+  sync.edit(content("two"));
+  fail();
+  await new Promise((r) => setTimeout(r, 0));
+  const closed = sync.close();
+  await new Promise((r) => setTimeout(r, 0));
+  fail();
+  await closed;
+  const afterClose = attempts;
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(attempts, afterClose);
+});
+
 test("a save the server rejects as invalid is not retried", async () => {
   const server = fakeServer();
   let calls = 0;
