@@ -1,5 +1,5 @@
 import type { PublishedArticle, SiteContent } from "./model.ts";
-import { inSeries, inTopic, page, postPath, published, seriesList, tags, topics, withTag } from "./queries.ts";
+import { inSeries, inTopic, isThinTag, page, postPath, published, seriesList, tags, topics, withTag } from "./queries.ts";
 
 interface SitemapEntry {
   path: string;
@@ -12,7 +12,7 @@ const changed = (a: PublishedArticle): Date => a.updatedAt ?? a.publishedAt;
 const lastChange = (articles: PublishedArticle[]): Date | undefined =>
   articles.map(changed).reduce<Date | undefined>((latest, d) => (latest && latest >= d ? latest : d), undefined);
 
-/** Every indexable page. Archived articles are noindex, so they are left out. */
+/** Every indexable page. Archived articles and tags with a single article are noindex, so they are left out. */
 export function sitemapEntries(content: SiteContent): SitemapEntry[] {
   const posts = published(content);
   const series = seriesList(content);
@@ -29,7 +29,9 @@ export function sitemapEntries(content: SiteContent): SitemapEntry[] {
     ...(series.length > 0 ? [{ path: "/series/", lastModified: lastChange(posts.filter((a) => a.series)) }] : []),
     ...posts.map((a) => ({ path: postPath(a), lastModified: changed(a) })),
     ...topics(content).map((t) => ({ path: `/topics/${t.slug}/`, lastModified: lastChange(inTopic(content, t.slug)) })),
-    ...tags(content).map((t) => ({ path: `/tags/${t.slug}/`, lastModified: lastChange(withTag(content, t.slug)) })),
+    ...tags(content)
+      .filter((t) => !isThinTag(content, t.slug))
+      .map((t) => ({ path: `/tags/${t.slug}/`, lastModified: lastChange(withTag(content, t.slug)) })),
     ...series.map((t) => ({ path: `/series/${t.slug}/`, lastModified: lastChange(inSeries(content, t.slug)) })),
   ];
 }

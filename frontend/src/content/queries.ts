@@ -55,6 +55,9 @@ export function withTag(content: SiteContent, slug: Slug): PublishedArticle[] {
   return published(content).filter((a) => a.tags.some((t) => t.slug === slug));
 }
 
+/** A tag page listing one article adds nothing to the article itself, so search engines are kept off it. */
+export const isThinTag = (content: SiteContent, slug: Slug): boolean => withTag(content, slug).length < 2;
+
 /** Every topic, tag or series with its published article count, most articles first. */
 export function taxonCounts(content: SiteContent, of: (a: PublishedArticle) => Taxon[]): { taxon: Taxon; count: number }[] {
   const counts = new Map<Slug, { taxon: Taxon; count: number }>();

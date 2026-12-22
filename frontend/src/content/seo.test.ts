@@ -42,7 +42,7 @@ test("sitemap lists published pages and leaves out archived articles", () => {
   const entries = sitemapEntries(content());
   assert.deepEqual(
     entries.map((e) => e.path),
-    ["/", "/posts/", "/archive/", "/about/", "/topics/", "/tags/", `/posts/${B}/`, `/posts/${A}/`, "/topics/backend/", "/tags/python/"],
+    ["/", "/posts/", "/archive/", "/about/", "/topics/", "/tags/", `/posts/${B}/`, `/posts/${A}/`, "/topics/backend/"],
   );
   assert.equal(entries[0]!.lastModified?.toISOString(), "2026-03-01T00:00:00.000Z");
   assert.ok(!entries.some((e) => e.path.includes(C)));
@@ -55,15 +55,27 @@ test("sitemap dates a list by the latest publication or update of the articles i
   const articles = base.articles.map((a) => (a.docId === A && a.state === "published" ? { ...a, updatedAt } : a));
   const dates = (c: SiteContent) => new Map(sitemapEntries(c).map((e) => [e.path, e.lastModified?.toISOString().slice(0, 10)]));
   const before = dates(base);
-  assert.equal(before.get("/tags/python/"), "2026-01-01");
   assert.equal(before.get("/tags/"), "2026-01-01", "the newest article has no tag");
   assert.equal(before.get("/topics/backend/"), "2026-03-01");
   const after = dates({ ...base, articles });
-  for (const path of ["/", "/posts/", "/archive/", "/topics/", "/tags/", "/topics/backend/", "/tags/python/", `/posts/${A}/`]) {
+  for (const path of ["/", "/posts/", "/archive/", "/topics/", "/tags/", "/topics/backend/", `/posts/${A}/`]) {
     assert.equal(after.get(path), "2026-05-01", path);
   }
   assert.equal(after.get(`/posts/${B}/`), "2026-03-01");
   assert.equal(after.get("/about/"), undefined);
+});
+
+test("sitemap leaves out a tag until a second article has it", () => {
+  const base = content();
+  const python = { slug: "python" as Slug, name: "Python" };
+  const go = { slug: "go" as Slug, name: "Go" };
+  const tagged = (tagsOfB: (typeof go)[]) => ({
+    ...base,
+    articles: base.articles.map((a) => (a.docId === B && a.state === "published" ? { ...a, tags: tagsOfB } : a)),
+  });
+  const tagEntries = (c: SiteContent) => sitemapEntries(c).filter((e) => e.path.startsWith("/tags/") && e.path !== "/tags/");
+  assert.deepEqual(tagEntries(tagged([go])), []);
+  assert.deepEqual(tagEntries(tagged([go, python])), [{ path: "/tags/python/", lastModified: new Date("2026-03-01T00:00:00Z") }]);
 });
 
 test("sitemap lists the series pages once an article belongs to a series", () => {
