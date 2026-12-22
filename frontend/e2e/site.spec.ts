@@ -176,6 +176,8 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => scrollY)).toBe(scrolled);
     await box.focus();
     await expect(page.locator(".search-preview").getByRole("link", { name: /用 FastAPI 打造/ })).toBeInViewport();
+    // On a phone the open box covers the links until a tap elsewhere closes it.
+    await page.mouse.click(5, 400);
     await nav.getByRole("link", { name: "首頁" }).click();
     await expect(page).toHaveURL(/\/personal-blog\/$/);
   });
@@ -221,7 +223,41 @@ test("the 404 page lists the latest posts", async ({ page }) => {
   await expect(page.locator("main li")).toHaveCount(3);
 });
 
-for (const path of ["", FASTAPI_POST, SYNTAX_POST, "archive/"]) {
+test("on a phone the header is one row, and its search icon opens a box over that row", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("");
+  const nav = page.getByRole("banner").getByRole("navigation");
+  const links = nav.getByRole("link");
+  const box = nav.getByRole("searchbox", { name: "搜尋文章" });
+  const toggle = nav.getByRole("button");
+  await expect(links).toHaveText(["首頁", "文章", "分類", "關於"]);
+  const middles = [];
+  for (const item of [...(await links.all()), box, toggle]) {
+    const { y, height } = (await item.boundingBox())!;
+    middles.push(y + height / 2);
+  }
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4);
+  const height = (await nav.boundingBox())!.height;
+  expect(height).toBeLessThan(60);
+  expect((await box.boundingBox())!.width).toBe(36);
+
+  await box.click();
+  const navWidth = (await nav.boundingBox())!.width;
+  await expect.poll(async () => (await box.boundingBox())!.width).toBe(navWidth);
+  expect((await nav.boundingBox())!.height).toBe(height);
+  await box.pressSequentially("FastAPI");
+  // Safari blurs the box on a tap without focusing the link; the result must not move away.
+  await box.evaluate((el: HTMLInputElement) => el.blur());
+  expect((await box.boundingBox())!.width).toBe(navWidth);
+  await page.locator("main").click({ position: { x: 5, y: 300 } });
+  await expect.poll(async () => (await box.boundingBox())!.width).toBe(36);
+
+  await page.goto("search/?q=FastAPI");
+  await expect(box).toHaveValue("FastAPI");
+  expect((await box.boundingBox())!.width).toBe(navWidth);
+});
+
+for (const path of ["", FASTAPI_POST, SYNTAX_POST, "archive/", "search/"]) {
   test(`no horizontal scrolling at phone width: /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto(path);
