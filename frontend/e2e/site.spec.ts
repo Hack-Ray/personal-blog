@@ -25,11 +25,25 @@ test("the home page's hero leads to the posts and the About page", async ({ page
   }
 });
 
-test("an article page starts its meta line with an author link to the About page", async ({ page }) => {
+test("an article opens with its topic, title, author linking to the About page, tags and chosen cover", async ({ page }) => {
   await page.goto(FASTAPI_POST);
-  const author = page.locator("main .meta").first().getByRole("link", { name: profile.name });
+  const header = page.locator(".article-header");
+  await expect(header.getByRole("link").first()).toHaveAttribute("href", "/personal-blog/topics/backend/");
+  await expect(header.getByRole("heading", { level: 1 })).toHaveText("用 FastAPI 打造個人部落格的後端");
+  const author = header.getByRole("link", { name: profile.name });
   await expect(author).toHaveAttribute("href", "/personal-blog/about/");
   await expect(author).toHaveAttribute("rel", "author");
+  await expect(header.getByRole("link", { name: "#Python" })).toHaveAttribute("href", "/personal-blog/tags/python/");
+  const [cover, column] = await Promise.all([header.locator(".article-cover").boundingBox(), page.locator(".article-body").boundingBox()]);
+  expect(cover!.width).toBe(column!.width);
+  // This article has no excerpt or cover image of its own choosing.
+  await page.goto(SYNTAX_POST);
+  await expect(header.locator(".article-subtitle, .article-cover")).toHaveCount(0);
+});
+
+test("an article shows the author's excerpt under its title", async ({ page }) => {
+  await page.goto("posts/01K7R6F2M8KD4S9V1YCX3BNQWE/");
+  await expect(page.locator("h1 + .article-subtitle")).toHaveText("自建 CMS 系列的第一篇：先決定什麼不做。");
 });
 
 test("article text holds at most 40 full-width characters a line, and is 16px with 13px code on phones", async ({ page }) => {
@@ -320,6 +334,7 @@ test("on a touch screen, share buttons, contents links, page links and tag chips
   await page.goto(FASTAPI_POST);
   await expect(page.locator(".share button")).toBeVisible();
   await expectLargeTargets(".share a, .share button");
+  await expectLargeTargets(".topic-chip, .article-tags a");
   await page.getByRole("button", { name: "目錄" }).tap();
   await expectLargeTargets(".toc a, .toc-close");
   await page.goto("tags/");

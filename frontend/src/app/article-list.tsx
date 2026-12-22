@@ -2,39 +2,13 @@ import Link from "next/link";
 import type { PublishedArticle } from "../content/model.ts";
 import { bannerOf, coverOf, excerptOf, thumbnailOf } from "../content/card.ts";
 import { postPath } from "../content/queries.ts";
-import { BASE_PATH, TIME_ZONE } from "../site.ts";
+import { BASE_PATH } from "../site.ts";
+import { PostDate } from "./post-date.tsx";
 
-const dateFormat = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeZone: TIME_ZONE });
-
-/** The article page passes author, readingMinutes and showUpdated; lists keep the line short. */
-export function ArticleMeta({
-  article,
-  author,
-  readingMinutes,
-  showUpdated = false,
-}: {
-  article: PublishedArticle;
-  author?: string;
-  readingMinutes?: number;
-  showUpdated?: boolean;
-}) {
+function ArticleMeta({ article }: { article: PublishedArticle }) {
   return (
     <p className="meta">
-      {author && (
-        <>
-          <Link href="/about/" rel="author">
-            {author}
-          </Link>
-          {" · "}
-        </>
-      )}
-      <time dateTime={article.publishedAt.toISOString()}>{dateFormat.format(article.publishedAt)}</time>
-      {showUpdated && article.updatedAt && (
-        <>
-          {" · 更新於 "}
-          <time dateTime={article.updatedAt.toISOString()}>{dateFormat.format(article.updatedAt)}</time>
-        </>
-      )}
+      <PostDate date={article.publishedAt} />
       {" · "}
       <Link href={`/topics/${article.topic.slug}/`}>{article.topic.name}</Link>
       {article.tags.map((t) => (
@@ -43,7 +17,6 @@ export function ArticleMeta({
           <Link href={`/tags/${t.slug}/`}>#{t.name}</Link>
         </span>
       ))}
-      {readingMinutes !== undefined && ` · 約 ${readingMinutes} 分鐘`}
     </p>
   );
 }

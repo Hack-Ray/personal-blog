@@ -9,7 +9,7 @@ import { jsonLd, blogPosting, breadcrumbList } from "../../../content/structured
 import { readingMinutes } from "../../../content/reading.ts";
 import { excerptOf } from "../../../content/card.ts";
 import { hasGeneratedShareImage, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageOf } from "../../../content/share-image.ts";
-import { ArticleMeta } from "../../article-list.tsx";
+import { ArticleHeader } from "./article-header.tsx";
 import { absoluteUrl, BASE_PATH, siteOg } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
 import { ArticleBody } from "../../article-body.tsx";
@@ -98,8 +98,7 @@ export default async function PostPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbList(a, loadSiteContent().profile.site.title)) }}
       />
       <ReadingProgress />
-      <h1>{a.title}</h1>
-      <ArticleMeta article={a} author={loadSiteContent().profile.name} readingMinutes={readingMinutes(a.markdown)} showUpdated />
+      <ArticleHeader article={a} author={loadSiteContent().profile.name} readingMinutes={readingMinutes(a.markdown)} />
       {a.series && series && (
         <nav className="series" aria-label={`系列：${a.series.name}`}>
           <p className="series-title">

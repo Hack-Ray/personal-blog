@@ -8,6 +8,10 @@ export const excerptOf = (a: PublishedArticle): string => a.excerpt ?? summary(a
 /** The images/ path for list thumbnails and share previews, if the article has an image. */
 export const coverOf = (a: PublishedArticle): string | undefined => a.cover ?? imagePaths(a.markdown)[0];
 
+/** The cover to show above the text: only one the author chose, and not when the text opens with that image anyway. */
+export const headerCoverOf = (a: PublishedArticle): string | undefined =>
+  a.markdown.trimStart().startsWith("![") && imagePaths(a.markdown)[0] === a.cover ? undefined : a.cover;
+
 export const THUMBNAIL_WIDTH = 320;
 
 /**
