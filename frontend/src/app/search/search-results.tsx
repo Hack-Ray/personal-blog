@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { highlight, search, snippet, terms } from "../../content/search.ts";
 import { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, startSearch } from "./load-index.ts";
 import { Highlight } from "./highlight.tsx";
@@ -10,7 +10,8 @@ import { onQueryChange, readQuery } from "./query.ts";
 
 const dateFormat = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeZone: "Asia/Taipei" });
 
-export function SearchResults() {
+/** The children show once a finished search has found nothing. */
+export function SearchResults({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(subscribeSearch, getSearchSnapshot, getServerSearchSnapshot);
   const [loadedQuery, setLoadedQuery] = useState<string>();
 
@@ -24,6 +25,7 @@ export function SearchResults() {
 
   const hits = useMemo(() => search(snapshot.docs, loadedQuery ?? ""), [snapshot.docs, loadedQuery]);
   const wanted = terms(loadedQuery ?? "");
+  const nothingFound = !!loadedQuery?.trim() && snapshot.phase === "complete" && hits.length === 0;
 
   return (
     <>
@@ -43,6 +45,12 @@ export function SearchResults() {
           </li>
         ))}
       </ul>
+      {nothingFound && (
+        <>
+          <p>換個關鍵字，或減少字詞再試一次。也可以從這裡開始：</p>
+          {children}
+        </>
+      )}
     </>
   );
 }
