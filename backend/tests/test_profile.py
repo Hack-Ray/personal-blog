@@ -19,7 +19,7 @@ SEED = {
     "links": [],
     "experience": [],
     "projects": [],
-    "site": {"title": "Personal Blog", "description": "", "footer": ""},
+    "site": {"title": "Personal Blog", "description": "", "footer": "", "aliases": []},
 }
 EDITED = {
     "name": "Ray",
@@ -32,7 +32,7 @@ EDITED = {
         {"name": "Blog", "url": "https://github.com/Hack-Ray/personal-blog", "description": "This site", "tags": ["FastAPI"]},
         {"name": "Notes", "description": "", "tags": []},
     ],
-    "site": {"title": "Ray's notes", "description": "Software engineering & <backend> notes", "footer": "© Ray · CC BY 4.0"},
+    "site": {"title": "Ray's notes", "description": "Software engineering & <backend> notes", "footer": "© Ray · CC BY 4.0", "aliases": ["Rays notes"]},
 }
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 
@@ -70,9 +70,9 @@ def test_save_strips_strings(client):
     saved = put(client, content).json()["content"]
     assert saved["name"] == "Ray"
     assert saved["projects"] == [{"name": "Blog", "description": "x", "tags": ["go"]}]
-    site = {"title": " Notes ", "description": " About code ", "footer": " © Ray "}
+    site = {"title": " Notes ", "description": " About code ", "footer": " © Ray ", "aliases": [" Rays notes "]}
     saved = put(client, {**SEED, "site": site}, revision=2).json()["content"]
-    assert saved["site"] == {"title": "Notes", "description": "About code", "footer": "© Ray"}
+    assert saved["site"] == {"title": "Notes", "description": "About code", "footer": "© Ray", "aliases": ["Rays notes"]}
 
 
 @pytest.mark.parametrize("url", ["http://example.com", "javascript:alert(1)", "https://", "/about/", ""])
@@ -107,6 +107,8 @@ def test_intro_urls_follow_the_article_policy(client, intro):
         {**SEED, "site": {"title": "x" * 101, "description": ""}},
         {**SEED, "site": {"title": "x", "description": "x" * 301}},
         {**SEED, "site": {"title": "x", "description": "", "footer": "x" * 201}},
+        {**SEED, "site": {"title": "x", "aliases": [" "]}},
+        {**SEED, "site": {"title": "x", "aliases": ["x"] * 11}},
         {**SEED, "site": "Personal Blog"},
     ],
 )

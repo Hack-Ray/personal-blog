@@ -345,6 +345,22 @@ td {
   border-radius: 50%;
 }
 
+/* Not the whole page: in the preview's tables it would break words instead of letting the table scroll. */
+.profile-page :is(.status-error, .hint, .field-error) {
+  overflow-wrap: anywhere;
+}
+
+/* A save the server refused names every rejected field: too long for one line, so it takes a row and wraps. */
+.profile-page .status-error {
+  flex-basis: auto;
+  min-width: 0;
+  white-space: normal;
+}
+
+.profile-fields .field {
+  min-width: 0;
+}
+
 .split.profile-intro {
   height: 320px;
 }
@@ -428,6 +444,17 @@ td {
 
   .split textarea {
     min-height: 300px;
+  }
+}
+
+@media (max-width: 480px) {
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .row-actions {
+    padding-top: 0;
   }
 }
 

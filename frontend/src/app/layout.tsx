@@ -81,6 +81,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 {l.label}
               </a>
             ))}
+            <Link href="/archive/">歸檔</Link>
             <a href={`${BASE_PATH}/feed.xml`}>RSS</a>
           </p>
         </footer>

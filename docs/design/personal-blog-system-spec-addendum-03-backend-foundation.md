@@ -214,7 +214,7 @@
   - Exporter 在同一交易中讀取 profile，寫成 Snapshot 根目錄的 `profile.json`，鍵的順序固定。`profile.json` 是 Snapshot 路徑之一（BE-004），所以只修改介紹也會產生新的 release commit。
   - 自我介紹引用的 `images/` 圖片一起匯出，並算作圖片 GC 的有效引用（BE-007）；儲存時清除這些圖片的 `unreferenced_since`。
   - `schema_version` 為 1；沒有 `profile.json` 的 Snapshot，前端使用預設內容。
-  - 網站名稱與簡介（Addendum 04 FE-009）存在同一列的 `content.site`，形狀為 `{title, description}`：名稱不可空白、上限 100 字，簡介可空白、上限 300 字。沒有 `site` 鍵的資料，讀取時由 Pydantic 預設為 `{title: "Personal Blog", description: ""}`。`PUT` 省略 `site` 時同樣存成預設值。`profile.json` 中 `site` 排在最後，其他鍵的順序不變。頁尾文字 `site.footer`（FE-010）可空白、上限 200 字，沒有此鍵的資料讀取時預設為空字串。
+  - 網站名稱與簡介（Addendum 04 FE-009）存在同一列的 `content.site`，形狀為 `{title, description}`：名稱不可空白、上限 100 字，簡介可空白、上限 300 字。沒有 `site` 鍵的資料，讀取時由 Pydantic 預設為 `{title: "Personal Blog", description: ""}`。`PUT` 省略 `site` 時同樣存成預設值。`profile.json` 中 `site` 排在最後，其他鍵的順序不變。頁尾文字 `site.footer`（FE-010）可空白、上限 200 字，沒有此鍵的資料讀取時預設為空字串。網站別名 `site.aliases`（FE-009）是最多 10 個、每個上限 100 字的清單，沒有此鍵時為空清單。
 - **Consequences**：
   - 關於頁沒有版本或快照紀錄；儲存即覆蓋，上線的版本以內容 repo 的 commit 歷史為準。
 

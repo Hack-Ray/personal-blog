@@ -4,6 +4,10 @@ import { URL_POLICY, urlProblems } from "./publish-checks.ts";
 // Same rule as the backend and the public site's snapshot parser.
 const URL_SCHEME = /^(https:\/\/|mailto:)\S+$/;
 
+// Same limits as Site.aliases in backend/blog/profile.py.
+const MAX_ALIASES = 10;
+const MAX_ALIAS_LENGTH = 100;
+
 export interface ProfileForm {
   name: string;
   headline: string;
@@ -15,7 +19,8 @@ export interface ProfileForm {
   experience: { role: string; organization: string; period: string; description: string }[];
   /** url is "" for none; tags is the comma-separated input */
   projects: { name: string; url: string; description: string; tags: string }[];
-  site: { title: string; description: string; footer: string };
+  /** aliases is the comma-separated input */
+  site: { title: string; description: string; footer: string; aliases: string };
 }
 
 export const EMPTY_ROW = {
@@ -37,7 +42,7 @@ export function toForm(p: Profile): ProfileForm {
     links: p.links.map((l) => ({ ...l })),
     experience: p.experience.map((e) => ({ ...e })),
     projects: p.projects.map((j) => ({ name: j.name, url: j.url ?? "", description: j.description, tags: j.tags.join(", ") })),
-    site: { ...p.site },
+    site: { ...p.site, aliases: p.site.aliases.join(", ") },
   };
 }
 
@@ -62,7 +67,7 @@ export function fromForm(f: ProfileForm): Profile {
       description: t(j.description),
       tags: parseTagList(j.tags),
     })),
-    site: { title: t(f.site.title), description: t(f.site.description), footer: t(f.site.footer) },
+    site: { title: t(f.site.title), description: t(f.site.description), footer: t(f.site.footer), aliases: parseTagList(f.site.aliases) },
   };
 }
 
@@ -73,6 +78,10 @@ export function validate(f: ProfileForm): Record<string, string> {
   const badUrl = (s: string) => !URL_SCHEME.test(s.trim());
   const URL_RULE = "網址必須以 https:// 或 mailto: 開頭";
   if (blank(f.site.title)) errors["site.title"] = "網站名稱不可空白";
+  const aliases = parseTagList(f.site.aliases);
+  if (aliases.length > MAX_ALIASES || aliases.some((a) => [...a].length > MAX_ALIAS_LENGTH)) {
+    errors["site.aliases"] = `別名最多 ${MAX_ALIASES} 個，每個最多 ${MAX_ALIAS_LENGTH} 字`;
+  }
   if (blank(f.name)) errors.name = "名字不可空白";
   const introUrls = urlProblems(f.intro);
   if (introUrls.length > 0) errors.intro = `${introUrls.join("、")}（${URL_POLICY}）`;

@@ -15,7 +15,7 @@ const profile: Profile = {
     { name: "Blog", url: "https://example.com", description: "This site", tags: ["FastAPI", "Next.js"] },
     { name: "Notes", description: "", tags: [] },
   ],
-  site: { title: "Ray's notes", description: "Backend and tooling", footer: "© Ray" },
+  site: { title: "Ray's notes", description: "Backend and tooling", footer: "© Ray", aliases: ["Rays notes", "Ray notes"] },
 };
 
 test("form and profile round-trip", () => {
@@ -42,10 +42,13 @@ test("fromForm trims text and leaves out a blank project url", () => {
   assert.equal("url" in p.projects[0]!, false);
 });
 
-test("fromForm trims the site fields and keeps an empty description and footer", () => {
+test("fromForm trims the site fields, splits the aliases and keeps empty ones", () => {
   const form = toForm(profile);
-  form.site = { title: "  Notes ", description: "   ", footer: "  " };
-  assert.deepEqual(fromForm(form).site, { title: "Notes", description: "", footer: "" });
+  assert.equal(form.site.aliases, "Rays notes, Ray notes");
+  form.site = { title: "  Notes ", description: "   ", footer: "  ", aliases: " A ,B，" };
+  assert.deepEqual(fromForm(form).site, { title: "Notes", description: "", footer: "", aliases: ["A", "B"] });
+  form.site.aliases = " ";
+  assert.deepEqual(fromForm(form).site.aliases, []);
 });
 
 test("removing the avatar leaves it out of the saved profile and makes the form unsaved", () => {
@@ -64,8 +67,20 @@ test("editing the site fields does not change the loaded profile and makes the f
 
 test("the site title must not be blank and the description may be", () => {
   const form = toForm(profile);
-  form.site = { title: " ", description: "", footer: "" };
+  form.site = { title: " ", description: "", footer: "", aliases: "" };
   assert.deepEqual(validate(form), { "site.title": "網站名稱不可空白" });
+});
+
+test("aliases follow the backend's limits of 10 names and 100 characters", () => {
+  const errorsFor = (aliases: string) => {
+    const form = toForm(profile);
+    form.site.aliases = aliases;
+    return Object.keys(validate(form));
+  };
+  assert.deepEqual(errorsFor([...Array(10).keys()].join(",")), []);
+  assert.deepEqual(errorsFor([...Array(11).keys()].join(",")), ["site.aliases"]);
+  assert.deepEqual(errorsFor("😀".repeat(100)), []);
+  assert.deepEqual(errorsFor("x".repeat(101)), ["site.aliases"]);
 });
 
 test("a valid profile has no errors", () => {

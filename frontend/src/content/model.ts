@@ -53,9 +53,10 @@ export interface Profile {
   projects: { name: string; url?: string; description: string; tags: string[] }[];
   /**
    * The site name and description for page titles, the header and the RSS feed, and the footer text.
-   * description may be ""; footer "" means "© <year> <name>".
+   * description may be ""; footer "" means "© <year> <name>". aliases are other spellings of the title,
+   * given only to search engines.
    */
-  site: { title: string; description: string; footer: string };
+  site: { title: string; description: string; footer: string; aliases: string[] };
 }
 
 export interface SiteContent {
