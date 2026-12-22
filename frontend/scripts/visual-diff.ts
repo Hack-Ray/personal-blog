@@ -99,7 +99,8 @@ for (const name of new Set([...old.keys(), ...now.keys()])) {
   const diff = pixelDiff(await bitmap(a), await bitmap(b));
   if (diff.changed === 0) continue;
   await writeComparison(join(report, `${name}.png`), a, b, diff);
-  rows.push(`| ${name} | ${((diff.changed / diff.mask.length) * 100).toFixed(2)}% |`);
+  const percent = (diff.changed / diff.mask.length) * 100;
+  rows.push(`| ${name} | ${percent < 0.01 ? "不到 0.01" : percent.toFixed(2)}% |`);
 }
 
 console.log(`## 版面差異\n`);

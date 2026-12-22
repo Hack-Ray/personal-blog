@@ -5,8 +5,8 @@ export interface Bitmap {
   data: Uint8Array;
 }
 
-/** Per colour channel, out of 255. Two renders of the same page can differ by a shade along a curve. */
-const TOLERANCE = 24;
+/** Per colour channel, out of 255: only rounding, so that a slightly different background still counts. */
+const TOLERANCE = 2;
 
 /** Where two screenshots differ: 1 for each differing pixel of an image as large as both, and how many there are.
  * A pixel that only one of them has counts as different. */

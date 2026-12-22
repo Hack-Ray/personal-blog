@@ -8,9 +8,10 @@ const image = (width: number, ...greys: number[]): Bitmap => ({
   data: Uint8Array.from(greys.flatMap((g) => [g, g, g])),
 });
 
-test("identical images and slight shade differences do not count", () => {
+test("identical images and rounding do not count, a slightly different shade does", () => {
   assert.equal(pixelDiff(image(2, 0, 100, 200, 255), image(2, 0, 100, 200, 255)).changed, 0);
-  assert.equal(pixelDiff(image(2, 0, 100), image(2, 10, 90)).changed, 0);
+  assert.equal(pixelDiff(image(2, 0, 100), image(2, 2, 98)).changed, 0);
+  assert.equal(pixelDiff(image(2, 255, 255), image(2, 250, 250)).changed, 2);
 });
 
 test("a changed pixel is marked where it is", () => {
