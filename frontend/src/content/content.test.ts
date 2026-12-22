@@ -75,28 +75,28 @@ test("the committed sample snapshot has a profile with a Markdown intro", () => 
   assert.equal(profile.name, "Hack-Ray");
   assert.match(renderMarkdown(profile.intro, ""), /<strong>Python<\/strong>/);
   assert.equal(profile.projects.length, 1);
-  assert.deepEqual(profile.site, { title: "Hack-Ray 的技術筆記", description: "後端、自動化與自建 CMS 的軟體工程文章", footer: "" });
+  assert.deepEqual(profile.site, { title: "Hack-Ray 的技術筆記", description: "後端、自動化與自建 CMS 的軟體工程文章", footer: "", aliases: [] });
 });
 
 test("a snapshot without profile.json falls back to the default profile", () => {
   assert.deepEqual(parseSnapshot(snapshot({})).profile, DEFAULT_PROFILE);
   assert.equal(DEFAULT_PROFILE.name, "Your Name");
   assert.deepEqual(DEFAULT_PROFILE.links, []);
-  assert.deepEqual(DEFAULT_PROFILE.site, { title: "Personal Blog", description: "", footer: "" });
+  assert.deepEqual(DEFAULT_PROFILE.site, { title: "Personal Blog", description: "", footer: "", aliases: [] });
 });
 
 test("a profile.json without site gets the default site", () => {
   assert.deepEqual(parseSnapshot(snapshot({ profile: profileFile() })).profile.site, DEFAULT_SITE);
 });
 
-test("the site title, description and footer are read from profile.json", () => {
-  const site = { title: "Ray's notes", description: "", footer: "© Ray. CC BY 4.0" };
+test("the site title, description, footer and aliases are read from profile.json", () => {
+  const site = { title: "Ray's notes", description: "", footer: "© Ray. CC BY 4.0", aliases: ["Rays notes"] };
   assert.deepEqual(parseSnapshot(snapshot({ profile: profileFile({ site }) })).profile.site, site);
 });
 
-test("a site exported before the footer field existed gets an empty footer", () => {
+test("a site exported before the footer and aliases fields existed gets neither", () => {
   const site = { title: "Ray's notes", description: "" };
-  assert.equal(parseSnapshot(snapshot({ profile: profileFile({ site }) })).profile.site.footer, "");
+  assert.deepEqual(parseSnapshot(snapshot({ profile: profileFile({ site }) })).profile.site, { ...site, footer: "", aliases: [] });
 });
 
 test("rejects a site with a blank title or wrong types", () => {
@@ -105,6 +105,7 @@ test("rejects a site with a blank title or wrong types", () => {
   assert.throws(bad({ description: "x" }), /profile\.json\.site\.title/);
   assert.throws(bad({ title: "x", description: 1 }), /profile\.json\.site\.description: expected a string/);
   assert.throws(bad({ title: "x", description: "", footer: null }), /profile\.json\.site\.footer: expected a string/);
+  assert.throws(bad({ title: "x", description: "", aliases: [" "] }), /profile\.json\.site\.aliases\[0\]: expected a non-empty string/);
   assert.throws(bad("Personal Blog"), /profile\.json\.site: expected an object/);
   assert.throws(bad(null), /profile\.json\.site: expected an object/);
 });

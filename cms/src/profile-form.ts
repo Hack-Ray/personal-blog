@@ -15,7 +15,8 @@ export interface ProfileForm {
   experience: { role: string; organization: string; period: string; description: string }[];
   /** url is "" for none; tags is the comma-separated input */
   projects: { name: string; url: string; description: string; tags: string }[];
-  site: { title: string; description: string; footer: string };
+  /** aliases is the comma-separated input */
+  site: { title: string; description: string; footer: string; aliases: string };
 }
 
 export const EMPTY_ROW = {
@@ -37,7 +38,7 @@ export function toForm(p: Profile): ProfileForm {
     links: p.links.map((l) => ({ ...l })),
     experience: p.experience.map((e) => ({ ...e })),
     projects: p.projects.map((j) => ({ name: j.name, url: j.url ?? "", description: j.description, tags: j.tags.join(", ") })),
-    site: { ...p.site },
+    site: { ...p.site, aliases: p.site.aliases.join(", ") },
   };
 }
 
@@ -62,7 +63,7 @@ export function fromForm(f: ProfileForm): Profile {
       description: t(j.description),
       tags: parseTagList(j.tags),
     })),
-    site: { title: t(f.site.title), description: t(f.site.description), footer: t(f.site.footer) },
+    site: { title: t(f.site.title), description: t(f.site.description), footer: t(f.site.footer), aliases: parseTagList(f.site.aliases) },
   };
 }
 

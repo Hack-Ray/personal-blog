@@ -17,7 +17,7 @@ const post = (n: number, overrides: Record<string, unknown> = {}) => ({
 });
 const site = (articles: SiteContent["articles"], description = "Notes\non backend"): SiteContent => ({
   articles,
-  profile: { ...DEFAULT_PROFILE, site: { title: "Ray's notes", description, footer: "" } },
+  profile: { ...DEFAULT_PROFILE, site: { title: "Ray's notes", description, footer: "", aliases: [] } },
 });
 
 test("the file opens with the site's title and description, then lists articles newest first", () => {

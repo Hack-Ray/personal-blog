@@ -57,6 +57,7 @@ export function webSite(site: Profile["site"]) {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: site.title,
+    ...(site.aliases.length > 0 && { alternateName: site.aliases }),
     url: absoluteUrl("/"),
     ...(site.description && { description: site.description }),
   };

@@ -47,6 +47,8 @@ class Site(BaseModel):
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
     # "" shows the default "© <year> <name>" on the public site.
     footer: Line = ""
+    # Other spellings of the title, for search engines only.
+    aliases: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]] = Field(default=[], max_length=10)
 
 
 class ProfileContent(BaseModel):

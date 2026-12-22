@@ -163,7 +163,7 @@ function parseArticleFile(value: unknown, path: string): ArticleFile {
 
 // Same default as the backend's Site model; profile.json files exported before
 // the site fields existed have no "site" key.
-export const DEFAULT_SITE: Profile["site"] = { title: "Personal Blog", description: "", footer: "" };
+export const DEFAULT_SITE: Profile["site"] = { title: "Personal Blog", description: "", footer: "", aliases: [] };
 
 // Snapshots exported before the CMS managed the profile have no profile.json.
 export const DEFAULT_PROFILE: Profile = {
@@ -185,6 +185,8 @@ function parseSite(value: unknown, path: string): Profile["site"] {
     description: text(o.description, `${path}.description`),
     // Exported before the footer field existed.
     footer: o.footer === undefined ? "" : text(o.footer, `${path}.footer`),
+    // Exported before the aliases field existed.
+    aliases: o.aliases === undefined ? [] : array(o.aliases, `${path}.aliases`).map((a, i) => string(a, `${path}.aliases[${i}]`)),
   };
 }
 

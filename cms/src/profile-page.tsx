@@ -166,6 +166,9 @@ export function ProfilePage() {
         <Field label="頁尾文字（留空顯示「© 年份 名字」）">
           <input {...site("footer")} maxLength={200} />
         </Field>
+        <Field label="網站別名（可留空，逗號分隔，只給搜尋引擎）">
+          <input {...site("aliases")} />
+        </Field>
       </fieldset>
       <h2>關於頁</h2>
       <div className="profile-fields">

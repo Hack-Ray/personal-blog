@@ -77,8 +77,10 @@ test("profilePage describes the same Person as the article author", () => {
 });
 
 test("webSite omits an empty description", () => {
-  assert.equal(webSite({ title: "T", description: "", footer: "" }).hasOwnProperty("description"), false);
-  assert.equal(webSite({ title: "T", description: "D", footer: "" }).description, "D");
+  assert.equal(webSite({ title: "T", description: "", footer: "", aliases: [] }).hasOwnProperty("description"), false);
+  assert.equal(webSite({ title: "T", description: "D", footer: "", aliases: [] }).description, "D");
+  assert.equal("alternateName" in webSite({ title: "T", description: "", footer: "", aliases: [] }), false);
+  assert.deepEqual(webSite({ title: "T", description: "", footer: "", aliases: ["Tee", "T blog"] }).alternateName, ["Tee", "T blog"]);
 });
 
 test("jsonLd round-trips and cannot close the script element", () => {
