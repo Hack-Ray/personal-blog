@@ -1,0 +1,85 @@
+import { type BrowserContext, type Page, expect, test } from "@playwright/test";
+import { PASSWORD } from "./instance.ts";
+
+const signIn = async (context: BrowserContext) => {
+  expect((await context.request.post("/api/session", { data: { password: PASSWORD } })).ok()).toBe(true);
+};
+const markdown = (page: Page) => page.getByRole("textbox", { name: "Markdown" });
+const status = (page: Page) => page.locator(".toolbar").getByRole("status");
+const publish = (page: Page) => page.getByRole("button", { name: "發布", exact: true });
+
+/** Creates a draft through the form and returns the editor's address. */
+async function createDraft(page: Page, title: string): Promise<string> {
+  await page.goto("/admin/#/new");
+  await page.getByLabel("標題").fill(title);
+  await page.getByLabel("Topic slug").fill("testing");
+  await page.getByLabel("Topic 名稱").fill("Testing");
+  await page.getByRole("button", { name: "建立草稿" }).click();
+  await expect(page).toHaveURL(/#\/edit\/[0-9A-Z]{26}$/);
+  await expect(markdown(page)).toBeVisible();
+  return page.url();
+}
+
+test("a wrong password is refused and the right one opens the article list", async ({ page }) => {
+  await page.goto("/admin/");
+  await page.getByLabel("管理員密碼").fill("not the password");
+  await page.getByRole("button", { name: "登入" }).click();
+  await expect(page.getByText("密碼錯誤。")).toBeVisible();
+  await page.getByLabel("管理員密碼").fill(PASSWORD);
+  await page.getByRole("button", { name: "登入" }).click();
+  await expect(page.getByRole("heading", { name: "登入 CMS" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "新增文章" })).toBeVisible();
+});
+
+test("an article is created, saved by itself, and published twice", async ({ page, context }) => {
+  await signIn(context);
+  const url = await createDraft(page, "第一篇測試文章");
+
+  await markdown(page).fill("## 小節\n\n第一版內文");
+  await expect(page.locator(".preview").getByRole("heading", { name: "小節" })).toBeVisible();
+  await expect(status(page)).toHaveText("尚未儲存");
+  await expect(status(page)).toHaveText("已儲存");
+  await page.reload();
+  await expect(markdown(page)).toHaveValue("## 小節\n\n第一版內文");
+
+  page.on("dialog", (dialog) => dialog.accept()); // a publish check may ask to confirm
+  await publish(page).click();
+  await expect(page.getByText("已發布第 1 版")).toBeVisible();
+  await markdown(page).fill("## 小節\n\n第二版內文");
+  // Publishing right after typing sends the text on the screen, without waiting for Auto Save.
+  await publish(page).click();
+  await expect(page.getByText("已發布第 2 版")).toBeVisible();
+  await page.reload();
+  await expect(markdown(page)).toHaveValue("## 小節\n\n第二版內文");
+
+  await page.getByRole("link", { name: "← 文章列表" }).click();
+  const row = page.getByRole("row").filter({ has: page.locator(`a[href="${new URL(url).hash}"]`) });
+  await expect(row).toContainText("第一篇測試文章");
+  await expect(row).toContainText("已發布");
+});
+
+test("an edit in a second tab is not overwritten: the first tab stops saving until it reloads", async ({ page, context }) => {
+  await signIn(context);
+  const url = await createDraft(page, "兩個分頁");
+  const other = await context.newPage();
+  await other.goto(url);
+  await markdown(other).fill("另一個分頁的內容");
+  await expect(status(other)).toHaveText("已儲存");
+
+  const refused = page.waitForResponse((r) => r.status() === 409);
+  await markdown(page).fill("這個分頁的內容");
+  await refused;
+  await expect(status(page)).toHaveText("草稿已在其他地方被修改");
+  await expect(publish(page)).toBeDisabled();
+  await expect(markdown(page)).toHaveValue("這個分頁的內容");
+  await other.reload();
+  await expect(markdown(other)).toHaveValue("另一個分頁的內容");
+
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "捨棄修改並重新載入" }).click();
+  await expect(markdown(page)).toHaveValue("另一個分頁的內容");
+  await markdown(page).fill("重新載入後的內容");
+  await expect(status(page)).toHaveText("已儲存");
+  await page.reload();
+  await expect(markdown(page)).toHaveValue("重新載入後的內容");
+});

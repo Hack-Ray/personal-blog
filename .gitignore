@@ -37,6 +37,8 @@ frontend/.generated/
 frontend/lighthouse-reports/
 frontend/test-results/
 frontend/playwright-report/
+cms/test-results/
+cms/playwright-report/
 
 # Database backups
 backend/backups

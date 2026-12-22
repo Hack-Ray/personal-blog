@@ -6,10 +6,13 @@ Admin UI for the local CMS: article list with the Pending Deletion area, a split
 npm ci
 npm test         # draft sync, taxon suggestions and the profile form
 npm run build    # typecheck, then write dist/
+npm run test:e2e # browser tests on the built CMS and a throwaway backend (below)
 npm run dev      # Vite dev server; proxies /api to 127.0.0.1:8000
 ```
 
 `src/draft-sync.ts` owns the Auto Save and Publish protocol (ART-021): one request at a time, each carrying the revision the previous one returned. A 409 stops Auto Save until the author reloads.
+
+`npm run test:e2e` signs in, creates, saves and publishes an article, and checks that a second tab's edit is not overwritten (409). `e2e/serve.sh` starts the backend on port 8011 with a new database, `blog_e2e` on the local PostgreSQL by default. It **drops** that database first; set `E2E_DATABASE_URL` for another one, whose name must end in `_e2e`. The backend gets no GitHub credentials, so the tests cannot publish the site. The first run needs `npx playwright install chromium`.
 
 ## 文章語法
 
