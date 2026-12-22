@@ -91,8 +91,11 @@ main * {
   --accent-soft: #0f2a2a;
 }
 
+/* The page runs to the screen's edges (viewport-fit=cover in layout.tsx), so the env() insets here and on
+   everything fixed to an edge keep content clear of a phone's notch, rounded corners and home indicator. */
 body {
   margin: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   color: var(--fg);
   background: var(--bg);
   /* Latin from the system UI font; CJK from each platform's Traditional Chinese face, so Windows never falls back to a serif. */
@@ -611,8 +614,8 @@ a:hover {
 
 .toc-toggle {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 10;
   height: 40px;
   padding: 0 14px;
@@ -749,7 +752,7 @@ main:has(> article) > .github-pinned {
   .github-pinned {
     position: fixed;
     top: 24px;
-    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
     overflow-y: auto;
     overscroll-behavior: contain;
     margin-top: 0;
@@ -769,9 +772,10 @@ main:has(> article) > .github-pinned {
     top: 0;
     bottom: 0;
     left: 0;
-    width: min(300px, 85vw);
+    width: calc(min(300px, 85vw) + env(safe-area-inset-left));
     box-sizing: border-box;
-    padding: var(--space-4) var(--space-3) var(--space-5) var(--space-4);
+    padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-3)
+      calc(var(--space-5) + env(safe-area-inset-bottom)) calc(var(--space-4) + env(safe-area-inset-left));
     border-right: 1px solid var(--border);
     background: var(--bg);
     box-shadow: 4px 0 16px rgb(0 0 0 / 0.15);
@@ -1515,7 +1519,7 @@ input[type="search"] {
 
 .image-zoom {
   max-width: 100vw;
-  max-height: 100vh;
+  max-height: 100dvh;
   padding: 0;
   border: 0;
   background: none;
@@ -1536,7 +1540,7 @@ input[type="search"] {
 .image-zoom img {
   display: block;
   max-width: 95vw;
-  max-height: 95vh;
+  max-height: 95dvh;
 }
 
 .taxon-tabs {
@@ -1746,8 +1750,8 @@ input[type="search"] {
 
 .back-to-top {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 10;
   width: 40px;
   height: 40px;

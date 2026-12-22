@@ -803,3 +803,25 @@ test("the blocks after an article's text are each set off by a line and the same
   expect(new Set(styles).size).toBe(1);
   expect(styles[0]).toMatch(/^32px 32px 1px solid /);
 });
+
+test("a phone's notch and home indicator cover neither the text nor the buttons fixed to the screen's edges", async ({ page, context }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto(FASTAPI_POST);
+  // The insets of a phone held sideways.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, right: 59, bottom: 21, left: 59 } });
+  await page.mouse.wheel(0, 900);
+  const toggle = page.getByRole("button", { name: "☰ 目錄" });
+  const box = async (locator: typeof toggle) => (await locator.boundingBox())!;
+  for (const button of [toggle, page.locator(".back-to-top")]) {
+    await expect(button).toBeInViewport();
+    const { x, y, width, height } = await box(button);
+    expect(x).toBeGreaterThanOrEqual(59);
+    expect(x + width).toBeLessThanOrEqual(844 - 59);
+    expect(y + height).toBeLessThanOrEqual(390 - 21);
+  }
+  expect((await box(page.locator(".article-body p").first())).x).toBeGreaterThanOrEqual(59);
+  await toggle.click();
+  const link = page.getByRole("navigation", { name: "目錄" }).getByRole("link").first();
+  await expect.poll(async () => (await box(link)).x).toBeGreaterThanOrEqual(59);
+});
