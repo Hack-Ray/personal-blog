@@ -47,6 +47,17 @@ test("article text holds at most 40 full-width characters a line, and is 16px wi
   expect(await size(page.locator(".article-body pre code").first())).toBe(13);
 });
 
+test("a long identifier or URL in article text wraps instead of widening the page on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(FASTAPI_POST);
+  await page.locator(".article-body > p").first().evaluate((p) => {
+    const code = document.createElement("code");
+    code.textContent = "NEXT_PUBLIC_GISCUS_REPOSITORY_CATEGORY_IDENTIFIER";
+    p.append(code, ` https://example.com/${"a".repeat(80)}`);
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test("the About page keeps each period beside its role and shows projects as cards with tag chips", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("about/");

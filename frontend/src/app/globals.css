@@ -154,6 +154,7 @@ h3 {
 /* Sized so a line never holds more than 40 full-width characters: 18px in the 720px column. */
 .article-body {
   font-size: clamp(1rem, 0.775rem + 0.75vw, 1.125rem);
+  overflow-wrap: break-word;
 }
 
 .article-body h3 {
