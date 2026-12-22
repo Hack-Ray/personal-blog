@@ -95,3 +95,33 @@ test("an edit in a second tab is not overwritten: the first tab stops saving unt
   await page.reload();
   await expect(markdown(page)).toHaveValue("重新載入後的內容");
 });
+
+test("an uploaded image asks for its alternative text, and the button leads to where to type it", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "有圖片的文章");
+  await markdown(page).fill(`${"前面的段落\n\n".repeat(80)}![有說明](https://example.com/a.png)\n\n`);
+  const reminder = page.getByText("1 張圖片沒有替代文字");
+  await expect(reminder).toBeHidden();
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  await page.getByLabel("選擇圖片").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await expect(reminder).toBeVisible();
+  await markdown(page).evaluate((el: HTMLTextAreaElement) => {
+    el.setSelectionRange(0, 0);
+    el.scrollTop = 0;
+  });
+  await page.getByRole("button", { name: "去填寫" }).click();
+  await expect(markdown(page)).toBeFocused();
+  expect(await markdown(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.type("架構圖");
+  await expect(markdown(page)).toHaveValue(/!\[架構圖\]\(images\/[^)]+\)/);
+  await expect(reminder).toBeHidden();
+
+  // The caret is still inside the first image: more images go after it, in order, and typing goes on in place.
+  const image = (name: string) => ({ name, mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await page.getByLabel("選擇圖片").setInputFiles([image("b.png"), image("c.png")]);
+  await expect(page.getByText("2 張圖片沒有替代文字")).toBeVisible();
+  await markdown(page).focus();
+  await page.keyboard.type("說明");
+  await expect(markdown(page)).toHaveValue(/!\[架構圖說明\]\(images\/[^)]+\)\n!\[\]\(images\/[^)]+\)\n!\[\]\(images\/[^)]+\)\n/);
+  await expect(status(page)).toHaveText("已儲存");
+});

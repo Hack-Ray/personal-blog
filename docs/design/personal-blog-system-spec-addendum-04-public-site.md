@@ -13,10 +13,10 @@
 - **Status**：Accepted (delegated)
 - **Context**：Baseline 7.1（封存頁 noindex、不列入 Sitemap）。
 - **Decision**：
-  - Build 時產生 `sitemap.xml`：首頁、文章列表與各分頁、歸檔、關於頁、分類總覽、所有 published 文章、Topic 與 Tag 頁，有系列時再加上系列總覽與各系列頁。Archived、不存在的文章與轉址頁不列入。`lastmod` 是文章的更新時間（沒更新過就是發布時間）；列表、歸檔與分類頁用其中最晚的一個；關於頁沒有時間資料，不輸出。
+  - Build 時產生 `sitemap.xml`：首頁、文章列表與各分頁、歸檔、關於頁、分類總覽、所有 published 文章、Topic 與 Tag 頁，有系列時再加上系列總覽與各系列頁。Archived、不存在的文章、轉址頁與只有 1 篇文章的 Tag 頁不列入。`lastmod` 是文章的更新時間（沒更新過就是發布時間）；列表、歸檔與分類頁用其中最晚的一個；關於頁沒有時間資料，不輸出。
   - 每頁有 canonical URL。絕對網址由 `SITE_ORIGIN` 加 basePath 組成，兩者由部署環境提供（FE-014）。文章網址見 FE-015。
   - 文章頁有 description（有摘要時用摘要，否則是 Markdown 轉純文字的前 120 字，FE-011）與 Open Graph article metadata。
-  - 封存頁 `noindex`；沒有資料時的動態路由佔位頁是 404 頁並且 `noindex`。
+  - 封存頁 `noindex`；只有 1 篇文章的 Tag 頁內容與文章重複，設 `noindex, follow`，有第 2 篇後自動恢復；沒有資料時的動態路由佔位頁是 404 頁並且 `noindex`。
 - **Consequences**：`robots.txt` 見 FE-014；網站不在網域根路徑時爬蟲讀不到它。
 
 ### FE-002：純靜態文章搜尋
@@ -144,7 +144,7 @@
 - **Status**：Confirmed（使用者 2026-10-21 指定）
 - **Decision**：
   - CMS 編輯器與「網站與關於」的預覽使用和公開網站相同的排版（從 `globals.css` 複製 `.article-body` 樣式）、圖說、外部連結標記與 Shiki 主題。Shiki 只載入網站支援的語言與兩個主題，開啟編輯器後才非同步載入；載入前程式碼以純文字顯示。CMS 用 JavaScript regex engine，避免載入 WASM，極少數語法的配色可能與網站略有不同。
-  - 發布前檢查：按「發布」時，若沒有 Tag、有圖片沒有替代文字、標題超過 60 字、摘要空白或超過 120 字、超過 500 字卻沒有小標題、有 `http://` 連結或圖片、內文有 `TODO`、或封面圖已不在文章中，先列出提醒並詢問是否仍要發布。提醒不會阻擋發布。
+  - 發布前檢查：按「發布」時，若沒有 Tag、有圖片沒有替代文字、標題超過 60 字、摘要空白或超過 120 字、超過 500 字卻沒有小標題、有 `http://` 連結或圖片、內文有 `TODO`、或封面圖已不在文章中，先列出提醒並詢問是否仍要發布。提醒不會阻擋發布。編輯時，字數旁也會顯示有幾張圖片沒有替代文字，按「去填寫」跳到那張圖片的 `![]`。
 - **Consequences**：預覽與網站的 renderer 是兩份程式碼（`cms/src/preview.ts` 與 `frontend/src/content/markdown.ts`），修改其一時要同步另一份。
 
 ### FE-013：文章不允許原始 HTML，網址採白名單

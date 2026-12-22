@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { loadSiteContent } from "../content/load.ts";
@@ -10,6 +10,9 @@ import { HeaderSearch } from "./header-search.tsx";
 import { NavLink } from "./nav-link.tsx";
 import { ScrollToTop } from "./scroll-to-top.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
+
+// globals.css keeps content out of the unsafe areas.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export function generateMetadata(): Metadata {
   const { title, description } = loadSiteContent().profile.site;

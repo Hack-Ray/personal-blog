@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { taxonDescription } from "../../../content/card.ts";
 import { loadSiteContent } from "../../../content/load.ts";
-import { tags, withTag } from "../../../content/queries.ts";
+import { isThinTag, tags, withTag } from "../../../content/queries.ts";
 import { ArticleList } from "../../article-list.tsx";
 import { absoluteUrl } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `#${t.name}`,
     description: taxonDescription(`#${t.name} 標籤`, withTag(loadSiteContent(), t.slug)),
     alternates: { canonical: absoluteUrl(`/tags/${t.slug}/`) },
+    ...(isThinTag(loadSiteContent(), t.slug) && { robots: { index: false, follow: true } }),
   };
 }
 
