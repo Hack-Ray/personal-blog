@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { loadSiteContent } from "./load.ts";
 import { renderMarkdown } from "./markdown.ts";
-import type { DocId, Slug } from "./model.ts";
+import type { DocId, Slug, PublishedArticle, SiteContent } from "./model.ts";
 import { ContentError, DEFAULT_PROFILE, DEFAULT_SITE, parseSnapshot, type Snapshot } from "./parse.ts";
 import { archive, findArticle, inSeries, inTopic, neighbors, page, PAGE_SIZE, pinned, postPath, postSegments, published, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
-import { bannerOf, coverOf, excerptOf, thumbnailOf } from "./card.ts";
+import { bannerImages, bannerOf, coverOf, excerptOf, headerCoverOf, thumbnailOf } from "./card.ts";
 import { sitemapEntries } from "./sitemap.ts";
 
 const A = "01K7M4Y7P65BDCF8AHRTQY7ZQA";
@@ -552,4 +552,29 @@ test("rejects a malformed or reserved slug and a URL two articles claim", () => 
   assert.throws(bad([{ doc_id: A, version: 1, slug: "x" }, { ...b, redirect_from: ["x"] }]), /\/posts\/x\/ is claimed by both/);
   assert.throws(bad([{ doc_id: A, version: 1 }, { ...b, redirect_from: [A] }]), new RegExp(`/posts/${A}/ is claimed by both`));
   assert.throws(bad([{ doc_id: A, version: 1 }, b], [{ doc_id: C, redirect_from: ["page"] }]), /archived_articles\[0\]\.redirect_from\[0\]: "page" is reserved/);
+});
+
+test("an article page shows a chosen cover above the text, unless the text opens with it", () => {
+  const cover = `images/${"a".repeat(64)}.webp`;
+  const other = `images/${"b".repeat(64)}.webp`;
+  const header = (markdown: string, chosen?: string) => headerCoverOf({ markdown, cover: chosen } as PublishedArticle);
+  assert.equal(header(`Intro\n\n![a](${cover})`, cover), cover);
+  assert.equal(header(`![b](${other})\n\n![a](${cover})`, cover), cover);
+  assert.equal(header(`\n![a](${cover})\n\nText`, cover), undefined);
+  assert.equal(header(`[![a](${cover})](https://example.com/)`, cover), undefined);
+  assert.equal(header(`Intro\n\n![a](${cover})`), undefined);
+});
+
+test("banners are made for pinned cards and for every chosen cover an article page shows", () => {
+  const image = (letter: string) => `images/${letter.repeat(64)}.webp`;
+  const post = (letter: string, more: object) =>
+    ({ state: "published", publishedAt: new Date(0), markdown: `Intro\n\n![](${image(letter)})`, ...more }) as unknown as PublishedArticle;
+  const articles = [
+    post("a", { pinnedAt: new Date(0) }),
+    post("b", { cover: image("b") }),
+    post("c", {}),
+    post("d", { cover: image("d"), pinnedAt: new Date(0) }),
+    { state: "archived" },
+  ];
+  assert.deepEqual(new Set(bannerImages({ articles } as unknown as SiteContent)), new Set([image("a"), image("b"), image("d")]));
 });
