@@ -216,6 +216,10 @@ function parseProfile(value: unknown, path = "profile.json"): Profile {
       name: string(j.name, `${p}.name`),
       ...(j.url === undefined ? {} : { url: url(j.url, `${p}.url`) }),
       description: text(j.description, `${p}.description`),
+      // Exported before the outcome, demo and source fields existed.
+      outcome: j.outcome === undefined ? "" : text(j.outcome, `${p}.outcome`),
+      ...optional(j, "demo", p, url),
+      ...optional(j, "source", p, url),
       tags: array(j.tags, `${p}.tags`).map((t, i) => string(t, `${p}.tags[${i}]`)),
     })),
     site: parseSite(o.site, `${path}.site`),

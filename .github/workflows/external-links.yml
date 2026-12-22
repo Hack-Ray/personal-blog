@@ -1,0 +1,94 @@
+name: External links
+
+# Once a week, requests every external link of the published articles and the
+# About page. Broken ones go into one GitHub issue, which is updated on later
+# runs and closed once every link works. Never part of a deploy: another
+# site being down must not block a release.
+on:
+  schedule:
+    - cron: "0 2 * * 1" # Mondays 10:00 Asia/Taipei
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: external-links
+
+env:
+  # Same repo and branch as deploy.yml reads.
+  CONTENT_REPO: ${{ vars.CONTENT_REPO || format('{0}-content', github.repository) }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+      # configure-pages reads the site's URL.
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: content-repo
+        name: Validate content repository
+        env:
+          REPO: ${{ env.CONTENT_REPO }}
+        run: |
+          [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || exit 1
+          echo "owner=${REPO%%/*}" >> "$GITHUB_OUTPUT"
+          echo "name=${REPO#*/}" >> "$GITHUB_OUTPUT"
+      - id: content-token
+        if: vars.APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ steps.content-repo.outputs.owner }}
+          repositories: ${{ steps.content-repo.outputs.name }}
+          permission-contents: read
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.CONTENT_REPO }}
+          ref: ${{ vars.CONTENT_BRANCH }}
+          token: ${{ steps.content-token.outputs.token || secrets.CONTENT_REPO_TOKEN }}
+          path: site-data
+          persist-credentials: false
+
+      - id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: frontend
+
+      - run: node scripts/check-external-links.ts "$RUNNER_TEMP/report.md"
+        working-directory: frontend
+        env:
+          SITE_DATA_DIR: ${{ github.workspace }}/site-data
+          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: 網站上有失效的外部連結
+        run: |
+          report="$RUNNER_TEMP/report.md"
+          # Only this workflow's own issue: one a person opened with the same title is left alone.
+          issue=$(gh issue list --state open --app github-actions --limit 200 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ -s "$report" ]; then
+            if [ -n "$issue" ]; then
+              gh issue edit "$issue" --body-file "$report"
+            else
+              gh issue create --title "$TITLE" --body-file "$report"
+            fi
+          elif [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "這次檢查所有外部連結都正常。"
+          fi

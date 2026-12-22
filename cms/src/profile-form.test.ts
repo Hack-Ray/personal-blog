@@ -12,8 +12,8 @@ const profile: Profile = {
   links: [{ label: "GitHub", url: "https://github.com/Hack-Ray" }],
   experience: [{ role: "Engineer", organization: "Acme", period: "2023", description: "" }],
   projects: [
-    { name: "Blog", url: "https://example.com", description: "This site", tags: ["FastAPI", "Next.js"] },
-    { name: "Notes", description: "", tags: [] },
+    { name: "Blog", url: "https://example.com", description: "This site", outcome: "Safe edits", demo: "https://demo.example", source: "https://git.example", tags: ["FastAPI", "Next.js"] },
+    { name: "Notes", description: "", outcome: "", tags: [] },
   ],
   site: { title: "Ray's notes", description: "Backend and tooling", footer: "© Ray", aliases: ["Rays notes", "Ray notes"] },
 };
@@ -37,9 +37,11 @@ test("fromForm trims text and leaves out a blank project url", () => {
   const form = toForm(profile);
   form.name = "  Ray ";
   form.projects[0]!.url = "   ";
+  form.projects[0]!.demo = " ";
   const p = fromForm(form);
   assert.equal(p.name, "Ray");
   assert.equal("url" in p.projects[0]!, false);
+  assert.equal("demo" in p.projects[0]!, false);
 });
 
 test("fromForm trims the site fields, splits the aliases and keeps empty ones", () => {
@@ -96,7 +98,8 @@ test("urls must start with https:// or mailto:", () => {
   const form = toForm(profile);
   form.links[0]!.url = "mailto:me@example.com";
   form.projects[0]!.url = "ftp://x";
-  assert.deepEqual(Object.keys(validate(form)), ["projects.0.url"]);
+  form.projects[0]!.source = "git.example";
+  assert.deepEqual(Object.keys(validate(form)), ["projects.0.url", "projects.0.source"]);
 });
 
 test("name, link labels, roles and project names must not be blank", () => {

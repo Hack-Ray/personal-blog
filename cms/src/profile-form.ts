@@ -17,8 +17,8 @@ export interface ProfileForm {
   intro: string;
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
-  /** url is "" for none; tags is the comma-separated input */
-  projects: { name: string; url: string; description: string; tags: string }[];
+  /** url, demo and source are "" for none; tags is the comma-separated input */
+  projects: { name: string; url: string; description: string; outcome: string; demo: string; source: string; tags: string }[];
   /** aliases is the comma-separated input */
   site: { title: string; description: string; footer: string; aliases: string };
 }
@@ -26,7 +26,7 @@ export interface ProfileForm {
 export const EMPTY_ROW = {
   links: { label: "", url: "" },
   experience: { role: "", organization: "", period: "", description: "" },
-  projects: { name: "", url: "", description: "", tags: "" },
+  projects: { name: "", url: "", description: "", outcome: "", demo: "", source: "", tags: "" },
 };
 
 export const parseTagList = (input: string): string[] =>
@@ -41,7 +41,15 @@ export function toForm(p: Profile): ProfileForm {
     ...p,
     links: p.links.map((l) => ({ ...l })),
     experience: p.experience.map((e) => ({ ...e })),
-    projects: p.projects.map((j) => ({ name: j.name, url: j.url ?? "", description: j.description, tags: j.tags.join(", ") })),
+    projects: p.projects.map((j) => ({
+      name: j.name,
+      url: j.url ?? "",
+      description: j.description,
+      outcome: j.outcome,
+      demo: j.demo ?? "",
+      source: j.source ?? "",
+      tags: j.tags.join(", "),
+    })),
     site: { ...p.site, aliases: p.site.aliases.join(", ") },
   };
 }
@@ -65,6 +73,9 @@ export function fromForm(f: ProfileForm): Profile {
       name: t(j.name),
       ...(t(j.url) ? { url: t(j.url) } : {}),
       description: t(j.description),
+      outcome: t(j.outcome),
+      ...(t(j.demo) ? { demo: t(j.demo) } : {}),
+      ...(t(j.source) ? { source: t(j.source) } : {}),
       tags: parseTagList(j.tags),
     })),
     site: { title: t(f.site.title), description: t(f.site.description), footer: t(f.site.footer), aliases: parseTagList(f.site.aliases) },
@@ -94,7 +105,9 @@ export function validate(f: ProfileForm): Record<string, string> {
   });
   f.projects.forEach((j, i) => {
     if (blank(j.name)) errors[`projects.${i}.name`] = `作品 ${i + 1}：名稱不可空白`;
-    if (!blank(j.url) && badUrl(j.url)) errors[`projects.${i}.url`] = `作品 ${i + 1}：${URL_RULE}`;
+    for (const key of ["url", "demo", "source"] as const) {
+      if (!blank(j[key]) && badUrl(j[key])) errors[`projects.${i}.${key}`] = `作品 ${i + 1}：${URL_RULE}`;
+    }
   });
   return errors;
 }

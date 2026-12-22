@@ -32,7 +32,7 @@ A self-hosted blog: you write in your own CMS, and the public site is a static s
 | `cms/` | CMS 介面，由後端在 `/admin/` 提供。 | Vite、React、TypeScript |
 | `frontend/` | 公開網站，從內容 Snapshot 產生靜態頁面。 | Next.js（`output: "export"`）、TypeScript、marked、shiki |
 | `docs/` | Fork 與部署教學、本機安裝步驟、網域與 CDN、流量數據、雲端 CMS、作者的部署紀錄；`docs/architecture/` 是架構導覽（系統怎麼運作、為什麼這樣設計）；`docs/design/` 是設計紀錄（Baseline 與 Addendum 01–04）；`docs/backlog.md` 是待辦事項。 | |
-| `.github/workflows/` | `ci.yml` 跑三組測試；`deploy.yml` 建置並部署網站；`token-expiry.yml` 在內容 repo 的 token 快到期時開 issue；`cms-image.yml` 檢查 CMS 容器；`codeql.yml` 掃描程式碼的安全問題；`cms-deploy.yml` 以 `cms-v*` tag 部署雲端 CMS（預設停用）。 | GitHub Actions |
+| `.github/workflows/` | `ci.yml` 跑三組測試；`deploy.yml` 建置並部署網站；`token-expiry.yml` 在內容 repo 的 token 快到期時開 issue；`cms-image.yml` 檢查 CMS 容器；`codeql.yml` 掃描程式碼的安全問題；`external-links.yml` 每週檢查外部連結，有失效的就開 issue；`cms-deploy.yml` 以 `cms-v*` tag 部署雲端 CMS（預設停用）。 | GitHub Actions |
 
 網站內容不在這個 repo，而在你自己建立的 private 內容 repo。發布流程：
 
@@ -190,7 +190,7 @@ Your computer or a cloud host              GitHub
 | `cms/` | The CMS UI, served by the backend at `/admin/`. | Vite, React, TypeScript |
 | `frontend/` | The public site, generated as static pages from a content Snapshot. | Next.js (`output: "export"`), TypeScript, marked, shiki |
 | `docs/` | Fork and deploy guide, local setup guide, domain and CDN, traffic data, cloud CMS, the author's deployment notes; `docs/architecture/` is the architecture guide (how the system works and why it is built this way); `docs/design/` holds the design record (Baseline and Addendum 01–04); `docs/backlog.md` lists open work. Written in Traditional Chinese. | |
-| `.github/workflows/` | `ci.yml` runs the three test suites; `deploy.yml` builds and deploys the site; `token-expiry.yml` opens an issue when the content repo token is about to expire; `cms-image.yml` checks the CMS container; `codeql.yml` scans the code for security problems; `cms-deploy.yml` deploys a cloud CMS on a `cms-v*` tag (off by default). | GitHub Actions |
+| `.github/workflows/` | `ci.yml` runs the three test suites; `deploy.yml` builds and deploys the site; `token-expiry.yml` opens an issue when the content repo token is about to expire; `cms-image.yml` checks the CMS container; `codeql.yml` scans the code for security problems; `external-links.yml` checks external links every week and opens an issue for broken ones; `cms-deploy.yml` deploys a cloud CMS on a `cms-v*` tag (off by default). | GitHub Actions |
 
 The site's content does not live in this repo. It lives in a private content repo you create. Publishing works like this:
 

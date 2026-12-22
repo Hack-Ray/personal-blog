@@ -83,6 +83,9 @@ test("the About page keeps each period beside its role and shows projects as car
   const [project] = profile.projects;
   const card = page.locator(".project-card").filter({ has: page.getByRole("heading", { level: 3, name: project.name }) });
   await expect(card).toContainText(project.description);
+  await expect(card).toContainText(`挑戰與成果：${project.outcome}`);
+  await expect(card.getByRole("link", { name: `${project.name} 的 Demo` })).toHaveAttribute("href", project.demo);
+  await expect(card.getByRole("link", { name: `${project.name} 的原始碼` })).toHaveAttribute("href", project.source);
   await expect(card.locator(".tag-chip")).toHaveText(project.tags);
 });
 
@@ -356,7 +359,7 @@ test("on a touch screen, share buttons, contents links, page links and tag chips
   await page.getByRole("button", { name: "目錄" }).tap();
   await expectLargeTargets(".toc a, .toc-close");
   await page.goto("about/");
-  await expectLargeTargets(".links a");
+  await expectLargeTargets(".links a, .project-links a");
   await page.goto("tags/");
   await expectLargeTargets(".taxon-index a, .taxon-tabs a");
   // The sample site has too few posts for a second page.

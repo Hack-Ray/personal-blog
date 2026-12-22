@@ -22,6 +22,9 @@
       "name": "Personal Blog",
       "url": "https://github.com/Hack-Ray/personal-blog",
       "description": "以 FastAPI 與 Next.js 建置、透過 Snapshot 發布的個人部落格。",
+      "outcome": "同時編輯不會互相覆蓋：每次儲存都帶版本號，過期的儲存會被擋下。",
+      "demo": "https://example.com/demo",
+      "source": "https://github.com/Hack-Ray/personal-blog",
       "tags": [
         "FastAPI",
         "Next.js"

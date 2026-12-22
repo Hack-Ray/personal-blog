@@ -50,7 +50,8 @@ export interface Profile {
   intro: string;
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
-  projects: { name: string; url?: string; description: string; tags: string[] }[];
+  /** outcome is one line on the challenge and result, "" when not set; demo and source are links of their own. */
+  projects: { name: string; url?: string; description: string; outcome: string; demo?: string; source?: string; tags: string[] }[];
   /**
    * The site name and description for page titles, the header and the RSS feed, and the footer text.
    * description may be ""; footer "" means "© <year> <name>". aliases are other spellings of the title,
