@@ -368,6 +368,49 @@ test("the first Tab reaches a skip link that jumps to the main content", async (
   await expect(page).toHaveURL(/#main$/);
 });
 
+for (const width of [390, 1280]) {
+  test(`every Tab stop shows the same focus ring, never cut off, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const faults: string[] = [];
+    for (const path of ["", "posts/", "archive/", "about/", "search/?q=static", FASTAPI_POST, SYNTAX_POST, "404.html"]) {
+      await page.goto(path);
+      if (path.startsWith("search")) await expect(page.locator("main .article-list a").first()).toBeVisible();
+      let stops = 0;
+      for (; stops < 200; stops++) {
+        await page.keyboard.press("Tab");
+        const fault = await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement;
+          if (el === document.body) return "end";
+          if (el.tagName === "IFRAME" || el.dataset.tabbed) return el.dataset.tabbed ? "end" : "";
+          el.dataset.tabbed = "1";
+          const style = getComputedStyle(el);
+          const probe = document.createElement("i");
+          probe.style.color = "var(--accent)";
+          document.body.append(probe);
+          const ring = `${getComputedStyle(probe).color} solid 2px`;
+          probe.remove();
+          const name = `${el.tagName}.${el.className} "${el.textContent?.trim().slice(0, 20)}"`;
+          if (`${style.outlineColor} ${style.outlineStyle} ${style.outlineWidth}` !== ring) return `${name}: ${style.outline}`;
+          const reach = 2 + parseFloat(style.outlineOffset);
+          const box = el.getBoundingClientRect();
+          if (box.left < reach || box.right + reach > innerWidth) return `${name}: past the screen edge`;
+          for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+            if (getComputedStyle(up).overflow === "visible") continue;
+            const clip = up.getBoundingClientRect();
+            if (box.left - reach < clip.left || box.right + reach > clip.right || box.top - reach < clip.top || box.bottom + reach > clip.bottom)
+              return `${name}: cut off by ${up.tagName}.${up.className}`;
+          }
+          return "";
+        });
+        if (fault === "end") break;
+        if (fault) faults.push(`/${path} ${fault}`);
+      }
+      expect(stops, path).toBeGreaterThan(5);
+    }
+    expect(faults).toEqual([]);
+  });
+}
+
 test("the 404 page lists the latest posts", async ({ page }) => {
   await page.goto("404.html");
   await expect(page.getByRole("heading", { name: "最新文章" })).toBeVisible();
