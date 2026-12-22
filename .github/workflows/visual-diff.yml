@@ -1,0 +1,62 @@
+name: Visual diff
+
+# For a pull request that touches the site: builds the sample site before and
+# after the change and lists the pages that look different, with side-by-side
+# images in an artifact. A person decides whether a difference is wanted, so
+# one never fails the check.
+on:
+  pull_request:
+    paths: [frontend/**, .nvmrc, .github/workflows/visual-diff.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-diff-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    # The same image as the frontend job in ci.yml, for Playwright.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # The pull request merged into its base; the first parent is the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: git worktree add "$RUNNER_TEMP/before" HEAD^1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install a CJK font
+        run: fc-list | grep -q 'Noto Sans CJK' || { sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk; }
+      - run: npm ci
+        working-directory: frontend
+      - id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: Build the site as it was before
+        run: npm ci && npx playwright install chromium && npm run build
+        working-directory: ${{ runner.temp }}/before/frontend
+      - name: Compare
+        run: |
+          node scripts/visual-diff.ts "$RUNNER_TEMP/before/frontend/out" out "$RUNNER_TEMP/visual-diff" > "$RUNNER_TEMP/summary.md"
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        working-directory: frontend
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-diff
+          path: ${{ runner.temp }}/visual-diff/
+          if-no-files-found: ignore
+          retention-days: 14
