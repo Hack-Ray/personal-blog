@@ -228,6 +228,8 @@ class ArticleOut(BaseModel):
     doc_id: str
     state: ArticleState
     title: str
+    topic: TaxonBody
+    series: TaxonBody | None
     pinned: bool
     slug: str | None
     deleted_at: datetime | None
@@ -240,6 +242,8 @@ class ArticleOut(BaseModel):
             slug=a.slug,
             state=a.state,
             title=a.draft.title,
+            topic=TaxonBody(slug=a.draft.topic.slug, name=a.draft.topic.name),
+            series=TaxonBody(slug=a.draft.series.slug, name=a.draft.series.name) if a.draft.series else None,
             pinned=a.pinned_at is not None,
             deleted_at=a.deleted_at,
             purge_after=a.deleted_at + articles.PENDING_DELETION_RETENTION if a.deleted_at else None,

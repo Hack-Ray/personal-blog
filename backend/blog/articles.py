@@ -183,7 +183,8 @@ def get_article(session: Session, doc_id: str) -> Article:
 
 
 def list_articles(session: Session, state: ArticleState | None = None) -> list[Article]:
-    query = select(Article).options(selectinload(Article.draft)).order_by(Article.created_at.desc())
+    draft = selectinload(Article.draft)
+    query = select(Article).options(draft.selectinload(WorkingDraft.topic), draft.selectinload(WorkingDraft.series)).order_by(Article.created_at.desc())
     if state is not None:
         query = query.where(Article.state == state)
     return list(session.scalars(query))

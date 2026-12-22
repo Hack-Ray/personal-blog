@@ -63,6 +63,13 @@ def test_publish_rejects_a_cover_the_article_does_not_contain(client):
     assert publish(client, doc_id, 1, cover=image_id, markdown=f"![](images/{image_id})").status_code == 201
 
 
+def test_the_article_list_reports_each_drafts_topic_and_series(client):
+    create(client, title="Alone")
+    create(client, title="Part", series=SERIES)
+    listed = {a["title"]: (a["topic"], a["series"]) for a in client.get("/api/articles").json()}
+    assert listed == {"Alone": (BACKEND, None), "Part": (BACKEND, SERIES)}
+
+
 def test_pinning_is_reported_in_the_article_list_and_can_be_undone(client):
     doc_id = create(client)["doc_id"]
     assert client.put(f"/api/articles/{doc_id}/pinned", json={"pinned": True}).json()["pinned"] is True
