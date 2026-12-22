@@ -17,13 +17,13 @@ export function prePublishWarnings(content: DraftContent): string[] {
   let noAlt = 0;
   let insecure = 0;
   let html = 0;
-  let h2 = 0;
+  let subheadings = 0;
   marked.walkTokens(marked.lexer(content.markdown), (token) => {
     if (token.type === "image" && token.text.trim() === "") noAlt++;
     // http: images are not allowed at all; publishBlockers reports them.
     if (token.type === "link" && token.href.startsWith("http://")) insecure++;
     if (token.type === "html") html++;
-    if (token.type === "heading" && token.depth === 2) h2++;
+    if (token.type === "heading" && token.depth > 1) subheadings++;
   });
   const warnings: string[] = [];
   if (content.tags.length === 0) warnings.push("沒有任何 Tag");
@@ -32,7 +32,7 @@ export function prePublishWarnings(content: DraftContent): string[] {
   const excerpt = [...content.excerpt.trim()].length;
   if (excerpt === 0) warnings.push("沒有摘要，列表、搜尋結果與分享預覽會用文章開頭");
   if (excerpt > EXCERPT_LIMIT) warnings.push(`摘要超過 ${EXCERPT_LIMIT} 字，搜尋結果與分享預覽可能被截斷`);
-  if (h2 === 0 && wordCount(content.markdown) > HEADINGS_FROM) warnings.push(`超過 ${HEADINGS_FROM} 字但沒有任何小標題（## 標題），也就沒有目錄`);
+  if (subheadings === 0 && wordCount(content.markdown) > HEADINGS_FROM) warnings.push(`超過 ${HEADINGS_FROM} 字但沒有任何小標題（## 標題）`);
   if (insecure > 0) warnings.push(`${insecure} 個連結使用不安全的 http://`);
   if (html > 0) warnings.push("這篇文章含有原始 HTML，發布後會顯示成純文字");
   if (/\bTODO\b/.test(content.markdown)) warnings.push("內文還有 TODO");

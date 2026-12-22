@@ -79,6 +79,9 @@ test("while the search data loads, bars stand in for the results and screen read
     await route.continue();
   });
   try {
+    await page.goto("search/");
+    await expect(page.locator("main [role=status]")).toHaveText("正在載入搜尋資料…");
+    await expect(page.locator("main [role=status]")).not.toHaveClass(/visually-hidden/);
     await page.goto("search/?q=fastapi");
     const skeleton = page.locator("main .skeleton");
     await expect(skeleton).toBeVisible();

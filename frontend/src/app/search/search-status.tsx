@@ -5,6 +5,8 @@ import { startSearch, type SearchSnapshot } from "./load-index.ts";
 export function SearchStatus({ snapshot, count }: { snapshot: SearchSnapshot; count?: number }) {
   const failed = snapshot.phase === "metadata-error" || snapshot.phase === "body-error";
   const loading = snapshot.phase === "idle" || snapshot.phase === "metadata-loading";
+  // Without a query there is nothing for the bars to stand for, so the text shows instead.
+  const bars = loading && count !== undefined;
   let message: string;
   if (loading) {
     message = "正在載入搜尋資料…";
@@ -21,8 +23,8 @@ export function SearchStatus({ snapshot, count }: { snapshot: SearchSnapshot; co
   }
   return (
     <div className="search-status">
-      <p className={loading ? "visually-hidden" : "meta"} role="status" data-search-phase={snapshot.phase}>{message}</p>
-      {loading && count !== undefined && <Skeleton />}
+      <p className={bars ? "visually-hidden" : "meta"} role="status" data-search-phase={snapshot.phase}>{message}</p>
+      {bars && <Skeleton />}
       {failed && (
         <div>
           <button type="button" onClick={() => { void startSearch(); }}>重試搜尋</button>{" "}

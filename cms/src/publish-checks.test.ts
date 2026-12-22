@@ -45,12 +45,13 @@ test("warns about an empty or a long excerpt", () => {
   assert.deepEqual(prePublishWarnings(content({ excerpt: "字".repeat(121) })), ["摘要超過 120 字，搜尋結果與分享預覽可能被截斷"]);
 });
 
-test("warns about a long article without an h2", () => {
-  const warning = ["超過 500 字但沒有任何小標題（## 標題），也就沒有目錄"];
+test("warns about a long article without subheadings", () => {
+  const warning = ["超過 500 字但沒有任何小標題（## 標題）"];
   const long = "字".repeat(501);
   assert.deepEqual(prePublishWarnings(content({ markdown: long })), warning);
   assert.deepEqual(prePublishWarnings(content({ markdown: `# 大標題\n\n${long}\n\n\`\`\`md\n## 程式碼裡的\n\`\`\`` })), warning);
   assert.deepEqual(prePublishWarnings(content({ markdown: `## 小節\n\n${long}` })), []);
+  assert.deepEqual(prePublishWarnings(content({ markdown: `### 小節\n\n${long}` })), []);
   assert.deepEqual(prePublishWarnings(content({ markdown: "字".repeat(500) })), []);
 });
 
