@@ -6,6 +6,8 @@ import { EMPTY_ROW, describeError, fromForm, move, parseTagList, sameForm, toFor
 const profile: Profile = {
   name: "Hack-Ray",
   headline: "Backend",
+  location: "Taipei",
+  avatar: "me.webp",
   intro: "I write **Python**.",
   links: [{ label: "GitHub", url: "https://github.com/Hack-Ray" }],
   experience: [{ role: "Engineer", organization: "Acme", period: "2023", description: "" }],
@@ -44,6 +46,13 @@ test("fromForm trims the site fields and keeps an empty description and footer",
   const form = toForm(profile);
   form.site = { title: "  Notes ", description: "   ", footer: "  " };
   assert.deepEqual(fromForm(form).site, { title: "Notes", description: "", footer: "" });
+});
+
+test("removing the avatar leaves it out of the saved profile and makes the form unsaved", () => {
+  const form = { ...toForm(profile), avatar: "" };
+  assert.equal("avatar" in fromForm(form), false);
+  assert.ok(!sameForm(form, toForm(profile)));
+  assert.ok(sameForm(toForm(fromForm(form)), form));
 });
 
 test("editing the site fields does not change the loaded profile and makes the form unsaved", () => {

@@ -140,7 +140,7 @@ PURGE 靠 `ON DELETE CASCADE` 一起刪掉草稿、版本、快照、`release_ar
 
 **Taxon 管理**（`taxa.py`）：改名、合併、刪除。改名與合併會把使用該 Taxon 的草稿 revision +1（`_invalidate_drafts`），讓開著的編輯器下次儲存拿到 409，而不是把舊名稱寫回去。合併 Topic 或 Series 會直接 `UPDATE` 草稿與 Published Version 的 `topic_id`／`series_id`（migration 0010 為此放寬 trigger）。合併 Tag 是在兩張關聯表重插再刪除來源。仍被使用（含保留中的版本）的 Taxon 不能刪除，回 409。
 
-**Profile**（`profile.py`）：About 頁與網站標題、描述、footer，存在 `profile` 唯一一列的 JSONB。`PUT /api/profile` 帶 `{revision, content}`，revision 不符回 409。Pydantic 模型 `ProfileContent` 是後端的形狀定義。
+**Profile**（`profile.py`）：About 頁與網站標題、描述、footer，存在 `profile` 唯一一列的 JSONB。`PUT /api/profile` 帶 `{revision, content}`，revision 不符回 409。Pydantic 模型 `ProfileContent` 是後端的形狀定義。頭像存圖片 id，和自我介紹裡的圖片一樣算有效引用，匯出成 `images/<id>`。
 
 ### 3.3 從「更新網站」到上線
 

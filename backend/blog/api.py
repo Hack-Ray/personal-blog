@@ -157,7 +157,7 @@ class TaxonBody(BaseModel):
 
 
 Excerpt = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
-ImageId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}\.[a-z]+$", max_length=80)]
+ImageId = profile.ImageId
 
 
 class DraftBody(BaseModel):

@@ -14,6 +14,7 @@ from blog.models import Profile
 SEED = {
     "name": "Your Name",
     "headline": "",
+    "location": "",
     "intro": "",
     "links": [],
     "experience": [],
@@ -23,6 +24,7 @@ SEED = {
 EDITED = {
     "name": "Ray",
     "headline": "Backend engineer",
+    "location": "Taipei",
     "intro": "I write **Python**.",
     "links": [{"label": "Email", "url": "mailto:me@example.com"}],
     "experience": [{"role": "Engineer", "organization": "Acme", "period": "2023", "description": "APIs"}],
@@ -98,6 +100,8 @@ def test_intro_urls_follow_the_article_policy(client, intro):
         {**SEED, "experience": [{"role": "", "organization": "Acme", "period": "", "description": ""}]},
         {**SEED, "projects": [{"name": "x", "description": "", "tags": [" "]}]},
         {**SEED, "headline": "x" * 201},
+        {**SEED, "location": "x" * 201},
+        {**SEED, "avatar": "https://example.com/me.png"},
         {**SEED, "site": {"title": "  ", "description": ""}},
         {**SEED, "site": {"description": "x"}},
         {**SEED, "site": {"title": "x" * 101, "description": ""}},
@@ -129,7 +133,7 @@ def test_export_writes_profile_json(client, content):
     content.release()
     exported = content.json("profile.json")
     assert exported == EDITED
-    assert list(exported) == ["name", "headline", "intro", "links", "experience", "projects", "site"]
+    assert list(exported) == ["name", "headline", "location", "intro", "links", "experience", "projects", "site"]
 
 
 def test_a_profile_only_change_is_new_content(client, content):

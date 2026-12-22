@@ -333,6 +333,18 @@ td {
   gap: 12px;
 }
 
+.avatar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar img {
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
 .split.profile-intro {
   height: 320px;
 }

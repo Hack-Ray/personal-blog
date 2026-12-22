@@ -68,7 +68,8 @@
 - **Status**：Confirmed（使用者 2026-10-21 指定）
 - **Context**：Baseline 3.1 的個人介紹／作品集。作者希望和文章一樣在 CMS 編輯，不必改程式碼。
 - **Decision**：
-  - `/about/` 頁讀取 Snapshot 根目錄的 `profile.json`：名字、標語、自我介紹、連結、經歷、作品；空的清單不顯示該區塊。
+  - `/about/` 頁讀取 Snapshot 根目錄的 `profile.json`：名字、標語、所在地、頭像、自我介紹、連結、經歷、作品；空的清單不顯示該區塊。
+  - 頁面頂部是個人卡片：頭像、名字、標語、所在地與連結按鈕，`mailto:` 連結用主要按鈕樣式。`avatar` 是 `images/<id>`，和 `location` 都可省略；沒有頭像時顯示網站圖示。文章頁的作者列用同一張圖。
   - 自我介紹是 Markdown，以文章相同的 renderer 產生，可引用 `images/` 圖片。
   - 前端解析的嚴格程度與文章相同：名字、連結名稱、經歷職稱、作品名稱不可空白；連結與作品網址必須是 `https://` 或 `mailto:`；作品沒有網址時省略 `url`；自我介紹引用的圖片必須存在。不符合時 build 失敗、不部署。
   - Snapshot 沒有 `profile.json` 時（例如 `test-fixtures/empty-site-data`），使用預設內容（名字 Hack-Ray、GitHub 連結）。
@@ -96,7 +97,7 @@
   - `title`（網站名稱）不可空白；`description`（網站簡介）可為空字串。
   - 網站名稱用於：預設頁面標題與標題範本（`文章 | <網站名稱>`）、頁首的網站名稱、RSS 自動探索 `<link rel="alternate">` 的 `title`、`og:site_name`、RSS 頻道的 `<title>`。
   - 網站簡介不為空時，作為 layout 的 `description` meta（首頁與沒有自己 description 的頁面沿用）與 RSS 頻道的 `<description>`。RSS 2.0 要求頻道一定要有說明，所以簡介為空時 RSS 改用網站名稱。
-  - 首頁以網站名稱為 `h1`，網站簡介不為空時顯示在其下方，旁邊是網站圖示（`icon.svg`，`profile.json` 沒有頭像欄位），下面是「看文章」與「關於我」兩個按鈕，再接「最新文章」`h2` 與文章列表。
+  - 首頁以網站名稱為 `h1`，網站簡介不為空時顯示在其下方，旁邊是網站圖示（`icon.svg`，不用作者頭像），下面是「看文章」與「關於我」兩個按鈕，再接「最新文章」`h2` 與文章列表。
   - `site` 在檔案中可省略：沒有 `profile.json`，或 `profile.json` 沒有 `site` 時，使用 `{title: "Personal Blog", description: ""}`。`site` 不是物件、名稱空白或欄位型別錯誤時 build 失敗。
   - CMS 的「網站與關於」頁（路由 `#/profile`）最上方是「網站」區塊，有「網站名稱」與「網站簡介」等欄位；驗證、未儲存提示與 409 衝突處理和頁面其他欄位相同。
 - **Consequences**：

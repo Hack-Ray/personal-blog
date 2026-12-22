@@ -63,6 +63,7 @@ export function ProfilePage() {
   const [form, setForm] = useState<ProfileForm>();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [loadError, setLoadError] = useState("");
+  const [avatarStatus, setAvatarStatus] = useState("");
 
   const load = useCallback(() => {
     setStatus({ kind: "idle" });
@@ -101,6 +102,17 @@ export function ProfilePage() {
     }
   };
 
+  const uploadAvatar = async (file: File) => {
+    setAvatarStatus("頭像上傳中…");
+    try {
+      const { id } = await api.uploadImage(file);
+      setForm((f) => f && { ...f, avatar: id });
+      setAvatarStatus("");
+    } catch (e) {
+      setAvatarStatus(`頭像上傳失敗：${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
   const label =
     status.kind === "saving"
       ? { kind: "saving", text: "儲存中…" }
@@ -112,7 +124,7 @@ export function ProfilePage() {
             ? { kind: invalid ? "unsaved" : "dirty", text: invalid ? "尚未儲存：有欄位不合法" : "尚未儲存" }
             : { kind: "saved", text: "已儲存" };
 
-  const text = (key: keyof Pick<ProfileForm, "name" | "headline">) => ({
+  const text = (key: keyof Pick<ProfileForm, "name" | "headline" | "location">) => ({
     value: form[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }),
   });
@@ -163,7 +175,34 @@ export function ProfilePage() {
         <Field label="標語">
           <input {...text("headline")} />
         </Field>
+        <Field label="所在地（可留空）">
+          <input {...text("location")} maxLength={200} />
+        </Field>
+        <Field label="頭像（可留空，沒有時顯示網站圖示）">
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void uploadAvatar(file);
+              e.target.value = "";
+            }}
+          />
+        </Field>
       </div>
+      {avatarStatus && (
+        <p className="hint" role="status">
+          {avatarStatus}
+        </p>
+      )}
+      {form.avatar && (
+        <p className="avatar">
+          <img src={`/api/images/${form.avatar}`} alt="頭像預覽" width="96" height="96" />
+          <button type="button" onClick={() => setForm({ ...form, avatar: "" })}>
+            移除頭像
+          </button>
+        </p>
+      )}
       <div className="split profile-intro">
         <textarea
           aria-label="自我介紹（Markdown）"

@@ -1,4 +1,4 @@
-import type { PublishedArticle, SiteContent } from "./model.ts";
+import type { Profile, PublishedArticle, SiteContent } from "./model.ts";
 import { imagePaths } from "./parse.ts";
 import { pinned, published } from "./queries.ts";
 import { summary } from "./summary.ts";
@@ -20,6 +20,9 @@ export const THUMBNAIL_WIDTH = 320;
  * thumbs/ (scripts/copy-snapshot-images.ts); SVGs scale, so they are used as is.
  */
 export const thumbnailOf = (image: string): string => webpIn("thumbs", image);
+
+/** The author's picture as a site path: the avatar set in the CMS, or the site icon. */
+export const authorImageOf = (profile: Profile): string => (profile.avatar ? thumbnailOf(profile.avatar) : "icon.svg");
 
 /** Twice the 720px content column, for sharp screens. */
 export const BANNER_WIDTH = 1440;

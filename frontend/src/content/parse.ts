@@ -169,6 +169,7 @@ export const DEFAULT_SITE: Profile["site"] = { title: "Personal Blog", descripti
 export const DEFAULT_PROFILE: Profile = {
   name: "Your Name",
   headline: "",
+  location: "",
   intro: "",
   links: [],
   experience: [],
@@ -194,6 +195,13 @@ function parseProfile(value: unknown, path = "profile.json"): Profile {
   return {
     name: string(o.name, `${path}.name`),
     headline: text(o.headline, `${path}.headline`),
+    // Exported before the location field existed.
+    location: o.location === undefined ? "" : text(o.location, `${path}.location`),
+    ...optional(o, "avatar", path, (v, p) => {
+      const avatar = string(v, p);
+      if (!avatar.startsWith("images/")) fail(p, `"${avatar}" is not an images/ path`);
+      return avatar;
+    }),
     intro: text(o.intro, `${path}.intro`),
     links: list("links", (l, p) => ({ label: string(l.label, `${p}.label`), url: url(l.url, `${p}.url`) })),
     experience: list("experience", (e, p) => ({
@@ -269,7 +277,7 @@ export function parseSnapshot(snapshot: Snapshot): SiteContent {
     }
   }
   const profile = snapshot.profile === undefined ? DEFAULT_PROFILE : parseProfile(snapshot.profile);
-  for (const ref of imagePaths(profile.intro)) {
+  for (const ref of [...imagePaths(profile.intro), ...(profile.avatar ? [profile.avatar] : [])]) {
     if (!snapshot.hasImage(ref.slice("images/".length))) fail("profile.json", `references missing image ${ref}`);
   }
   checkUrls(profile.intro, "profile.json");

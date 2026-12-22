@@ -132,16 +132,14 @@ def refs(markdown: str) -> set[str]:
     return {src.removeprefix("images/") for src in srcs if src.startswith("images/")}
 
 
-def missing(session: Session, markdown: str) -> set[str]:
-    """Image ids the Markdown references that are not stored."""
-    ids = refs(markdown)
+def missing(session: Session, ids: set[str]) -> set[str]:
+    """The ids that are not stored."""
     return ids - set(session.scalars(select(Image.id).where(Image.id.in_(ids)))) if ids else set()
 
 
-def mark_referenced(session: Session, markdown: str) -> None:
-    """Called whenever a draft is written, so an image's grace period starts
+def mark_referenced(session: Session, ids: set[str]) -> None:
+    """Called whenever a draft or the profile is written, so an image's grace period starts
     no earlier than the last time something pointed at it."""
-    ids = refs(markdown)
     if ids:
         session.execute(update(Image).where(Image.id.in_(ids)).values(unreferenced_since=None))
 
@@ -150,8 +148,8 @@ def collect_garbage(session: Session, now: datetime) -> list[str]:
     """Deletes images with no reference for at least 7 days (Baseline 8.3).
 
     References come from every Working Draft, Draft Snapshot, retained
-    Published Version and the profile intro; articles pending deletion keep all three, so their
-    images survive the 30-day restore window. The share locks stop drafts from gaining a
+    Published Version, and the profile intro and avatar; articles pending deletion keep all three,
+    so their images survive the 30-day restore window. The share locks stop drafts from gaining a
     reference between the scan and the delete. Safe to run any number of times.
     """
     session.execute(text("LOCK TABLE working_drafts, draft_snapshots, published_versions, profile IN SHARE MODE"))
@@ -162,6 +160,7 @@ def collect_garbage(session: Session, now: datetime) -> list[str]:
     # A draft usually matches its latest Published Version.
     for markdown in set(session.scalars(sources)):
         referenced |= refs(markdown)
+    referenced |= set(session.scalars(select(Profile.content["avatar"].astext).where(Profile.content["avatar"].astext.is_not(None))))
 
     session.execute(update(Image).where(Image.id.in_(referenced)).values(unreferenced_since=None))
     session.execute(update(Image).where(Image.id.not_in(referenced), Image.unreferenced_since.is_(None)).values(unreferenced_since=now))

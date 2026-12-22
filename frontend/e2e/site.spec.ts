@@ -86,6 +86,24 @@ test("the About page keeps each period beside its role and shows projects as car
   await expect(card.locator(".tag-chip")).toHaveText(project.tags);
 });
 
+test("the About page opens with a card of who the author is and how to reach them", async ({ page }) => {
+  await page.goto("about/");
+  const card = page.locator(".profile-card");
+  await expect(card.getByRole("heading", { level: 1 })).toHaveText(profile.name);
+  await expect(card).toContainText(profile.headline);
+  await expect(card).toContainText(`所在地：${profile.location}`);
+  await expect(card.getByRole("link")).toHaveText(profile.links.map((l: { label: string }) => l.label));
+  const picture = card.locator("img");
+  expect(await picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  // A picture that is not square is cropped to the circle, not squeezed into an oval.
+  await picture.evaluate(async (img: HTMLImageElement) => {
+    img.src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='200'/>";
+    await img.decode();
+  });
+  const box = (await picture.boundingBox())!;
+  expect([box.width, box.height]).toEqual([96, 96]);
+});
+
 test("the header search previews matches and opens the search page", async ({ page }) => {
   await page.goto("");
   const box = page.getByRole("searchbox", { name: "搜尋文章" }).first();
@@ -337,6 +355,8 @@ test("on a touch screen, share buttons, contents links, page links and tag chips
   await expectLargeTargets(".topic-chip, .article-tags a");
   await page.getByRole("button", { name: "目錄" }).tap();
   await expectLargeTargets(".toc a, .toc-close");
+  await page.goto("about/");
+  await expectLargeTargets(".links a");
   await page.goto("tags/");
   await expectLargeTargets(".taxon-index a, .taxon-tabs a");
   // The sample site has too few posts for a second page.
@@ -525,7 +545,7 @@ test("a reader goes from an article to its series page and on to every series", 
   await page.goto(FASTAPI_POST);
   await page.getByRole("navigation", { name: "系列：自建 CMS" }).getByRole("link", { name: "自建 CMS" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("自建 CMS");
-  await expect(page.locator(".post-link")).toHaveText(["用 FastAPI 打造個人部落格的後端", "沒有標籤的短文"]);
+  await expect(page.locator(".post-link")).toHaveText(["沒有標籤的短文", "用 FastAPI 打造個人部落格的後端"]);
   await page.goto("topics/");
   await page.getByRole("navigation", { name: "分類" }).getByRole("link", { name: "系列" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("系列");

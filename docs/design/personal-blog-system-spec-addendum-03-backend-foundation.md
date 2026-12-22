@@ -83,7 +83,7 @@
   - Markdown 以 `images/<id>` 引用，與 Snapshot 路徑相同；編輯器預覽由 `/api/images/<id>` 載入。
   - 引用是 Markdown parser 找出的圖片 token（行內或參考式），且 href 以 `images/` 開頭。code span、code block 內的文字、一般連結與 HTML `<img>` 都不算引用。後端（GC、Exporter）與前端（Snapshot 檢查）以同一份測試資料 `frontend/test-fixtures/image-refs.json` 確保規則一致。
   - `images.unreferenced_since`：上傳時為上傳時間；草稿每次寫入時，被引用的圖片設為 NULL；GC 時不再被引用者記下開始時間。距今滿 7 天才刪除。
-  - 有效引用：所有 Working Draft、Draft Snapshot（BE-008）、保留中的 Published Version（BE-011）與關於頁的自我介紹（BE-017）。待刪除文章的草稿與版本仍在，因此圖片在 30 天內受保護。
+  - 有效引用：所有 Working Draft、Draft Snapshot（BE-008）、保留中的 Published Version（BE-011）與關於頁的自我介紹和頭像（BE-017）。待刪除文章的草稿與版本仍在，因此圖片在 30 天內受保護。
   - GC 在交易中以 SHARE 鎖鎖住 `working_drafts`、`draft_snapshots`、`published_versions` 與 `profile`，掃描與刪除之間無法新增引用。
   - GC 由 `python -m blog.maintenance` 執行（PUB-005）；可重複執行。
   - Exporter 只匯出已匯出文章所引用的圖片；引用的圖片不存在時整次匯出失敗、不寫入。

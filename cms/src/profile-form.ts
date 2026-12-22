@@ -7,6 +7,9 @@ const URL_SCHEME = /^(https:\/\/|mailto:)\S+$/;
 export interface ProfileForm {
   name: string;
   headline: string;
+  location: string;
+  /** The uploaded image's id, "" for none. */
+  avatar: string;
   intro: string;
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
@@ -29,6 +32,7 @@ export const parseTagList = (input: string): string[] =>
 
 export function toForm(p: Profile): ProfileForm {
   return {
+    avatar: "",
     ...p,
     links: p.links.map((l) => ({ ...l })),
     experience: p.experience.map((e) => ({ ...e })),
@@ -42,6 +46,8 @@ export function fromForm(f: ProfileForm): Profile {
   return {
     name: t(f.name),
     headline: t(f.headline),
+    location: t(f.location),
+    ...(f.avatar ? { avatar: f.avatar } : {}),
     intro: t(f.intro),
     links: f.links.map((l) => ({ label: t(l.label), url: t(l.url) })),
     experience: f.experience.map((e) => ({

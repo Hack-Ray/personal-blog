@@ -116,8 +116,11 @@ def render_snapshot(session: Session) -> tuple[dict[str, bytes], set[str]]:
         files[f"articles/{doc_id}.json"] = _json(article)
     # Validated again so the file has the model's key order, not JSONB's.
     profile = ProfileContent.model_validate(session.get_one(Profile, 1).content)
-    files["profile.json"] = _json(profile.public())
-    image_ids |= images.refs(profile.intro)
+    public = profile.public()
+    if profile.avatar:
+        public["avatar"] = f"images/{profile.avatar}"
+    files["profile.json"] = _json(public)
+    image_ids |= profile.image_ids
     stored = set(session.scalars(select(ImageData.image_id).where(ImageData.image_id.in_(image_ids))))
     if missing := image_ids - stored:
         raise ExportError(f"published content references missing images: {', '.join(sorted(missing))}")

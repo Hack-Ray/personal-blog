@@ -98,7 +98,7 @@ export default async function PostPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbList(a, loadSiteContent().profile.site.title)) }}
       />
       <ReadingProgress />
-      <ArticleHeader article={a} author={loadSiteContent().profile.name} readingMinutes={readingMinutes(a.markdown)} />
+      <ArticleHeader article={a} author={loadSiteContent().profile} readingMinutes={readingMinutes(a.markdown)} />
       {a.series && series && (
         <nav className="series" aria-label={`系列：${a.series.name}`}>
           <p className="series-title">
