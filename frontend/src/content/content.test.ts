@@ -271,7 +271,7 @@ test("neighbors gives the newer and older published articles and skips archived 
 });
 
 test("every code block gets its language's name and a copy button that starts hidden", () => {
-  for (const [info, name] of [["ts", "TypeScript"], ["YML", "YAML"], ["bash", "Shell"], ["cpp title", "C++"], ["<b>", "&lt;b&gt;"], ["", ""]] as const) {
+  for (const [info, name] of [["ts", "TypeScript"], ["YML", "YAML"], ["bash", "Shell"], ["cpp title", "C++"], ["<myLang>", "&lt;myLang&gt;"], ["", ""]] as const) {
     const [, label, button] = /^<div class="code-block"><div class="code-bar"><span>(.*?)<\/span>(<button.*<\/button>)<\/div><pre[\s\S]*<\/pre><\/div>\n$/.exec(
       renderMarkdown(`\`\`\`${info}\nx\n\`\`\``, ""),
     )!;

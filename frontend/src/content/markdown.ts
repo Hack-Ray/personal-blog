@@ -23,13 +23,16 @@ const loaded = new Set(highlighter.getLoadedLanguages());
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const langOf = (info: string | undefined) => info?.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+const langOf = (info: string | undefined) => info?.trim().split(/\s+/)[0] ?? "";
 
 /** "ts" is shown as "TypeScript"; a language Shiki doesn't know keeps the author's word. */
-const langName = (lang: string) =>
-  bundledLanguagesInfo.find((l) => l.id === lang || l.aliases?.includes(lang))?.name ?? lang;
+function langName(word: string): string {
+  const lang = word.toLowerCase();
+  return bundledLanguagesInfo.find((l) => l.id === lang || l.aliases?.includes(lang))?.name ?? word;
+}
 
-function highlight(code: string, lang: string): string {
+function highlight(code: string, word: string): string {
+  const lang = word.toLowerCase();
   if (!loaded.has(lang)) return `<pre><code>${escapeHtml(code)}</code></pre>`;
   // defaultColor false emits only --shiki-light/--shiki-dark; globals.css picks one.
   return highlighter.codeToHtml(code, {

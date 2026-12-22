@@ -172,6 +172,35 @@ test("code blocks copy their code", async ({ page, context }) => {
   await expect(copy.locator(".check-icon")).toBeHidden();
 });
 
+test("a code block's language stays in place when the script shows the copy button", async ({ page, browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.goto(FASTAPI_POST);
+  await page.goto(FASTAPI_POST);
+  await expect(page.locator(".copy-code").first()).toBeVisible();
+  await expect(plain.locator(".copy-code").first()).toBeHidden();
+  const x = async (p: typeof page) => (await p.locator(".code-bar > span").first().boundingBox())!.x;
+  expect(await x(page)).toBe(await x(plain));
+  await context.close();
+});
+
+test("a long language name is cut short instead of covering code, also when copying fails", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(FASTAPI_POST);
+  await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error("denied"))));
+  const bar = page.locator(".code-bar").first();
+  await bar.locator("> span").evaluate((e) => (e.textContent = "typescript:frontend/src/content/markdown.ts"));
+  await bar.getByRole("button").click();
+  await expect(bar.getByText("複製失敗")).toBeVisible();
+  const row = (await bar.boundingBox())!;
+  for (const part of [bar.locator("> span"), bar.getByText("複製失敗")]) {
+    const box = (await part.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(row.x);
+    expect(box.y).toBeGreaterThanOrEqual(row.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(row.y + row.height);
+  }
+});
+
 test("a code block says so when copying fails", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error("denied"))));

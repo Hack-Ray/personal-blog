@@ -1242,7 +1242,7 @@ input[type="search"] {
   padding-top: 0;
 }
 
-/* A row of its own, so it never covers code. The height is fixed because the button appears only after the script runs. */
+/* A row of its own, so it never covers code. */
 .code-bar {
   display: flex;
   align-items: center;
@@ -1251,11 +1251,18 @@ input[type="search"] {
   padding-left: var(--space-3);
   color: var(--muted);
   font-size: 0.8125rem;
+  white-space: nowrap;
   user-select: none;
+}
+
+.code-bar > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .copy-code {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
@@ -1270,7 +1277,11 @@ input[type="search"] {
   cursor: pointer;
 }
 
-.copy-code[hidden],
+/* Keeps its place until the script shows it, so the language's name doesn't move. */
+.copy-code[hidden] {
+  visibility: hidden;
+}
+
 .copy-code:not([data-copy="done"]) .check-icon,
 .copy-code[data-copy="done"] .copy-icon {
   display: none;
