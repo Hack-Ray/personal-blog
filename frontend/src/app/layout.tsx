@@ -7,6 +7,7 @@ import "./globals.css";
 import { THEME_COLOR, THEME_COLOR_MEDIA, THEME_SCRIPT } from "../theme.ts";
 import { GitHubPinned } from "./github-pinned.tsx";
 import { HeaderSearch } from "./header-search.tsx";
+import { NavLink } from "./nav-link.tsx";
 import { ScrollToTop } from "./scroll-to-top.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
 
@@ -56,11 +57,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {title}
           </Link>
           <nav>
-            <Link href="/">首頁</Link>
-            <Link href="/posts/">文章</Link>
-            <Link href="/topics/">分類</Link>
+            <NavLink href="/">首頁</NavLink>
+            <NavLink href="/posts/" sections={["/posts/", "/archive/"]}>
+              文章
+            </NavLink>
+            <NavLink href="/topics/" sections={["/topics/", "/tags/"]}>
+              分類
+            </NavLink>
             <HeaderSearch />
-            <Link href="/about/">關於</Link>
+            <NavLink href="/about/">關於</NavLink>
             <ThemeToggle />
           </nav>
         </header>
