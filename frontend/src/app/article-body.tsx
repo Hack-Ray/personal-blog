@@ -6,17 +6,21 @@ const COPIED_MS = 2000;
 
 const zoomable = (el: EventTarget) => el instanceof HTMLImageElement && !el.closest("a");
 
-/** Copies the text and shows the result in place of the control's own label for a moment. */
-async function copy(text: string, control: HTMLElement) {
-  const label = control.dataset.label ?? control.textContent;
-  control.dataset.label = label;
+/** Copies the text, then shows the result for a moment: as the label's text, and as data-copy for the button's icon. */
+async function copy(text: string, control: HTMLElement, label: HTMLElement = control) {
+  const idle = (label.dataset.idle ??= label.textContent);
   try {
     await navigator.clipboard.writeText(text);
-    control.textContent = "已複製";
+    control.dataset.copy = "done";
+    label.textContent = "已複製";
   } catch {
-    control.textContent = "複製失敗";
+    control.dataset.copy = "failed";
+    label.textContent = "複製失敗";
   }
-  setTimeout(() => (control.textContent = label), COPIED_MS);
+  setTimeout(() => {
+    delete control.dataset.copy;
+    label.textContent = idle;
+  }, COPIED_MS);
 }
 
 /** Rendered article HTML with copy buttons on code blocks, copyable heading links and click-to-zoom images. */
@@ -48,7 +52,7 @@ export function ArticleBody({ html }: { html: string }) {
     const target = e.target as HTMLElement;
     const button = target.closest<HTMLButtonElement>(".copy-code");
     if (button) {
-      copy(button.parentElement?.querySelector("pre")?.textContent ?? "", button);
+      copy(button.closest(".code-block")?.querySelector("pre")?.textContent ?? "", button, button.querySelector("span")!);
       return;
     }
     // The link also works as usual, so the address bar shows the section's URL when copying isn't possible.

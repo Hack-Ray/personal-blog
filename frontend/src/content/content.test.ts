@@ -270,9 +270,13 @@ test("neighbors gives the newer and older published articles and skips archived 
   assert.deepEqual(ids(C), [undefined, undefined]);
 });
 
-test("every code block gets a copy button that starts hidden", () => {
-  for (const fence of ["```ts\nconst x = 1;\n```", "```\nplain\n```"]) {
-    assert.match(renderMarkdown(fence, ""), /^<div class="code-block"><pre[\s\S]*<\/pre><button type="button" class="copy-code" aria-live="polite" hidden>複製<\/button><\/div>/);
+test("every code block gets its language's name and a copy button that starts hidden", () => {
+  for (const [info, name] of [["ts", "TypeScript"], ["YML", "YAML"], ["bash", "Shell"], ["cpp title", "C++"], ["<b>", "&lt;b&gt;"], ["", ""]] as const) {
+    const [, label, button] = /^<div class="code-block"><div class="code-bar"><span>(.*?)<\/span>(<button.*<\/button>)<\/div><pre[\s\S]*<\/pre><\/div>\n$/.exec(
+      renderMarkdown(`\`\`\`${info}\nx\n\`\`\``, ""),
+    )!;
+    assert.equal(label, name);
+    assert.match(button!, /^<button type="button" class="copy-code" hidden>.*<span aria-live="polite">複製程式碼<\/span><\/button>$/);
   }
 });
 
