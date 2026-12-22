@@ -160,10 +160,52 @@ test("code blocks copy their code", async ({ page, context }) => {
   const copy = page.locator(".copy-code").first();
   // The button stays hidden until the page's script can make it work.
   await expect(copy).not.toHaveAttribute("hidden");
-  await page.locator(".code-block").first().hover();
+  await expect(page.locator(".code-bar").first()).toContainText("Python");
+  await expect(copy).toHaveAccessibleName("複製程式碼");
+  await expect(copy.locator(".check-icon")).toBeHidden();
   await copy.click();
-  await expect(copy).toHaveText("已複製");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("app = FastAPI()");
+  await expect(copy).toHaveAccessibleName("已複製");
+  await expect(copy.locator(".check-icon")).toBeVisible();
+  await expect(copy.locator(".copy-icon")).toBeHidden();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^from fastapi import FastAPI\n[\s\S]*app = FastAPI\(\)\s*$/);
+  await expect(copy).toHaveAccessibleName("複製程式碼");
+  await expect(copy.locator(".check-icon")).toBeHidden();
+});
+
+test("a code block's language stays in place when the script shows the copy button", async ({ page, browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.goto(FASTAPI_POST);
+  await page.goto(FASTAPI_POST);
+  await expect(page.locator(".copy-code").first()).toBeVisible();
+  await expect(plain.locator(".copy-code").first()).toBeHidden();
+  const x = async (p: typeof page) => (await p.locator(".code-bar > span").first().boundingBox())!.x;
+  expect(await x(page)).toBe(await x(plain));
+  await context.close();
+});
+
+test("a long language name is cut short instead of covering code, also when copying fails", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(FASTAPI_POST);
+  await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error("denied"))));
+  const bar = page.locator(".code-bar").first();
+  await bar.locator("> span").evaluate((e) => (e.textContent = "typescript:frontend/src/content/markdown.ts"));
+  await bar.getByRole("button").click();
+  await expect(bar.getByText("複製失敗")).toBeVisible();
+  const row = (await bar.boundingBox())!;
+  for (const part of [bar.locator("> span"), bar.getByText("複製失敗")]) {
+    const box = (await part.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(row.x);
+    expect(box.y).toBeGreaterThanOrEqual(row.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(row.y + row.height);
+  }
+});
+
+test("a code block says so when copying fails", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error("denied"))));
+  await page.locator(".copy-code").first().click();
+  await expect(page.locator(".copy-code").first().getByText("複製失敗")).toBeInViewport({ ratio: 1 });
 });
 
 test("body images open in a dialog that closes on click or Escape", async ({ page }) => {
@@ -226,7 +268,9 @@ test("a heading's # link always shows on a touch screen and is at least 24px", a
   const context = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   await page.goto(FASTAPI_POST);
-  for (const link of await page.locator(".article-body .heading-link").all()) {
+  const links = await page.locator(".article-body .heading-link").all();
+  expect(links.length).toBeGreaterThan(0);
+  for (const link of links) {
     await expect(link).toHaveCSS("opacity", "1");
     const box = (await link.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);

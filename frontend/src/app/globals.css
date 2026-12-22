@@ -1095,6 +1095,8 @@ pre {
   stroke-linejoin: round;
 }
 
+/* Only for screen readers. The copy button shows its text just when copying failed; otherwise the icon is enough. */
+.copy-code:not([data-copy="failed"]) span,
 .share-status {
   position: absolute;
   width: 1px;
@@ -1230,38 +1232,67 @@ input[type="search"] {
 }
 
 .code-block {
-  position: relative;
+  margin: 1em 0;
+  border-radius: var(--radius);
+  background: var(--code-bg);
+}
+
+.code-block pre {
+  margin: 0;
+  padding-top: 0;
+}
+
+/* A row of its own, so it never covers code. */
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 36px;
+  padding-left: var(--space-3);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.code-bar > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .copy-code {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  padding: 2px var(--space-2);
-  font: inherit;
-  font-size: 0.8em;
-  color: var(--muted);
-  background: var(--bg);
-  border: 1px solid var(--border);
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 36px;
+  height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
   border-radius: var(--radius);
+  color: inherit;
+  background: none;
+  font: inherit;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s;
 }
 
-.code-block:hover .copy-code,
-.copy-code:focus-visible {
-  opacity: 1;
+/* Keeps its place until the script shows it, so the language's name doesn't move. */
+.copy-code[hidden] {
+  visibility: hidden;
 }
 
-@media (hover: none) {
-  .copy-code {
-    opacity: 1;
-  }
+.copy-code:not([data-copy="done"]) .check-icon,
+.copy-code[data-copy="done"] .copy-icon {
+  display: none;
 }
 
 .copy-code:hover {
   color: var(--link);
+}
+
+.copy-code[data-copy="done"] {
+  color: var(--accent);
 }
 
 .article-body figure {
