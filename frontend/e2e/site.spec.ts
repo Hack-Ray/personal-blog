@@ -94,6 +94,30 @@ test("the theme toggle cycles and survives a reload", async ({ page }) => {
   await expect(html).toHaveAttribute("data-theme", "dark");
 });
 
+test("the mobile browser bar colour follows the system scheme and a forced theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("");
+  const metas = page.locator('meta[name="theme-color"]');
+  const bar = () => page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].find((m) => matchMedia(m.media).matches)?.content);
+  await expect(metas).toHaveCount(2);
+  await expect.poll(bar).toBe("#ffffff");
+  const toggle = page.locator(".theme-toggle");
+  await toggle.click();
+  await toggle.click();
+  await expect.poll(bar).toBe("#0d1117");
+  await page.getByRole("navigation").getByRole("link", { name: "文章" }).click();
+  await expect(page).toHaveURL(/\/posts\/$/);
+  await expect.poll(bar).toBe("#0d1117");
+  await page.reload();
+  await expect.poll(bar).toBe("#0d1117");
+  await expect(metas).toHaveCount(3);
+  await toggle.click();
+  await expect.poll(bar).toBe("#ffffff");
+  await expect(metas).toHaveCount(2);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(bar).toBe("#0d1117");
+});
+
 test("code blocks copy their code", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(FASTAPI_POST);
@@ -280,4 +304,18 @@ test.describe("on a touch screen", () => {
     const shared = await page.evaluate(() => (window as unknown as { shared?: ShareData }).shared);
     expect(shared).toEqual({ url: "https://example.com/personal-blog/posts/nextjs-static-export/", title: "Next.js Static Export 部署到 GitHub Pages" });
   });
+});
+
+test("a wrapped article title splits into lines of similar width on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(SYNTAX_POST);
+  const widths = await page.getByRole("heading", { level: 1 }).evaluate((h1) => {
+    const range = document.createRange();
+    range.selectNodeContents(h1);
+    const lines = new Map<number, number>();
+    for (const r of range.getClientRects()) lines.set(Math.round(r.top), (lines.get(Math.round(r.top)) ?? 0) + r.width);
+    return [...lines.values()];
+  });
+  expect(widths.length).toBeGreaterThan(1);
+  expect(Math.min(...widths) / Math.max(...widths)).toBeGreaterThan(0.6);
 });

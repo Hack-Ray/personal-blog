@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { loadSiteContent } from "../content/load.ts";
 import { absoluteUrl, BASE_PATH, DEFAULT_OG_IMAGE, siteOg } from "../site.ts";
 import "./globals.css";
-import { THEME_SCRIPT } from "../theme.ts";
+import { THEME_COLOR, THEME_COLOR_MEDIA, THEME_SCRIPT } from "../theme.ts";
 import { GitHubPinned } from "./github-pinned.tsx";
 import { HeaderSearch } from "./header-search.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
@@ -37,6 +37,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-Hant" suppressHydrationWarning>
       <head>
+        {/* Not viewport.themeColor: Next re-renders those on client navigation and would undo a forced theme's colour. */}
+        {(["light", "dark"] as const).map((scheme) => (
+          <meta key={scheme} name="theme-color" media={THEME_COLOR_MEDIA[scheme]} content={THEME_COLOR[scheme]} />
+        ))}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* Not metadata.alternates: every page sets its own alternates.canonical, which replaces the layout's. */}
         <link rel="alternate" type="application/rss+xml" title={title} href={absoluteUrl("/feed.xml")} />
