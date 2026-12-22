@@ -642,13 +642,12 @@ main:has(> article) > .github-pinned {
   isolation: isolate;
 }
 
-/* The hover surface and the link over it. They reach past the text on both sides, and past the 1px border and
-   the 2px lift below, so that a pointer at the bottom edge stays on the lifted card. */
+/* The hover surface and the link over it. They reach past the text on both sides and over the 1px border below. */
 .article-card::before,
 .article-card .post-link::after {
   content: "";
   position: absolute;
-  inset: 0 calc(-1 * var(--space-3)) -3px;
+  inset: 0 calc(-1 * var(--space-3)) -1px;
 }
 
 .article-card::before {
@@ -677,6 +676,12 @@ main:has(> article) > .github-pinned {
 
     .article-card:hover {
       transform: translateY(-2px);
+    }
+
+    /* Keep covering the 2px the card lifted from, or a pointer there would drop it and lift it again. */
+    .article-card:hover::before,
+    .article-card:hover .post-link::after {
+      bottom: -3px;
     }
   }
 }

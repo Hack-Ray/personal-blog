@@ -232,6 +232,22 @@ test("an article card lifts onto a surface on hover and opens its post from its 
   await page.mouse.move(box.x + 20, box.y + box.height - 1);
   await expect.poll(surface).toBe("1");
   await expect.poll(async () => box.y - (await card.boundingBox())!.y).toBeCloseTo(2);
+  // Below the last card nothing covers the 2px that a lifted card leaves, so a hover there would flicker.
+  const last = page.locator(".article-card").last();
+  const lastBox = (await last.boundingBox())!;
+  await last.evaluate((el) => {
+    el.dataset.enters = "0";
+    el.addEventListener("mouseenter", () => (el.dataset.enters = String(Number(el.dataset.enters) + 1)));
+  });
+  for (const y of [-1, 1]) {
+    for (let x = 0; x < 30; x++) {
+      await page.mouse.move(lastBox.x + 20 + x, lastBox.y + lastBox.height + y);
+      await page.waitForTimeout(16);
+    }
+  }
+  expect(Number(await last.getAttribute("data-enters"))).toBe(1);
+
+  await page.mouse.move(box.x + 20, box.y + box.height - 1);
   const title = await card.locator(".post-link").textContent();
   await page.mouse.click(box.x + 20, box.y + box.height - 1);
   await expect(page.locator("h1")).toHaveText(title!);
