@@ -223,6 +223,26 @@ test("the 404 page lists the latest posts", async ({ page }) => {
   await expect(page.locator("main li")).toHaveCount(3);
 });
 
+test("an article card lifts onto a surface on hover and opens its post from its bottom edge", async ({ page }) => {
+  await page.goto("posts/");
+  const card = page.locator(".article-card").first();
+  const surface = () => card.evaluate((el) => getComputedStyle(el, "::before").opacity);
+  const box = (await card.boundingBox())!;
+  expect(await surface()).toBe("0");
+  await page.mouse.move(box.x + 20, box.y + box.height - 1);
+  await expect.poll(surface).toBe("1");
+  await expect.poll(async () => box.y - (await card.boundingBox())!.y).toBeCloseTo(2);
+  const title = await card.locator(".post-link").textContent();
+  await page.mouse.click(box.x + 20, box.y + box.height - 1);
+  await expect(page.locator("h1")).toHaveText(title!);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("posts/");
+  await card.hover();
+  await expect.poll(surface).toBe("1");
+  expect((await card.boundingBox())!.y).toBe(box.y);
+});
+
 test("the header marks the section the reader is in, also after client navigation", async ({ page }) => {
   const current = page.getByRole("banner").locator("a[aria-current]");
   for (const [path, label, value] of [
