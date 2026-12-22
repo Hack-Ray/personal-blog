@@ -1624,8 +1624,44 @@ input[type="search"] {
   font-variant-numeric: tabular-nums;
 }
 
+.not-found {
+  align-items: center;
+}
+
+.hero .not-found-code {
+  flex: none;
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(4rem, 14vw, 7rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
 .not-found-search {
+  display: flex;
+  gap: var(--space-2);
   max-width: 400px;
+  margin-top: var(--space-4);
+}
+
+.not-found-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.not-found-search .button {
+  flex: none;
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .not-found {
+    align-items: stretch;
+  }
 }
 
 .reading-progress {

@@ -5,15 +5,25 @@ import { LatestPosts } from "./latest-posts.tsx";
 export default function NotFound() {
   return (
     <>
-      <h1>找不到頁面</h1>
-      <p>這個網址沒有內容，可能已經移動或刪除。試試搜尋，或看看最新文章。</p>
-      <form role="search" method="get" action={`${BASE_PATH}/search/`} className="not-found-search">
-        <input type="search" name="q" placeholder="搜尋文章" aria-label="搜尋文章" />
-      </form>
+      <div className="hero not-found">
+        <p className="not-found-code" aria-hidden="true">
+          404
+        </p>
+        <div>
+          <h1>這一頁不見了</h1>
+          <p>可能是網址打錯，或文章已經搬家、刪除。搜尋看看，或從下面的最新文章繼續逛。</p>
+          <form role="search" aria-label="搜尋全站" method="get" action={`${BASE_PATH}/search/`} className="not-found-search">
+            <input type="search" name="q" placeholder="搜尋文章" aria-label="搜尋文章" />
+            <button type="submit" className="button">
+              搜尋
+            </button>
+          </form>
+          <p>
+            <Link href="/">回到首頁</Link>
+          </p>
+        </div>
+      </div>
       <LatestPosts />
-      <p>
-        <Link href="/">回到首頁</Link>
-      </p>
     </>
   );
 }

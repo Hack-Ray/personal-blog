@@ -497,6 +497,16 @@ test("the 404 page lists the latest posts", async ({ page }) => {
   await expect(page.locator("main li")).toHaveCount(3);
 });
 
+test("the 404 page searches the site", async ({ page }) => {
+  await page.goto("404.html");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("這一頁不見了");
+  const form = page.getByRole("search", { name: "搜尋全站" });
+  await form.getByRole("searchbox").fill("static");
+  await form.getByRole("button", { name: "搜尋" }).click();
+  await expect(page).toHaveURL(/\/search\/\?q=static$/);
+  await expect(page.locator("main .article-list a").first()).toBeVisible();
+});
+
 test("an article card lifts onto a surface on hover and opens its post from its bottom edge", async ({ page }) => {
   await page.goto("posts/");
   const card = page.locator(".article-card").first();
