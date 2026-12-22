@@ -191,6 +191,19 @@ test("the back-to-top button appears after scrolling and returns to the top", as
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });
 
+test("a section opened from the table of contents is highlighted, then fades without moving", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.goto(FASTAPI_POST);
+  const heading = page.locator(".article-body h2").nth(1);
+  const background = () => heading.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const plain = await background();
+  const height = (await heading.boundingBox())!.height;
+  await page.getByRole("navigation", { name: "目錄" }).getByRole("link", { name: await heading.innerText() }).click();
+  await expect.poll(background).not.toBe(plain);
+  expect((await heading.boundingBox())!.height).toBe(height);
+  await expect.poll(background).toBe(plain);
+});
+
 for (const width of [390, 1280]) {
   test(`the header nav stays on screen while reading and never covers an anchor target: ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 500 });
