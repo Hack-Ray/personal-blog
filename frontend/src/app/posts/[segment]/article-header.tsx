@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { bannerOf, headerCoverOf } from "../../../content/card.ts";
-import type { PublishedArticle } from "../../../content/model.ts";
+import { authorImageOf, bannerOf, headerCoverOf } from "../../../content/card.ts";
+import type { Profile, PublishedArticle } from "../../../content/model.ts";
 import { BASE_PATH } from "../../../site.ts";
 import { PostDate } from "../../post-date.tsx";
 
 /** The top of an article page: topic, title, the author's excerpt, who wrote it and when, tags and cover. */
-export function ArticleHeader({ article: a, author, readingMinutes }: { article: PublishedArticle; author: string; readingMinutes: number }) {
+export function ArticleHeader({ article: a, author, readingMinutes }: { article: PublishedArticle; author: Profile; readingMinutes: number }) {
   const cover = headerCoverOf(a);
   return (
     <div className="article-header">
@@ -16,10 +16,10 @@ export function ArticleHeader({ article: a, author, readingMinutes }: { article:
       {/* Without an excerpt of its own, a summary here would repeat the article's first lines. */}
       {a.excerpt && <p className="article-subtitle">{a.excerpt}</p>}
       <div className="byline meta">
-        <img src={`${BASE_PATH}/icon.svg`} alt="" width="40" height="40" />
+        <img src={`${BASE_PATH}/${authorImageOf(author)}`} alt="" width="40" height="40" />
         <div>
           <Link href="/about/" rel="author">
-            {author}
+            {author.name}
           </Link>
           <p>
             <PostDate date={a.publishedAt} />

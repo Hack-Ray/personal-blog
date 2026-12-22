@@ -6,7 +6,7 @@ import { renderMarkdown } from "./markdown.ts";
 import type { DocId, Slug, PublishedArticle, SiteContent } from "./model.ts";
 import { ContentError, DEFAULT_PROFILE, DEFAULT_SITE, parseSnapshot, type Snapshot } from "./parse.ts";
 import { archive, findArticle, inSeries, inTopic, neighbors, page, PAGE_SIZE, pinned, postPath, postSegments, published, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
-import { bannerImages, bannerOf, coverOf, excerptOf, headerCoverOf, thumbnailOf } from "./card.ts";
+import { authorImageOf, bannerImages, bannerOf, coverOf, excerptOf, headerCoverOf, thumbnailOf } from "./card.ts";
 import { sitemapEntries } from "./sitemap.ts";
 
 const A = "01K7M4Y7P65BDCF8AHRTQY7ZQA";
@@ -136,6 +136,21 @@ test("rejects a profile intro that references an image missing from the snapshot
   const profile = profileFile({ intro: "![me](images/me.webp)" });
   assert.throws(() => parseSnapshot(snapshot({ profile })), /profile\.json: references missing image images\/me\.webp/);
   assert.equal(parseSnapshot(snapshot({ profile, images: ["me.webp"] })).profile.intro, "![me](images/me.webp)");
+});
+
+test("a profile exported before the location and avatar fields existed has neither", () => {
+  const { profile } = parseSnapshot(snapshot({ profile: profileFile() }));
+  assert.equal(profile.location, "");
+  assert.equal("avatar" in profile, false);
+  assert.equal(authorImageOf(profile), "icon.svg");
+});
+
+test("the avatar is an image in the snapshot, shown from its thumbnail", () => {
+  const parsed = (avatar: unknown) => parseSnapshot(snapshot({ profile: profileFile({ avatar, location: "Taipei" }), images: ["me.webp"] })).profile;
+  const profile = parsed("images/me.webp");
+  assert.deepEqual([profile.location, profile.avatar, authorImageOf(profile)], ["Taipei", "images/me.webp", "thumbs/me.webp"]);
+  assert.throws(() => parsed("images/gone.webp"), /profile\.json: references missing image images\/gone\.webp/);
+  assert.throws(() => parsed("https://example.com/me.png"), /profile\.json\.avatar: .* is not an images\/ path/);
 });
 
 test("an archived article carries only its docId", () => {

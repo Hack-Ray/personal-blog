@@ -1,22 +1,34 @@
 import Link from "next/link";
-import type { Taxon } from "../content/model.ts";
+import { loadSiteContent } from "../content/load.ts";
+import type { PublishedArticle, Taxon } from "../content/model.ts";
+import { taxonCounts } from "../content/queries.ts";
 
-const KINDS = { topics: "主題", tags: "標籤" } as const;
+const KINDS = {
+  topics: { label: "主題", of: (a: PublishedArticle): Taxon[] => [a.topic] },
+  tags: { label: "標籤", of: (a: PublishedArticle): Taxon[] => a.tags },
+  series: { label: "系列", of: (a: PublishedArticle): Taxon[] => (a.series ? [a.series] : []) },
+};
 
-/** The /topics/ and /tags/ pages: every topic or tag with its article count. */
-export function TaxonIndex({ kind, counts }: { kind: keyof typeof KINDS; counts: { taxon: Taxon; count: number }[] }) {
+/** The /topics/, /tags/ and /series/ pages: every topic, tag or series with its article count. */
+export function TaxonIndex({ kind }: { kind: keyof typeof KINDS }) {
+  const content = loadSiteContent();
+  const tabs = Object.entries(KINDS).map(([k, { label, of }]) => ({ k, label, counts: taxonCounts(content, of) }));
+  const { label, counts } = tabs.find(({ k }) => k === kind)!;
   return (
     <>
       <nav className="taxon-tabs" aria-label="分類">
-        {Object.entries(KINDS).map(([k, label]) => (
-          <Link key={k} href={`/${k}/`} aria-current={k === kind ? "page" : undefined}>
-            {label}
-          </Link>
-        ))}
+        {tabs
+          // Series are optional, so a site without any does not link to an empty page.
+          .filter((t) => t.k !== "series" || t.counts.length > 0)
+          .map((t) => (
+            <Link key={t.k} href={`/${t.k}/`} aria-current={t.k === kind ? "page" : undefined}>
+              {t.label}
+            </Link>
+          ))}
       </nav>
-      <h1>{KINDS[kind]}</h1>
+      <h1>{label}</h1>
       {counts.length === 0 ? (
-        <p>{`還沒有任何${KINDS[kind]}。`}</p>
+        <p>{`還沒有任何${label}。`}</p>
       ) : (
         <ul className="taxon-index">
           {counts.map(({ taxon, count }) => (

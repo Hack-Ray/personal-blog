@@ -1,4 +1,4 @@
-import type { PublishedArticle, SiteContent } from "./model.ts";
+import type { Profile, PublishedArticle, SiteContent } from "./model.ts";
 import { imagePaths } from "./parse.ts";
 import { pinned, published } from "./queries.ts";
 import { summary } from "./summary.ts";
@@ -21,6 +21,9 @@ export const THUMBNAIL_WIDTH = 320;
  */
 export const thumbnailOf = (image: string): string => webpIn("thumbs", image);
 
+/** The author's picture as a site path: the avatar set in the CMS, or the site icon. */
+export const authorImageOf = (profile: Profile): string => (profile.avatar ? thumbnailOf(profile.avatar) : "icon.svg");
+
 /** Twice the 720px content column, for sharp screens. */
 export const BANNER_WIDTH = 1440;
 
@@ -37,7 +40,7 @@ const webpIn = (dir: string, image: string): string =>
 
 const DESCRIPTION_TITLES = 3;
 
-/** The meta description of a topic or tag page, such as "Backend 主題的 3 篇文章：〈A〉、〈B〉、〈C〉。"; `articles` is newest first. */
+/** The meta description of a topic, tag or series page, such as "Backend 主題的 3 篇文章：〈A〉、〈B〉、〈C〉。"; `articles` is in the page's order. */
 export const taxonDescription = (label: string, articles: PublishedArticle[]): string =>
   `${label}的 ${articles.length} 篇文章：${articles
     .slice(0, DESCRIPTION_TITLES)

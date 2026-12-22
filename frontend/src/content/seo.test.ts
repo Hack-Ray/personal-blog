@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { SiteContent } from "./model.ts";
+import type { SiteContent, Slug } from "./model.ts";
 import { taxonDescription } from "./card.ts";
 import { imagePaths, parseSnapshot } from "./parse.ts";
 import { published } from "./queries.ts";
@@ -46,6 +46,15 @@ test("sitemap lists published pages and leaves out archived articles", () => {
   );
   assert.equal(entries[0]!.lastModified?.toISOString(), "2026-03-01T00:00:00.000Z");
   assert.ok(!entries.some((e) => e.path.includes(C)));
+});
+
+test("sitemap lists the series pages once an article belongs to a series", () => {
+  const paths = (c: SiteContent) => sitemapEntries(c).map((e) => e.path).filter((p) => p.startsWith("/series/"));
+  const base = content();
+  assert.deepEqual(paths(base), []);
+  const series = { slug: "cms" as Slug, name: "CMS" };
+  const articles = base.articles.map((a) => (a.state === "published" ? { ...a, series } : a));
+  assert.deepEqual(paths({ ...base, articles }), ["/series/", "/series/cms/"]);
 });
 
 test("a topic or tag description counts the articles and lists the newest three titles", () => {

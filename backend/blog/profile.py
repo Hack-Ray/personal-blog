@@ -13,6 +13,7 @@ Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 Line = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 Paragraph = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
 Tag = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+ImageId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}\.[a-z]+$", max_length=80)]
 Url = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^(https://|mailto:)\S+$", max_length=2000)]
 
 
@@ -51,6 +52,9 @@ class Site(BaseModel):
 class ProfileContent(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     headline: Line = ""
+    location: Line = ""
+    # The id of an uploaded image; None shows the site icon on the public site.
+    avatar: ImageId | None = None
     intro: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20000)] = ""
     links: list[Link] = Field(default=[], max_length=50)
     experience: list[Experience] = Field(default=[], max_length=50)
@@ -64,6 +68,10 @@ class ProfileContent(BaseModel):
         if bad := url_policy.blocked(intro):
             raise ValueError(f"links or images not allowed: {', '.join(bad)}")
         return intro
+
+    @property
+    def image_ids(self) -> set[str]:
+        return images.refs(self.intro) | ({self.avatar} if self.avatar else set())
 
     def public(self) -> dict:
         return self.model_dump(exclude_none=True)
@@ -89,12 +97,12 @@ def save(session: Session, revision: int, content: ProfileContent) -> Profile:
     if row.revision != revision:
         raise ProfileConflict(row.revision)
     # Every release exports the profile, so a missing image would fail them all.
-    if gone := images.missing(session, content.intro):
+    if gone := images.missing(session, content.image_ids):
         raise MissingImages(f"images not found: {', '.join(sorted(gone))}")
     row.content = content.public()
     row.revision += 1
     row.updated_at = func.now()
-    images.mark_referenced(session, content.intro)
+    images.mark_referenced(session, content.image_ids)
     session.commit()
     session.refresh(row)
     return row

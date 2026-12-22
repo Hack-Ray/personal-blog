@@ -138,7 +138,7 @@ def _apply(session: Session, draft: WorkingDraft, content: DraftContent) -> None
     draft.cover = content.cover
     draft.series = _get_or_create(session, Series, [content.series])[0] if content.series else None
     draft.updated_at = func.now()
-    images.mark_referenced(session, content.markdown)
+    images.mark_referenced(session, images.refs(content.markdown))
 
 
 def _locked(session: Session, doc_id: str, action: Action) -> Article:
@@ -228,7 +228,7 @@ def publish(session: Session, doc_id: str, base_revision: int, content: DraftCon
         raise NotPublishable("title and markdown must not be empty")
     if content.cover is not None and content.cover not in images.refs(content.markdown):
         raise NotPublishable("the cover must be an image the article contains")
-    if gone := images.missing(session, content.markdown):
+    if gone := images.missing(session, images.refs(content.markdown)):
         raise NotPublishable(f"images not found: {', '.join(sorted(gone))}")
     if bad := url_policy.blocked(content.markdown):
         raise NotPublishable(f"links or images not allowed: {', '.join(bad)}")

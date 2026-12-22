@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { authorImageOf } from "../../content/card.ts";
 import { loadSiteContent } from "../../content/load.ts";
 import { renderMarkdown } from "../../content/markdown.ts";
 import { jsonLd, profilePage } from "../../content/structured-data.ts";
@@ -14,25 +15,35 @@ export function generateMetadata(): Metadata {
 }
 
 export default function AboutPage() {
-  const { name, headline, intro, links, experience, projects } = loadSiteContent().profile;
+  const { profile } = loadSiteContent();
+  const { name, headline, location, intro, links, experience, projects } = profile;
+  // Profile entries may repeat, and these lists never reorder, so positions are the keys.
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(profilePage({ name, links })) }} />
-      <h1>{name}</h1>
-      {headline && <p className="meta">{headline}</p>}
+      <section className="profile-card">
+        <img src={`${BASE_PATH}/${authorImageOf(profile)}`} alt="" width="96" height="96" />
+        <div>
+          <h1>{name}</h1>
+          {headline && <p>{headline}</p>}
+          {location && <p className="meta">{`所在地：${location}`}</p>}
+          {links.length > 0 && (
+            <ul className="links">
+              {links.map((l, i) => {
+                const email = l.url.startsWith("mailto:");
+                return (
+                  <li key={i}>
+                    <a href={l.url} className={email ? "button button-primary" : "button"} rel="me noopener" target={email ? undefined : "_blank"}>
+                      {l.label}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
       {intro && <ArticleBody html={renderMarkdown(intro, BASE_PATH)} />}
-      {/* Profile entries may repeat, and these lists never reorder, so positions are the keys. */}
-      {links.length > 0 && (
-        <ul className="links">
-          {links.map((l, i) => (
-            <li key={i}>
-              <a href={l.url} rel="me noopener" target={l.url.startsWith("mailto:") ? undefined : "_blank"}>
-                {l.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
       {experience.length > 0 && (
         <section>
           <h2>經歷</h2>

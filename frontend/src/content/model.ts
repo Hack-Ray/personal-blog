@@ -43,6 +43,10 @@ export type PublicArticle = PublishedArticle | ArchivedArticle;
 export interface Profile {
   name: string;
   headline: string;
+  /** "" when not set. */
+  location: string;
+  /** The images/ path of the author's picture; the site icon stands in without one. */
+  avatar?: string;
   intro: string;
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];

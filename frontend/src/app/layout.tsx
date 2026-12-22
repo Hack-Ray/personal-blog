@@ -61,7 +61,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <NavLink href="/posts/" sections={["/posts/", "/archive/"]}>
               文章
             </NavLink>
-            <NavLink href="/topics/" sections={["/topics/", "/tags/"]}>
+            <NavLink href="/topics/" sections={["/topics/", "/tags/", "/series/"]}>
               分類
             </NavLink>
             <HeaderSearch />

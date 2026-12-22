@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import io
+import json
 import shutil
 import subprocess
 from datetime import UTC, datetime, timedelta
@@ -244,6 +245,28 @@ def test_profile_intro_cannot_reference_a_missing_image(client):
     assert client.get("/api/profile").json()["revision"] == 1
 
 
+def put_avatar(client, avatar):
+    saved = client.get("/api/profile").json()
+    return client.put("/api/profile", json={"revision": saved["revision"], "content": {**saved["content"], "avatar": avatar}})
+
+
+def test_image_kept_while_it_is_the_avatar(client):
+    image_id = upload(client, PNG).json()["id"]
+    set_unreferenced_since(image_id, 30)
+    assert put_avatar(client, image_id).json()["content"]["avatar"] == image_id
+    assert gc(days_from_now=30) == []
+    assert "avatar" not in put_avatar(client, None).json()["content"]
+    assert gc() == []
+    assert gc(days_from_now=8) == [image_id]
+
+
+def test_the_avatar_must_be_a_stored_image(client):
+    missing = f"{'0' * 64}.webp"
+    r = put_avatar(client, missing)
+    assert r.status_code == 422
+    assert missing in r.json()["detail"]
+
+
 def test_pending_deletion_keeps_images_until_purge(client):
     ref = upload(client, PNG).json()
     doc_id = client.post("/api/articles", json=draft(ref["markdown"])).json()["doc_id"]
@@ -311,6 +334,20 @@ def test_export_includes_images_of_the_profile_intro(client, content):
     content.release()
 
     assert content.images() == [ref["id"]]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is needed to run the frontend snapshot parser")
+def test_export_includes_the_avatar_as_the_frontend_reads_it(client, content, tmp_path):
+    image_id = upload(client, PNG).json()["id"]
+    assert put_avatar(client, image_id).status_code == 200
+
+    content.release()
+
+    assert content.images() == [image_id]
+    command = ["node", "scripts/check-snapshot.ts", str(content.checkout(tmp_path / "snapshot")), "--profile"]
+    result = subprocess.run(command, cwd=FRONTEND, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout.splitlines()[1])["avatar"] == f"images/{image_id}"
 
 
 def test_export_fails_without_writing_when_an_image_is_missing(client, content):

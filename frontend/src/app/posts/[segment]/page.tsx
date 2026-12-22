@@ -98,11 +98,11 @@ export default async function PostPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbList(a, loadSiteContent().profile.site.title)) }}
       />
       <ReadingProgress />
-      <ArticleHeader article={a} author={loadSiteContent().profile.name} readingMinutes={readingMinutes(a.markdown)} />
+      <ArticleHeader article={a} author={loadSiteContent().profile} readingMinutes={readingMinutes(a.markdown)} />
       {a.series && series && (
         <nav className="series" aria-label={`系列：${a.series.name}`}>
           <p className="series-title">
-            系列：{a.series.name}
+            系列：<Link href={`/series/${a.series.slug}/`}>{a.series.name}</Link>
             <span className="meta">
               {` 第 ${series.findIndex((s) => s.docId === a.docId) + 1} 篇，共 ${series.length} 篇`}
             </span>

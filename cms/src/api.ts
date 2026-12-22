@@ -88,6 +88,9 @@ export interface ReleaseJob {
 export interface Profile {
   name: string;
   headline: string;
+  location: string;
+  /** The id of an uploaded image. */
+  avatar?: string;
   intro: string;
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
