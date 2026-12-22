@@ -1044,13 +1044,21 @@ pre {
   margin-top: 0.25em;
 }
 
+/* The blocks after an article's text: a line above each, with the same space on both sides.
+   Comments get theirs once giscus adds its frame, so a blocked giscus leaves no empty block. */
+.related,
+.post-nav,
+.share,
+.comments:has(iframe) {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+
 .post-nav {
   display: flex;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-top: 2em;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
 }
 
 .post-nav a {
@@ -1059,16 +1067,11 @@ pre {
   max-width: 48%;
 }
 
-.comments {
-  margin-top: 2em;
-}
-
 .share {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-top: 2em;
 }
 
 .share a,
@@ -1369,8 +1372,8 @@ input[type="search"] {
   border-radius: var(--radius-pill);
 }
 
-.related {
-  margin-top: 2em;
+.related h2 {
+  margin-top: 0;
 }
 
 .related ul {

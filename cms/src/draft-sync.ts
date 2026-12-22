@@ -116,32 +116,37 @@ export class DraftSync {
   /** Saves pending edits now. Resolves once they are stored or have failed. */
   flush(): Promise<void> {
     clearTimeout(this.timer);
-    return (this.queued ??= this.enqueue(async () => {
+    return (this.queued ??= this.enqueue(() => {
       this.queued = undefined;
-      if (!this.dirty || this.blocked) return;
-      const sent = this.content;
-      this.dirty = false;
-      this.set({ kind: "saving" });
-      try {
-        this.revision = (await this.api.save(this.docId, this.revision, sent)).revision;
-      } catch (e) {
-        this.dirty = true;
-        if (await this.storedBefore(e)) {
-          this.failures = 0;
-          this.set(this.dirty ? { kind: "dirty" } : { kind: "saved" });
-          if (this.dirty) this.flushIn(0);
-          return;
-        }
-        if (!(e instanceof ApiError) || e.status >= 500) this.unanswered = sent;
-        this.fail(e);
-        this.retryLater(e, this.content !== sent);
+      return this.save();
+    }));
+  }
+
+  /** The save itself; runs only inside the queue. */
+  private async save(): Promise<void> {
+    if (!this.dirty || this.blocked) return;
+    const sent = this.content;
+    this.dirty = false;
+    this.set({ kind: "saving" });
+    try {
+      this.revision = (await this.api.save(this.docId, this.revision, sent)).revision;
+    } catch (e) {
+      this.dirty = true;
+      if (await this.storedBefore(e)) {
+        this.failures = 0;
+        this.set(this.dirty ? { kind: "dirty" } : { kind: "saved" });
+        if (this.dirty) this.flushIn(0);
         return;
       }
-      this.unanswered = undefined;
-      this.failures = 0;
-      this.set(this.dirty ? { kind: "dirty" } : { kind: "saved" });
-      if (this.dirty) this.flushIn(this.debounceMs);
-    }));
+      if (!(e instanceof ApiError) || e.status >= 500) this.unanswered = sent;
+      this.fail(e);
+      this.retryLater(e, this.content !== sent);
+      return;
+    }
+    this.unanswered = undefined;
+    this.failures = 0;
+    this.set(this.dirty ? { kind: "dirty" } : { kind: "saved" });
+    if (this.dirty) this.flushIn(this.debounceMs);
   }
 
   /** A stale-revision answer after a save whose answer was lost is no
@@ -187,11 +192,15 @@ export class DraftSync {
     });
   }
 
-  /** Saves pending edits, then restores a snapshot on the server. */
+  /** Saves pending edits, then restores a snapshot on the server. Restoring
+   * replaces the content, so it does not happen while an edit is unsaved. */
   restoreSnapshot(snapshotId: number): Promise<Draft | undefined> {
-    void this.flush();
+    clearTimeout(this.timer);
     return this.enqueue(async () => {
-      if (this.blocked) return undefined;
+      do {
+        await this.save();
+      } while (this.status.kind === "dirty");
+      if (this.dirty || this.blocked) return undefined;
       this.set({ kind: "saving" });
       try {
         const draft = await this.api.restoreSnapshot(this.docId, this.revision, snapshotId);

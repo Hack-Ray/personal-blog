@@ -230,6 +230,42 @@ test("restoring a snapshot first saves pending edits, then uses the new revision
   assert.equal(sync.status.kind, "saved");
 });
 
+test("a snapshot is not restored over an edit that could not be saved", async () => {
+  const server = fakeServer();
+  let online = false;
+  const flaky = {
+    ...server.api,
+    save: (...args: Parameters<typeof server.api.save>) =>
+      online ? server.api.save(...args) : Promise.reject(new TypeError("Failed to fetch")),
+  };
+  const sync = new DraftSync(flaky, "D", { revision: 1, content: content("initial") }, () => {}, 1000, 1000);
+  sync.edit(content("precious"));
+  assert.equal(await sync.restoreSnapshot(7), undefined);
+  assert.equal(sync.current.markdown, "precious");
+  assert.equal(sync.status.kind, "error");
+  assert.deepEqual(server.calls, []);
+
+  online = true;
+  const restored = sync.restoreSnapshot(7);
+  await server.releaseAll();
+  assert.equal((await restored)?.markdown, "snapshot 7");
+  assert.deepEqual(server.calls, ["save@1:precious", "restore@2:7"]);
+});
+
+test("restoring a snapshot first saves the edit made after a save whose answer was lost", async () => {
+  const server = fakeServer();
+  const sync = new DraftSync(server.api, "D", { revision: 1, content: content("initial") }, () => {}, 1000, 1000);
+  server.loseNextAnswer();
+  sync.edit(content("one"));
+  void sync.flush();
+  await server.releaseAll();
+  sync.edit(content("one two"));
+  const restored = sync.restoreSnapshot(7);
+  await server.releaseAll();
+  assert.equal((await restored)?.markdown, "snapshot 7");
+  assert.deepEqual(server.calls, ["save@1:one", "save@1:one two", "draft", "save@2:one two", "restore@3:7"]);
+});
+
 test("a save that fails on the network is retried until it succeeds", async () => {
   const server = fakeServer();
   let failures = 2;
