@@ -1,6 +1,6 @@
 import type { SiteContent } from "./model.ts";
 import { postPath, published } from "./queries.ts";
-import { plainText } from "./summary.ts";
+import { plainText } from "./plain-text.ts";
 
 export interface SearchMetadata {
   docId: string;
