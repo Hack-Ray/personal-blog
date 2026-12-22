@@ -27,6 +27,11 @@ test("external links are collected once each, with every page they are on", () =
   assert.deepEqual([...links.get("https://a.example/x?p=1&q=2")!].map((p) => p.split("/posts/")[1]), ["one/", "two/"]);
 });
 
+test("links to the site's old address are left out, because the site turns them into its own", () => {
+  const articles = [post("one", "[old](https://old.example/blog/posts/x/) [sibling](https://old.example/other/)")];
+  assert.deepEqual([...externalLinks(site(articles), ["https://old.example/blog"]).keys()], ["https://old.example/other/"]);
+});
+
 test("the About page's intro, links and projects are checked, and archived articles are not", () => {
   const archived = { state: "archived" as const, docId: "01K7M4Y7P65BDCF8AHRTQY7ZQB" as DocId };
   const links = externalLinks(

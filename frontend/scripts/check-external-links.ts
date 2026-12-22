@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { brokenLinksReport, classify, externalLinks, type LinkResult } from "../src/content/external-links.ts";
 import { loadSiteContent } from "../src/content/load.ts";
+import { legacySiteUrls } from "../src/content/site-links.ts";
 
 const CONCURRENCY = 8;
 const ATTEMPTS = 3;
@@ -37,7 +38,7 @@ async function check(url: string): Promise<LinkResult> {
   return result;
 }
 
-const links = externalLinks(loadSiteContent());
+const links = externalLinks(loadSiteContent(), legacySiteUrls(process.env.LEGACY_SITE_URLS ?? ""));
 const results = new Map<string, LinkResult>();
 const queue = [...links.keys()];
 await Promise.all(
