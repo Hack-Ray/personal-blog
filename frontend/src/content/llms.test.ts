@@ -41,6 +41,12 @@ test("the file opens with the site's title and description, then lists articles 
   );
 });
 
+test("the series page is listed only when an article belongs to a series", () => {
+  const series = { slug: "cms", name: "CMS" };
+  assert.match(buildLlmsTxt(site([post(1, { series })]), url), /^- \[系列\]\(https:\/\/example\.com\/blog\/series\/\)$/m);
+  assert.doesNotMatch(buildLlmsTxt(site([post(1)]), url), /系列/);
+});
+
 test("brackets in a title and line breaks in an excerpt keep each article a single link line", () => {
   const text = buildLlmsTxt(site([post(1, { title: "Arrays [part 1]", excerpt: "One\ntwo" })]), url);
   assert.match(text, /^- \[Arrays \\\[part 1\\\]\]\(https:\/\/example\.com\/blog\/posts\/01K7M4Y7P65BDCF8AHRTQY7Z01\/\): One two$/m);

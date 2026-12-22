@@ -1,6 +1,6 @@
 import { excerptOf } from "./card.ts";
 import type { SiteContent } from "./model.ts";
-import { postPath, published } from "./queries.ts";
+import { postPath, published, seriesList } from "./queries.ts";
 
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const linkText = (s: string) => oneLine(s).replace(/[\\[\]]/g, "\\$&");
@@ -21,6 +21,7 @@ export function buildLlmsTxt(content: SiteContent, url: (path: string) => string
     link("關於作者", "/about/", ""),
     link("主題", "/topics/", ""),
     link("標籤", "/tags/", ""),
+    ...(seriesList(content).length > 0 ? [link("系列", "/series/", "")] : []),
     link("RSS", "/feed.xml", ""),
     link("Sitemap", "/sitemap.xml", ""),
     "",

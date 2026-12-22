@@ -43,6 +43,10 @@ export function tags(content: SiteContent): Taxon[] {
   return uniqueBySlug(published(content).flatMap((a) => a.tags));
 }
 
+export function seriesList(content: SiteContent): Taxon[] {
+  return uniqueBySlug(published(content).flatMap((a) => a.series ?? []));
+}
+
 export function inTopic(content: SiteContent, slug: Slug): PublishedArticle[] {
   return published(content).filter((a) => a.topic.slug === slug);
 }
@@ -51,7 +55,7 @@ export function withTag(content: SiteContent, slug: Slug): PublishedArticle[] {
   return published(content).filter((a) => a.tags.some((t) => t.slug === slug));
 }
 
-/** Every topic or tag with its published article count, most articles first. */
+/** Every topic, tag or series with its published article count, most articles first. */
 export function taxonCounts(content: SiteContent, of: (a: PublishedArticle) => Taxon[]): { taxon: Taxon; count: number }[] {
   const counts = new Map<Slug, { taxon: Taxon; count: number }>();
   for (const t of published(content).flatMap(of)) {

@@ -413,7 +413,7 @@ for (const width of [390, 1280]) {
   test(`every Tab stop shows the same focus ring, never cut off, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     const faults: string[] = [];
-    for (const path of ["", "posts/", "archive/", "about/", "search/?q=static", FASTAPI_POST, SYNTAX_POST, "404.html"]) {
+    for (const path of ["", "posts/", "archive/", "about/", "search/?q=static", FASTAPI_POST, SYNTAX_POST, "series/", "series/build-a-cms/", "404.html"]) {
       await page.goto(path);
       if (path.startsWith("search")) await expect(page.locator("main .article-list a").first()).toBeVisible();
       let stops = 0;
@@ -521,6 +521,17 @@ test("pinned articles lead the home page as large cards, with the cover across t
   }
 });
 
+test("a reader goes from an article to its series page and on to every series", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  await page.getByRole("navigation", { name: "系列：自建 CMS" }).getByRole("link", { name: "自建 CMS" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("自建 CMS");
+  await expect(page.locator(".post-link")).toHaveText(["用 FastAPI 打造個人部落格的後端", "沒有標籤的短文"]);
+  await page.goto("topics/");
+  await page.getByRole("navigation", { name: "分類" }).getByRole("link", { name: "系列" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("系列");
+  await expect(page.locator(".taxon-index a")).toHaveText(["自建 CMS2"]);
+});
+
 test("the header marks the section the reader is in, also after client navigation", async ({ page }) => {
   const current = page.getByRole("banner").locator("a[aria-current]");
   for (const [path, label, value] of [
@@ -530,6 +541,7 @@ test("the header marks the section the reader is in, also after client navigatio
     ["archive/", "文章", "true"],
     ["topics/", "分類", "page"],
     ["tags/", "分類", "true"],
+    ["series/build-a-cms/", "分類", "true"],
     ["about/", "關於", "page"],
   ] as const) {
     await page.goto(path);

@@ -1,5 +1,5 @@
 import type { SiteContent } from "./model.ts";
-import { page, postPath, published, tags, topics } from "./queries.ts";
+import { page, postPath, published, seriesList, tags, topics } from "./queries.ts";
 
 interface SitemapEntry {
   path: string;
@@ -9,6 +9,7 @@ interface SitemapEntry {
 /** Every indexable page. Archived articles are noindex, so they are left out. */
 export function sitemapEntries(content: SiteContent): SitemapEntry[] {
   const posts = published(content);
+  const series = seriesList(content);
   const newest = posts[0]?.publishedAt;
   return [
     { path: "/", lastModified: newest },
@@ -18,8 +19,10 @@ export function sitemapEntries(content: SiteContent): SitemapEntry[] {
     { path: "/about/" },
     { path: "/topics/" },
     { path: "/tags/" },
+    ...(series.length > 0 ? [{ path: "/series/" }] : []),
     ...posts.map((a) => ({ path: postPath(a), lastModified: a.updatedAt ?? a.publishedAt })),
     ...topics(content).map((t) => ({ path: `/topics/${t.slug}/` })),
     ...tags(content).map((t) => ({ path: `/tags/${t.slug}/` })),
+    ...series.map((t) => ({ path: `/series/${t.slug}/` })),
   ];
 }
