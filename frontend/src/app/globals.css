@@ -1274,6 +1274,9 @@ input[type="search"] {
 .experience-list li {
   position: relative;
   padding: 0 0 var(--space-5) var(--space-5);
+  overflow-wrap: anywhere;
+  /* Print the dots and the line, which are backgrounds. */
+  print-color-adjust: exact;
 }
 
 .experience-list li::before {
@@ -1306,17 +1309,13 @@ input[type="search"] {
   margin: var(--space-1) 0 0;
 }
 
-/* The period stays on one line and drops below the title only when the row runs out of room. */
+/* The period drops below the title when the row runs out of room, and wraps only when it is wider than the row. */
 .experience-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: 0 var(--space-4);
-}
-
-.experience-period {
-  white-space: nowrap;
 }
 
 .project-grid {
