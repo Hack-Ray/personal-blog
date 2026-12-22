@@ -306,6 +306,32 @@ test("a heading's # link always shows on a touch screen and is at least 24px", a
   await context.close();
 });
 
+test("on a touch screen, share buttons, contents links, page links and tag chips are at least 44px", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  const expectLargeTargets = async (selector: string) => {
+    const targets = await page.locator(selector).all();
+    expect(targets.length, selector).toBeGreaterThan(0);
+    for (const target of targets) {
+      const box = (await target.boundingBox())!;
+      expect(Math.min(box.width, box.height), selector).toBeGreaterThanOrEqual(44);
+    }
+  };
+  await page.goto(FASTAPI_POST);
+  await expect(page.locator(".share button")).toBeVisible();
+  await expectLargeTargets(".share a, .share button");
+  await page.getByRole("button", { name: "目錄" }).tap();
+  await expectLargeTargets(".toc a, .toc-close");
+  await page.goto("tags/");
+  await expectLargeTargets(".taxon-index a, .taxon-tabs a");
+  // The sample site has too few posts for a second page.
+  await page.locator("main").evaluate((main) => {
+    main.insertAdjacentHTML("beforeend", '<nav class="pagination"><a href="#1">← 上一頁</a><a href="#3">下一頁 →</a></nav>');
+  });
+  await expectLargeTargets(".pagination a");
+  await context.close();
+});
+
 for (const width of [390, 1280]) {
   test(`the header nav stays on screen while reading and never covers an anchor target: ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 500 });

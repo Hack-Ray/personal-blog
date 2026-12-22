@@ -88,7 +88,6 @@ def test_restore_writes_the_snapshot_back_and_can_be_undone(client):
     e = Editor(client, "good paragraph")
     e.save("accidentally replaced")
     snapshot_id = client.get(f"/api/articles/{e.doc_id}/snapshots").json()[0]["id"]
-    age_snapshots(11)
 
     r = client.post(f"/api/articles/{e.doc_id}/snapshots/{snapshot_id}/restore", json={"base_revision": e.revision})
 

@@ -163,6 +163,7 @@
   - `deploy.yml` 從 `actions/configure-pages` 取得網站的 origin 與 basePath，傳給 build 的 `SITE_ORIGIN` 與 `BASE_PATH`。Pages 設定自訂網域後，下一次部署就使用新網域，不需要改程式。直接 build 時的預設是 `https://example.com` 與 `/personal-blog`。
   - 每個站不同的值都放在 Actions variables 與 secrets：`CONTENT_REPO`（預設 `<repo>-content`）、`GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID`、`GOOGLE_SITE_VERIFICATION`、`PINNED_GITHUB_USER`、`LEGACY_SITE_URLS`。程式碼與文件不寫作者的網域，文件用 `<網域>` 這類替代字。
   - build 產生 `robots.txt`，其中的 sitemap 網址來自這次 build 的 `SITE_ORIGIN`。網站在網域根路徑時，爬蟲才讀得到它。
+  - build 也產生 `llms.txt`（<https://llmstxt.org> 的格式）：網站名稱、簡介、每篇已發布文章的標題、網址與摘要，以及關於頁、分類、RSS 與 sitemap 的連結，方便 AI 搜尋與助理引用。內容只來自 Snapshot 與 `SITE_ORIGIN`，網站同樣要在網域根路徑才會被找到。
   - `LEGACY_SITE_URLS` 列出舊站的根網址。build 時，Markdown 連結中指向舊站的部分改成新站的相對網址，內容 repo 不改寫。
   - RSS 的 `<guid>` 是 `urn:ulid:<docId>`，換網域或 basePath 都不會變。
   - 自訂網域接 CDN 時，先讓 Pages 以自訂網域取得憑證並開啟 Enforce HTTPS，再開 CDN proxy，SSL 用 Full (strict)。CDN 不快取 HTML 與 JSON，所以部署後不需要清除快取；圖片沿用 Pages 的 10 分鐘快取，部署後最多 10 分鐘內可能看到舊圖。步驟在 `docs/site-domain.md`，以 Cloudflare 為例。
@@ -246,6 +247,7 @@
   - `frontend/quality-budget.json` 是唯一來源：要檢查的頁面（首頁、文章、文章列表、搜尋、關於、標籤）、每頁的 HTML＋JS＋CSS 位元組預算（原始與 gzip），以及 Lighthouse 的次數與各類別最低分。頁面可用 `minScores` 覆寫最低分。
   - `e2e/a11y.spec.ts` 用 `@axe-core/playwright`（固定版本）對每頁以 WCAG 2 A/AA 規則檢查，淺色與深色主題各跑手機（390px）與電腦（1280px）寬度，違規數必須為 0，沒有停用任何規則。主題以 localStorage 的 `theme` 設定。
   - 鍵盤焦點外框全站只有一種：`globals.css` 的 `:focus-visible`（強調色、2px、外移 2px）；外框會被裁切或蓋到文字的元件改為內移。`e2e/site.spec.ts` 逐一按 Tab 檢查外框樣式與是否被裁切。
+  - 觸控螢幕（`pointer: coarse`）上，分享按鈕、目錄、分頁、分類與標籤 chip 的可點範圍至少 44×44px，由 e2e 檢查；滑鼠操作時維持較緊湊的尺寸。
   - `scripts/check-budget.ts` 讀 `out/`，加總每頁 HTML 與它引用的 JS、CSS 的位元組，超過預算就失敗並印出表格。預算是 2026-10-28 實測值加約 15%（進位到 KB）。
   - `scripts/lighthouse.ts` 啟動 `serve-out.sh`，用 Playwright 的 Chromium 對每頁以 Lighthouse 預設的手機設定跑 3 次，取各類別中位數，低於最低分就失敗；中位數那次的 HTML／JSON 報告寫到 `frontend/lighthouse-reports/`，CI 以 artifact 上傳。accessibility、best-practices、seo 要求 100，performance 要求 85。
   - 兩者在 `ci.yml` 中接在第一次 build（範例資料）之後，空 Snapshot 重建之前。

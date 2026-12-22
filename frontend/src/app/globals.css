@@ -1554,3 +1554,37 @@ input[type="search"] {
 .skip-link:focus {
   top: 0.5rem;
 }
+
+/* A finger needs a larger target than a mouse pointer. Last, so it wins over the sizes above. */
+@media (pointer: coarse) {
+  .share a,
+  .share button,
+  .toc-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .toc-toggle {
+    height: 44px;
+  }
+
+  .toc a,
+  .pagination a,
+  .taxon-tabs a,
+  .taxon-index a {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .toc a {
+    display: flex;
+  }
+
+  .project-tags-more summary {
+    align-content: center;
+    min-height: 44px;
+  }
+}
