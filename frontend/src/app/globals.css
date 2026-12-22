@@ -671,7 +671,7 @@ main:has(> article) > .github-pinned {
     .article-card,
     .article-card::before {
       transition: 0.15s ease;
-      transition-property: transform, opacity, border-color;
+      transition-property: transform, opacity, border-color, box-shadow;
     }
 
     .article-card:hover {
@@ -1212,6 +1212,7 @@ input[type="search"] {
 /* A pinned article on the home page: always on a surface, with its image across the top. */
 .article-list .pinned-card {
   flex-direction: column;
+  align-items: stretch;
   gap: 0;
   margin-bottom: var(--space-4);
   padding: 0;
@@ -1240,6 +1241,7 @@ input[type="search"] {
   font-size: var(--step-2);
   font-weight: 700;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .pinned-card .banner {

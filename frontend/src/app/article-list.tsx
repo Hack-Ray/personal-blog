@@ -51,7 +51,7 @@ export function ArticleMeta({
 export function ArticleList({ articles, showPinned = false }: { articles: PublishedArticle[]; showPinned?: boolean }) {
   return (
     <ul className="article-list">
-      {articles.map((a) => {
+      {articles.map((a, i) => {
         const image = coverOf(a);
         const isPinned = showPinned && a.pinnedAt !== undefined;
         return (
@@ -66,7 +66,7 @@ export function ArticleList({ articles, showPinned = false }: { articles: Publis
             </div>
             {image &&
               (isPinned ? (
-                <img className="banner" src={`${BASE_PATH}/${bannerOf(image)}`} alt="" />
+                <img className="banner" src={`${BASE_PATH}/${bannerOf(image)}`} alt="" loading={i === 0 ? "eager" : "lazy"} />
               ) : (
                 <img className="thumbnail" src={`${BASE_PATH}/${thumbnailOf(image)}`} alt="" loading="lazy" />
               ))}

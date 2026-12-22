@@ -276,6 +276,14 @@ test("pinned articles lead the home page as large cards, with the cover across t
 
   await page.goto("posts/");
   await expect(page.locator(".pinned-card")).toHaveCount(0);
+
+  // A word longer than the card, in the title or the excerpt, must not widen the page.
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const part of [".post-link", ".excerpt"]) {
+    await page.goto("");
+    await pinned.locator(part).evaluate((el) => (el.textContent = "AbstractSingletonProxyFactoryBean".repeat(2)));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
 });
 
 test("the header marks the section the reader is in, also after client navigation", async ({ page }) => {
