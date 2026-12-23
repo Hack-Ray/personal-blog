@@ -132,6 +132,13 @@ footer p {
   font-size: 0.9em;
 }
 
+.link-icon {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.4em;
+  vertical-align: -0.2em;
+}
+
 .site-title {
   display: inline-block;
   padding-top: var(--space-4);

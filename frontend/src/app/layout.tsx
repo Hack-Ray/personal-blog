@@ -7,6 +7,7 @@ import "./globals.css";
 import { THEME_COLOR, THEME_COLOR_MEDIA, THEME_SCRIPT } from "../theme.ts";
 import { GitHubPinned } from "./github-pinned.tsx";
 import { HeaderSearch } from "./header-search.tsx";
+import { LinkIcon } from "./link-icon.tsx";
 import { NavLink } from "./nav-link.tsx";
 import { ScrollToTop } from "./scroll-to-top.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
@@ -81,6 +82,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <span>{site.footer || `© ${new Date().getFullYear()} ${name}`}</span>
             {links.map((l, i) => (
               <a key={i} href={l.url} rel="me noopener">
+                <LinkIcon url={l.url} />
                 {l.label}
               </a>
             ))}

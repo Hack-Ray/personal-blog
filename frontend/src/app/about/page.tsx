@@ -6,6 +6,7 @@ import { profilePage } from "../../content/structured-data.ts";
 import { JsonLd } from "../json-ld.tsx";
 import { absoluteUrl, BASE_PATH } from "../../site.ts";
 import { ArticleBody } from "../article-body.tsx";
+import { LinkIcon } from "../link-icon.tsx";
 
 export function generateMetadata(): Metadata {
   return {
@@ -35,6 +36,7 @@ export default function AboutPage() {
                 return (
                   <li key={i}>
                     <a href={l.url} className={email ? "button button-primary" : "button"} rel="me noopener" target={email ? undefined : "_blank"}>
+                      <LinkIcon url={l.url} />
                       {l.label}
                     </a>
                   </li>

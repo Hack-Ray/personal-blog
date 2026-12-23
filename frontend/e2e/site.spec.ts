@@ -81,6 +81,15 @@ test("related articles are cards that show a cover where the article has one", a
   await expect(page).toHaveURL(new RegExp(FASTAPI_POST));
 });
 
+test("profile links show the site's icon and keep their text as the name", async ({ page }) => {
+  await page.goto("about/");
+  for (const area of [page.locator(".links"), page.locator("footer")]) {
+    const link = area.getByRole("link", { name: "GitHub", exact: true });
+    await expect(link.locator("svg")).toBeVisible();
+    await expect(link).toHaveText("GitHub");
+  }
+});
+
 test("a reader can report a mistake in an article as a GitHub issue", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const url = new URL((await page.getByRole("link", { name: "到 GitHub 回報" }).getAttribute("href"))!);
