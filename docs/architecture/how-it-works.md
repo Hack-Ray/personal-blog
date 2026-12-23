@@ -270,7 +270,7 @@ stateDiagram-v2
 
 文章頁包含 metadata（canonical、OG、Twitter）、閱讀進度、過時提示（2 年沒更新時）、系列導覽、目錄、內文、相關文章（同系列權重 3，同 Topic 權重 2，每個共同 Tag +1，取 3 篇）、上一篇／下一篇、分享按鈕、回報錯誤的連結（有 `FEEDBACK_REPO` 時）、giscus 留言。封存文章不出現在列表、sitemap、feed 與搜尋中；轉址頁也不進 sitemap。沒有任何文章時，`static-params.ts` 回傳 `"_"` 佔位，CI 也會用 `test-fixtures/empty-site-data` 建置一次確認空站可以建。
 
-**Markdown 渲染**（`content/markdown.ts` 的 `renderMarkdown`）：Marked 加 Shiki（21 種語言，雙主題，模組頂層 await）。原始 HTML 一律跳脫；不允許的連結變純文字，不允許的圖片 src 為空；外部連結加 `target="_blank" rel="noopener noreferrer"`；段落中只有一張有 alt 的圖時輸出 `figure`；`images/` 改寫成 `${basePath}/images/`；h2／h3 的 id 來自 `headings.ts` 的 `slugger()`（保留中日韓字元，重複加 `-2`），目錄用同一套規則。網址政策在 `content/url-policy.ts`。註腳、提示框與 `mermaid` 區塊來自 `content/article-syntax.ts`（CMS 有逐字複本）；圖表從 `diagrams.json` 取 SVG，找不到就丟錯。
+**Markdown 渲染**（`content/markdown.ts` 的 `renderMarkdown`）：Marked 加 Shiki（21 種語言，雙主題，模組頂層 await）。原始 HTML 一律跳脫；不允許的連結變純文字，不允許的圖片 src 為空；外部連結加 `target="_blank" rel="noopener noreferrer"`；段落中只有一張有 alt 的圖時輸出 `figure`，圖片標題是 `wide` 時加上 `class="wide"`；`images/` 改寫成 `${basePath}/images/`；h2／h3 的 id 來自 `headings.ts` 的 `slugger()`（保留中日韓字元，重複加 `-2`），目錄用同一套規則。網址政策在 `content/url-policy.ts`。註腳、提示框與 `mermaid` 區塊來自 `content/article-syntax.ts`（CMS 有逐字複本）；圖表從 `diagrams.json` 取 SVG，找不到就丟錯。
 
 **搜尋**：`content/search.ts` 的 `buildIndex` 由 server 與瀏覽器共用。內文取摘要加純文字最多 5000 個 UTF-16 單位，在空白與全形標點處切成片語，每個片語只留第一次出現（連同它後面的分隔符號），保留原本的大小寫與標點，所以沒有詞頻排序。權重：標題 10、Topic／Tag 5、內文 1，同分較新的優先。`search-assets.ts` 把它拆成 `search-metadata.json`（`version: 2`，每篇 metadata 與內文前 160 字）與依台北年份切的內文 chunk（也是 version 2，檔名含內容雜湊，可長期快取）。瀏覽器端 `prepareDoc` 才把 `text` 轉成小寫的 `textKey` 比對。
 
