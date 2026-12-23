@@ -99,9 +99,12 @@ test("marked lines reach across the code, and line numbers are not copied", asyn
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(POST);
   const block = page.locator(".code-block", { hasText: "next.config.ts" });
-  await expect(block.locator(".marked")).toHaveCount(2);
+  await expect(block.locator(".marked")).toHaveCount(3);
   const [line, pre] = [(await block.locator(".marked").first().boundingBox())!, (await block.locator("pre").boundingBox())!];
   expect(line.width).toBeGreaterThanOrEqual(pre.width - 1);
+  // The last marked line is empty.
+  const heights = await block.locator(".marked").evaluateAll((lines) => lines.map((l) => l.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeCloseTo(Math.max(...heights), 0);
   await block.getByRole("button", { name: "複製程式碼" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^import type .*\n\nconst config/);
 });

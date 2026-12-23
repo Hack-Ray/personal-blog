@@ -141,6 +141,7 @@ test("a table sits in a box that scrolls and can take the focus, with alignment 
 
 test("<kbd> around plain text is a key; any other use of the tag stays text", () => {
   assert.equal(render("按 <kbd>Ctrl</kbd>+<kbd>&</kbd>").trim(), "<p>按 <kbd>Ctrl</kbd>+<kbd>&amp;</kbd></p>");
+  assert.match(render("<kbd>&lt;</kbd> <kbd>&lt;b&gt;</kbd>"), /<kbd>&lt;<\/kbd> <kbd>&lt;b&gt;<\/kbd>/);
   for (const md of ["<kbd onclick=x>a</kbd>", "a <kbd>b", "a <kbd><b>x</b></kbd>"]) assert.doesNotMatch(render(md), /<kbd/);
 });
 

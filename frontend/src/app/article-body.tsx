@@ -68,10 +68,12 @@ export function ArticleBody({ html }: { html: string }) {
   // Finding text on the page can scroll inside a folded block; it opens, so the match is not half hidden.
   useEffect(() => {
     const el = body.current;
-    const onScroll = (e: Event) => {
-      const pre = e.target as HTMLElement;
+    const unfoldScrolled = (pre: HTMLElement) => {
       if (pre.scrollTop > 0) setFolded(pre.closest(".code-block.long"), false);
     };
+    const onScroll = (e: Event) => unfoldScrolled(e.target as HTMLElement);
+    // A link to a piece of text has already scrolled before this runs.
+    el?.querySelectorAll<HTMLElement>(".code-block.long pre").forEach(unfoldScrolled);
     el?.addEventListener("scroll", onScroll, true);
     return () => el?.removeEventListener("scroll", onScroll, true);
   }, [html]);

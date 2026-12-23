@@ -1157,6 +1157,11 @@ pre {
   background: var(--code-marked);
 }
 
+/* An empty line keeps its height. */
+.shiki :is(.marked, .added, .removed):empty::after {
+  content: "\200b" / "";
+}
+
 .shiki .added {
   border-color: var(--callout-tip);
   background: var(--code-added);
@@ -1176,8 +1181,8 @@ pre {
   counter-increment: line;
   content: counter(line) / "";
   display: inline-block;
-  min-width: 2ch;
-  margin-right: 2ch;
+  min-width: 3ch;
+  margin-right: 1.5ch;
   color: var(--muted);
   text-align: right;
 }

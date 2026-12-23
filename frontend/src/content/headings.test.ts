@@ -53,3 +53,11 @@ test("headings in quotes and lists get ids in render order but stay out of the t
   assert.deepEqual([...html.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1]), all.map((h) => h.id));
   assert.deepEqual(tocHeadings(md).map((h) => h.id), ["setup-2", "toc-2", "related-title-2", "end"]);
 });
+
+test("a heading with keys or a footnote has the same id in the table of contents and in the article", () => {
+  for (const md of ["## 結束 <kbd>Ctrl</kbd>+<kbd>\\</kbd>", "## <kbd>`</kbd> 和 <kbd>`</kbd>", "## 標題[^1]\n\n[^1]: 註"]) {
+    const [heading] = headings(md);
+    assert.match(renderMarkdown(md, ""), new RegExp(`<h2 id="${heading!.id}">`), md);
+  }
+  assert.equal(headings("## 結束 <kbd>Ctrl</kbd>+<kbd>\\</kbd>")[0]!.text, "結束 Ctrl+\\");
+});

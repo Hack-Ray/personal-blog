@@ -174,7 +174,8 @@ export function articleSyntax(): MarkedExtension {
           const m = /^<kbd>([^<\n]+)<\/kbd>/i.exec(src);
           return m ? { type: "kbd", raw: m[0], text: m[1]! } : undefined;
         },
-        renderer: (token) => `<kbd>${escapeHtml((token as Tokens.Generic).text)}</kbd>`,
+        // "&lt;" is the only way to write a "<" key.
+        renderer: (token) => `<kbd>${escapeHtml((token as Tokens.Generic).text).replace(/&amp;(lt|gt|amp|quot);/g, "&$1;")}</kbd>`,
       },
       {
         name: "blockquote",
@@ -223,10 +224,12 @@ export function codeLines({ lang, marked, numbered }: CodeInfo): ShikiTransforme
     line(node, n) {
       if (marked.some(([from, to]) => n >= from && n <= to)) this.addClassToHast(node, "marked");
       if (lang.toLowerCase() !== "diff") return;
-      const text = this.source.split("\n")[n - 1] ?? "";
-      // "+++" and "---" name the files.
-      if (/^\+(?!\+\+ )/.test(text)) this.addClassToHast(node, "added");
-      if (/^-(?!-- )/.test(text)) this.addClassToHast(node, "removed");
+      const lines = this.source.split("\n");
+      // A "---" line and the "+++" after it name the files.
+      const names = (i: number) => /^--- /.test(lines[i] ?? "") && /^\+\+\+ /.test(lines[i + 1] ?? "");
+      if (names(n - 1) || names(n - 2)) return;
+      if (lines[n - 1]?.startsWith("+")) this.addClassToHast(node, "added");
+      if (lines[n - 1]?.startsWith("-")) this.addClassToHast(node, "removed");
     },
   };
 }

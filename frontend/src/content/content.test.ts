@@ -317,8 +317,8 @@ test("a code block shows its file name, numbers and marked lines, also in a lang
 });
 
 test("a diff's added and removed lines are marked, but not the file names", () => {
-  const html = renderMarkdown("```diff\n--- a/x\n+++ b/x\n-old\n+new\n same\n```", "");
-  assert.deepEqual([...html.matchAll(/<span class="(line[^"]*)">/g)].map((m) => m[1]), ["line", "line", "line removed", "line added", "line"]);
+  const html = renderMarkdown("```diff\n--- a/x\n+++ b/x\n-old\n+new\n same\n--- note\n```", "");
+  assert.deepEqual([...html.matchAll(/<span class="(line[^"]*)">/g)].map((m) => m[1]), ["line", "line", "line removed", "line added", "line", "line removed"]);
 });
 
 test("only a block of more than 30 lines can be unfolded", () => {
