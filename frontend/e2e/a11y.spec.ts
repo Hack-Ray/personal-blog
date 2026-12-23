@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 import { loadBudget } from "../scripts/quality-budget.ts";
 
 const THEMES = ["light", "dark"] as const;
+// Not measured by the size budget and Lighthouse: the sample article that uses every kind of Markdown.
+const PAGES = [...loadBudget().pages, { name: "article syntax", path: "posts/nextjs-static-export/" }];
 const WIDTHS = { phone: 390, desktop: 1280 };
 
 for (const [device, width] of Object.entries(WIDTHS)) {
@@ -10,7 +12,7 @@ for (const [device, width] of Object.entries(WIDTHS)) {
     test.use({ viewport: { width, height: 844 } });
 
     for (const theme of THEMES) {
-      for (const { name, path } of loadBudget().pages) {
+      for (const { name, path } of PAGES) {
         test(`${name} has no WCAG 2 A/AA violations in the ${theme} theme`, async ({ page }) => {
           // giscus is a third-party iframe the site cannot fix, and CI may or may not reach it.
           await page.route("https://giscus.app/**", (route) => route.abort());
