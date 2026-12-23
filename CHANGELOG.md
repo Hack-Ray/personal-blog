@@ -12,6 +12,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   No new required settings and no new migrations. Update as described in "Keep your fork up to date" in the [README](README.md).
 - 新的選用 Actions variable `FEEDBACK_REPO`：文章底部「到 GitHub 回報」連結與 `security.txt` 使用的 repo。fork 是公開的而且開啟 Issues 時，預設就是這個 fork；不想顯示時關閉 fork 的 Issues。
   New optional Actions variable `FEEDBACK_REPO`: the repository behind the report-a-mistake link and `security.txt`. It defaults to your fork when that is public and has Issues on; turn Issues off to hide the link.
+- 雲端 CMS 的 log 預設改成一行一個 JSON 物件。有工具在讀原本的文字格式時，設 `LOG_FORMAT=text`。
+  A cloud CMS now writes its log as one JSON object per line. Set `LOG_FORMAT=text` if something reads the old text format.
 - 網站的外觀改變很多。同步前可以先在本機建置，確認你的內容看起來正常。
   The site looks quite different. Build it locally with your content before you sync, to check how it looks.
 
@@ -28,6 +30,10 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
 
 ### CMS
 
+- 文章列表上方顯示上次備份、上次更新網站與 GitHub 憑證；「操作紀錄」頁列出最近的修改與登入；「寫作回顧」頁以月或季整理發文與流量。
+  The article list shows the last backup, the last website update and the GitHub credential; an audit page lists recent changes and sign-ins; a writing review sums up posts and traffic by month or quarter.
+- 匯出的 Snapshot 會先依 JSON Schema 檢查，不合格式就不寫入內容 repo。
+  Every exported Snapshot is checked against a JSON Schema before it is written to the content repository.
 - 發布前檢查：站內連結、圖片替代文字、摘要、標題階層；可以比較快照的差異。
   Checks before publishing (site links, alt text, excerpt, headings) and a snapshot diff.
 - 字數、Ctrl+S、格式按鈕、文章篩選與未發布變更的提示；還原快照可以復原。
