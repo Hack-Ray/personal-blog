@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { pickTheme } from "./theme.ts";
 
 // Runs against the build of sample-site-data.
 const FASTAPI_POST = "posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/";
@@ -28,7 +29,9 @@ test("the home page's hero leads to the posts and the About page", async ({ page
 test("an article opens with its topic, title, author linking to the About page, tags and chosen cover", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const header = page.locator(".article-header");
-  await expect(header.getByRole("link").first()).toHaveAttribute("href", "/personal-blog/topics/backend/");
+  const breadcrumb = header.getByRole("navigation", { name: "麵包屑" }).getByRole("link");
+  await expect(breadcrumb).toHaveText(["首頁", "Backend"]);
+  await expect(breadcrumb.last()).toHaveAttribute("href", "/personal-blog/topics/backend/");
   await expect(header.getByRole("heading", { level: 1 })).toHaveText("用 FastAPI 打造個人部落格的後端");
   const author = header.getByRole("link", { name: profile.name });
   await expect(author).toHaveAttribute("href", "/personal-blog/about/");
@@ -328,17 +331,39 @@ test("the header search preview closes on a tap outside it", async ({ page }) =>
   await expect(preview).toBeHidden();
 });
 
-test("the theme toggle cycles and survives a reload", async ({ page }) => {
+test("the theme menu picks a mode, which survives a reload", async ({ page }) => {
   await page.goto("");
   const html = page.locator("html");
   await expect(html).not.toHaveAttribute("data-theme");
-  const toggle = page.locator(".theme-toggle");
-  await toggle.click();
+  await pickTheme(page, "淺色");
   await expect(html).toHaveAttribute("data-theme", "light");
-  await toggle.click();
+  await pickTheme(page, "深色");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "dark");
+  await pickTheme(page, "跟隨系統");
+  await expect(html).not.toHaveAttribute("data-theme");
+});
+
+test("the theme menu marks the current mode, and closes on Escape, a click outside or tabbing on", async ({ page }) => {
+  await page.goto("");
+  const toggle = page.locator(".theme-toggle");
+  const options = page.getByRole("group", { name: "色彩模式" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(options.getByRole("button", { pressed: true })).toHaveText("跟隨系統");
+  await page.keyboard.press("Tab");
+  await expect(options.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(options).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await page.locator("main").click({ position: { x: 5, y: 300 } });
+  await expect(options).toBeHidden();
+  await toggle.click();
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+  await expect(options).toBeHidden();
 });
 
 test("the mobile browser bar colour follows the system scheme and a forced theme", async ({ page }) => {
@@ -348,17 +373,15 @@ test("the mobile browser bar colour follows the system scheme and a forced theme
   const bar = () => page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].find((m) => matchMedia(m.media).matches)?.content);
   await expect(metas).toHaveCount(2);
   await expect.poll(bar).toBe("#ffffff");
-  const toggle = page.locator(".theme-toggle");
-  await toggle.click();
-  await toggle.click();
+  await pickTheme(page, "深色");
   await expect.poll(bar).toBe("#0d1117");
-  await page.getByRole("navigation").getByRole("link", { name: "文章" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "文章" }).click();
   await expect(page).toHaveURL(/\/posts\/$/);
   await expect.poll(bar).toBe("#0d1117");
   await page.reload();
   await expect.poll(bar).toBe("#0d1117");
   await expect(metas).toHaveCount(3);
-  await toggle.click();
+  await pickTheme(page, "跟隨系統");
   await expect.poll(bar).toBe("#ffffff");
   await expect(metas).toHaveCount(2);
   await page.emulateMedia({ colorScheme: "dark" });
@@ -980,7 +1003,7 @@ test("comments use the theme picked before their script loads", async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("theme", "light"));
   await page.goto(SYNTAX_POST);
-  await page.locator(".theme-toggle").click();
+  await pickTheme(page, "深色");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.locator(".post-nav").scrollIntoViewIfNeeded();
   await expect(page.locator(".comments script")).toHaveAttribute("data-theme", "dark");
@@ -1102,4 +1125,15 @@ test("a reader who asks for more contrast gets darker muted text and borders in 
     expect(more[0]).not.toBe(normal[0]);
     expect(more[1]).not.toBe(normal[1]);
   }
+});
+
+test("the footer lists the site's pages and the author's links, and leads back to the top", async ({ page }) => {
+  await page.goto("about/");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("navigation", { name: "頁尾" }).getByRole("link")).toHaveText(["文章", "分類", "歸檔", "關於", "RSS"]);
+  await expect(footer.getByRole("link", { name: profile.links[0].label })).toHaveAttribute("href", profile.links[0].url);
+  await expect(footer).toContainText(/網站更新於 \d{4}年/);
+  await page.setViewportSize({ width: 390, height: 500 });
+  await footer.getByRole("link", { name: "回到頂端" }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });

@@ -9,6 +9,7 @@ import { GitHubPinned } from "./github-pinned.tsx";
 import { HeaderSearch } from "./header-search.tsx";
 import { LinkIcon } from "./link-icon.tsx";
 import { NavLink } from "./nav-link.tsx";
+import { PostDate } from "./post-date.tsx";
 import { ScrollToTop } from "./scroll-to-top.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
 
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <header>
           <Link href="/" className="site-title">
+            <img src={`${BASE_PATH}/icon.svg`} alt="" width="32" height="32" />
             {title}
           </Link>
           <nav>
@@ -78,16 +80,53 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <GitHubPinned />
         </main>
         <footer>
+          <div className="footer-columns">
+            <section>
+              <h2>{title}</h2>
+              {site.description && <p>{site.description}</p>}
+            </section>
+            <nav aria-label="頁尾">
+              <h2>網站</h2>
+              <ul>
+                <li>
+                  <Link href="/posts/">文章</Link>
+                </li>
+                <li>
+                  <Link href="/topics/">分類</Link>
+                </li>
+                <li>
+                  <Link href="/archive/">歸檔</Link>
+                </li>
+                <li>
+                  <Link href="/about/">關於</Link>
+                </li>
+                <li>
+                  <a href={`${BASE_PATH}/feed.xml`}>RSS</a>
+                </li>
+              </ul>
+            </nav>
+            {links.length > 0 && (
+              <section>
+                <h2>連結</h2>
+                <ul>
+                  {links.map((l, i) => (
+                    <li key={i}>
+                      <a href={l.url} rel="me noopener">
+                        <LinkIcon url={l.url} />
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
           <p>
             <span>{site.footer || `© ${new Date().getFullYear()} ${name}`}</span>
-            {links.map((l, i) => (
-              <a key={i} href={l.url} rel="me noopener">
-                <LinkIcon url={l.url} />
-                {l.label}
-              </a>
-            ))}
-            <Link href="/archive/">歸檔</Link>
-            <a href={`${BASE_PATH}/feed.xml`}>RSS</a>
+            <span>
+              網站更新於 <PostDate date={new Date()} />
+            </span>
+            <a href="#">回到頂端</a>
           </p>
         </footer>
       </body>

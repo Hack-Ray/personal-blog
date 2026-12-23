@@ -9,13 +9,13 @@ function ArticleMeta({ article }: { article: PublishedArticle }) {
   return (
     <p className="meta">
       <PostDate date={article.publishedAt} />
-      {" · "}
-      <Link href={`/topics/${article.topic.slug}/`}>{article.topic.name}</Link>
+      <Link href={`/topics/${article.topic.slug}/`} className="tag-chip topic">
+        {article.topic.name}
+      </Link>
       {article.tags.map((t) => (
-        <span key={t.slug}>
-          {" · "}
-          <Link href={`/tags/${t.slug}/`}>#{t.name}</Link>
-        </span>
+        <Link key={t.slug} href={`/tags/${t.slug}/`} className="tag-chip">
+          #{t.name}
+        </Link>
       ))}
     </p>
   );

@@ -9,9 +9,19 @@ export function ArticleHeader({ article: a, author, readingMinutes }: { article:
   const cover = headerCoverOf(a);
   return (
     <div className="article-header">
-      <Link href={`/topics/${a.topic.slug}/`} className="topic-chip">
-        {a.topic.name}
-      </Link>
+      {/* The article itself is left out: its title follows as the h1. */}
+      <nav className="breadcrumb" aria-label="麵包屑">
+        <ol>
+          <li>
+            <Link href="/">首頁</Link>
+          </li>
+          <li>
+            <Link href={`/topics/${a.topic.slug}/`} className="topic-chip">
+              {a.topic.name}
+            </Link>
+          </li>
+        </ol>
+      </nav>
       <h1>{a.title}</h1>
       {/* Without an excerpt of its own, a summary here would repeat the article's first lines. */}
       {a.excerpt && <p className="article-subtitle">{a.excerpt}</p>}

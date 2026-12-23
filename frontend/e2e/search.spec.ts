@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { pickTheme } from "./theme.ts";
 import { article, content } from "../test-fixtures/search.ts";
 import { buildSearchAssets, type SearchAssets } from "../src/content/search-assets.ts";
 
@@ -30,7 +31,7 @@ for (const path of ["", "404.html"]) {
     });
     await page.goto(path);
     if (path) await expect(page.locator("main li")).toHaveCount(3);
-    await page.locator(".theme-toggle").click();
+    await pickTheme(page, "淺色");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     expect(requests).toEqual([]);
     await page.getByRole("searchbox").first().focus();
