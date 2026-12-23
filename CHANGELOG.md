@@ -54,6 +54,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Word count, Ctrl+S, format buttons, article filters and an unpublished-changes notice; restoring a snapshot can be undone.
 - 文章範本、複製文章、手機寬度預覽；登入到期前與太久沒發布新文章時會提醒。
   Article templates, article copies and a phone-width preview; reminders before the sign-in expires and after a long gap between new articles.
+- CMS 的顏色、字體、間距與深色模式和公開網站一致。改了網站的設計變數時，`cms/src/tokens.css` 要一起改。
+  The CMS shares the site's colours, fonts, spacing and dark mode. If you change the site's design tokens, change `cms/src/tokens.css` too.
 
 ### 維運 / Operations
 

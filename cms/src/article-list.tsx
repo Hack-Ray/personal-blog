@@ -106,7 +106,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
           選單
         </button>
         <nav id="page-links" className={menuOpen ? "page-links open" : "page-links"} aria-label="頁面">
-          <a className="button" href="#/new">
+          <a className="button button-primary" href="#/new">
             新增文章
           </a>
           <a className="button" href="#/taxa">

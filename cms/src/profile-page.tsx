@@ -179,7 +179,7 @@ export function ProfilePage() {
         <span className={`status status-${label.kind}`} role="status">
           {label.text}
         </span>
-        <button type="button" onClick={save} disabled={!dirty || invalid || status.kind === "saving" || status.kind === "conflict"}>
+        <button type="button" className="button-primary" onClick={save} disabled={!dirty || invalid || status.kind === "saving" || status.kind === "conflict"}>
           儲存
         </button>
       </div>
