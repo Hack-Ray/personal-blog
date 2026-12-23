@@ -50,8 +50,8 @@
   - 程式碼高亮在 build 時由 `shiki` 產生（固定版本），雙主題 `github-light-high-contrast`／`github-dark-default`（對比度見 FE-021），以 CSS 變數跟隨深淺色主題（FE-008），不增加瀏覽器端 JavaScript。支援的語言是固定清單（ts、tsx、js、jsx、json、bash、sh、python、go、rust、java、c、cpp、csharp、sql、yaml、html、css、markdown、diff、dockerfile）；未知或未標示的語言以跳脫後的純文字顯示。
   - 文章頁底部顯示上一篇（較舊）與下一篇（較新），依發佈時間在已發佈文章中排序；封存文章頁不顯示。
   - 頁尾有 RSS 連結；頁尾文字與其他連結見 FE-010。
-  - `/feed.xml` 為 RSS 2.0，內容是最新 20 篇已發佈文章（標題、連結、發佈時間、FE-001 的摘要、Topic）。`lastBuildDate` 取最新文章的發佈時間而不是 build 時間，讓輸出可重現。每頁 `<head>` 帶 feed 的 autodiscovery 連結。
-- **Consequences**：build 時多載入 shiki 與語法檔，build 時間略增；清單外的語言不會高亮，需要時再擴充清單。Feed 只放摘要，讀者需點回網站閱讀全文。
+  - `/feed.xml` 為 RSS 2.0，內容是最新 20 篇已發佈文章（標題、連結、發佈時間、FE-001 的摘要、Topic，以及 `content:encoded` 的全文）。全文由文章頁的 HTML 轉成適合閱讀器的樣子（`content/feed-html.ts`）：網址都是絕對網址，拿掉按鈕、圖示、class 與語法色，Mermaid 圖換成連回文章的連結。`lastBuildDate` 取最新文章的發佈時間而不是 build 時間，讓輸出可重現。每頁 `<head>` 帶 feed 的 autodiscovery 連結。
+- **Consequences**：build 時多載入 shiki 與語法檔，build 時間略增；清單外的語言不會高亮，需要時再擴充清單。Feed 原本只放摘要，2026-12 起附全文，讀者可以在閱讀器內讀完。
 
 ### FE-006：giscus 留言
 

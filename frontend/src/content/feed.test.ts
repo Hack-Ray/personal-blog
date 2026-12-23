@@ -29,7 +29,7 @@ test("the channel title and description come from the profile's site", () => {
 
 test("the channel links to its own address, as feed validators expect", () => {
   const xml = buildFeed(site(), url);
-  assert.match(xml, /<rss version="2.0" xmlns:atom="http:\/\/www\.w3\.org\/2005\/Atom">/);
+  assert.match(xml, /<rss version="2.0" xmlns:atom="http:\/\/www\.w3\.org\/2005\/Atom" xmlns:content="http:\/\/purl\.org\/rss\/1\.0\/modules\/content\/">/);
   assert.match(xml, /<atom:link href="https:\/\/example\.com\/blog\/feed\.xml" rel="self" type="application\/rss\+xml"\/>/);
 });
 
@@ -48,6 +48,11 @@ test("feed items carry absolute link, guid, RFC 822 date, summary and topic, new
   assert.match(xml, /<description>Body 2<\/description>/);
   assert.match(xml, /<category>Backend<\/category>/);
   assert.match(xml, /<lastBuildDate>Fri, 02 Jan 2026 00:00:00 GMT<\/lastBuildDate>/);
+});
+
+test("items carry the article's full text as escaped HTML", () => {
+  const xml = buildFeed(site(post(1, { markdown: "# A\n\nR&D **b**\u000b [x](/y/)" })), url);
+  assert.ok(xml.includes("<content:encoded>&lt;h1&gt;A&lt;/h1&gt;\n&lt;p&gt;R&amp;amp;D &lt;strong&gt;b&lt;/strong&gt; &lt;a href=&quot;https://example.com/y/&quot;&gt;x&lt;/a&gt;&lt;/p&gt;\n</content:encoded>"));
 });
 
 test("feed escapes XML in titles, topics and descriptions", () => {
