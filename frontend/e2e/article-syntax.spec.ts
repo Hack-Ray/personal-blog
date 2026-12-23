@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { pickTheme } from "./theme.ts";
 
 // The sample post that uses footnotes, callouts and a Mermaid diagram.
 const POST = "posts/nextjs-static-export/";
@@ -54,15 +55,12 @@ for (const scheme of ["light", "dark"] as const) {
 test("the diagram follows the theme toggle over the system theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(POST);
-  const toggle = page.locator(".theme-toggle");
-  await toggle.click();
-  await toggle.click();
+  await pickTheme(page, "深色");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator(".diagram-dark svg")).toBeVisible();
   await expect(page.locator(".diagram-light svg")).toBeHidden();
   await page.emulateMedia({ colorScheme: "dark" });
-  await toggle.click();
-  await toggle.click();
+  await pickTheme(page, "淺色");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator(".diagram-light svg")).toBeVisible();
   await expect(page.locator(".diagram-dark svg")).toBeHidden();

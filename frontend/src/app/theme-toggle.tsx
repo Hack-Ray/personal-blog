@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { readTheme, setTheme, THEME_LABEL, THEMES, type Theme } from "../theme.ts";
 
 // Inline SVG: the ◐ ☀ ☾ glyphs are missing or tiny in common system fonts.
@@ -20,25 +20,79 @@ const ICON: Record<Theme, ReactNode> = {
   dark: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
 };
 
+function Icon({ theme }: { theme: Theme }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      {ICON[theme]}
+    </svg>
+  );
+}
+
+/** A button that opens the three colour modes to pick from. */
 export function ThemeToggle() {
   const [theme, setCurrent] = useState<Theme>("system");
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => setCurrent(readTheme()), []);
 
-  const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]!;
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!menu.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      toggle.current?.focus();
+    };
+    addEventListener("pointerdown", onPointer);
+    addEventListener("keydown", onKey);
+    return () => {
+      removeEventListener("pointerdown", onPointer);
+      removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const pick = (next: Theme) => {
+    setCurrent(next);
+    setOpen(false);
+    toggle.current?.focus();
+    const fades = "startViewTransition" in document && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (fades) document.startViewTransition(() => setTheme(next));
+    else setTheme(next);
+  };
+
   return (
-    <button
-      type="button"
-      className="theme-toggle"
-      aria-label={`色彩模式：${THEME_LABEL[theme]}，切換為${THEME_LABEL[next]}`}
-      title={`色彩模式：${THEME_LABEL[theme]}`}
-      onClick={() => {
-        setTheme(next);
-        setCurrent(next);
+    <div
+      className="theme-menu"
+      ref={menu}
+      onBlur={(e) => {
+        // Tabbing on closes it. A tap on Safari's buttons blurs without a new target, and must not.
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-        {ICON[theme]}
-      </svg>
-    </button>
+      <button
+        type="button"
+        className="theme-toggle"
+        ref={toggle}
+        aria-label={`色彩模式：${THEME_LABEL[theme]}`}
+        aria-expanded={open}
+        title={`色彩模式：${THEME_LABEL[theme]}`}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon theme={theme} />
+      </button>
+      {open && (
+        <div className="theme-options" role="group" aria-label="色彩模式">
+          {THEMES.map((t) => (
+            <button key={t} type="button" aria-pressed={t === theme} onClick={() => pick(t)}>
+              <Icon theme={t} />
+              {THEME_LABEL[t]}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

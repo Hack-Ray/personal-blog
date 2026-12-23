@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { themeColors } from "../../test-fixtures/theme-colors.ts";
 import { renderMarkdown } from "./markdown.ts";
 
-const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-const codeBg = {
-  light: /:root \{[^}]*--code-bg: (#\w{6})/.exec(css)![1]!,
-  dark: /:root\[data-theme="dark"\] \{[^}]*--code-bg: (#\w{6})/.exec(css)![1]!,
-};
+const codeBg = { light: themeColors().light["code-bg"]!, dark: themeColors().dark["code-bg"]! };
 
 const SNIPPETS = {
   ts: '// note\nconst n: number = 42;\nexport async function f<T>(x: T): Promise<string> { return `a${x}` + /re/.source; }\nclass A extends B { #p = true }',
