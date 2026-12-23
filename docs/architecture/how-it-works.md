@@ -363,7 +363,10 @@ stateDiagram-v2
 | `token-expiry.yml` | 每週一 01:00 UTC | 只用於 personal token：設了 `APP_CLIENT_ID` 時整個 job 略過。讀 `CONTENT_REPO_TOKEN` 的 `github-authentication-token-expiration` header，30 天內到期或請求失敗時開 issue（已有未關閉的就不重開） |
 | `external-links.yml` | 每週一 02:00 UTC、`workflow_dispatch` | 讀內容 repo，用 `frontend/scripts/check-external-links.ts` 請求已發布文章與關於頁的每個外部連結。404、410、5xx 與連不上（重試兩次）算失效，寫進一個 issue；下次檢查會更新它，全部正常時關閉。401、403、429 等拒絕自動檢查的回應不算失效。不影響部署 |
 | `visual-diff.yml` | 改到 `frontend/` 的 PR | 用範例內容各建置一次修改前與修改後的網站，用同一個瀏覽器截圖（11 個頁面、手機與桌面、淺色與深色），在 run 的摘要列出外觀不同的頁面，對照圖放在 artifact。只給人判斷，有差異不會失敗；不存基準圖，所以改版面時沒有圖要更新 |
-| `cms-image.yml` | 改到 Dockerfile、backend、cms 的 PR 與 push 到 `main`；也被 `cms-deploy.yml` 呼叫 | 建 Docker image、跑 migration、測 backup／restore、探測 `/healthz` |
+| `cms-image.yml` | 改到 Dockerfile、backend、cms 的 PR 與 push 到 `main`；也被 `cms-deploy.yml` 呼叫 | 建 Docker image、跑 migration、測 backup／restore、探測 `/healthz`；把 image 的套件清單（SBOM）存成 artifact，再用 Grype 掃描，有已經能修正的 high 以上漏洞時失敗。`cms-v*` tag 上只回報，不擋部署 |
+| `dev-compose.yml` | 改到 Dockerfile、backend、cms 的 PR | 啟動 `backend/compose.dev.yaml`，設定密碼並登入 |
+| `sbom.yml` | 發布 release | 建 CMS 的 image，把套件清單（SPDX JSON）附在 release |
+| `scorecard.yml` | push 到 main、每週一 01:45 UTC | OpenSSF Scorecard 檢查 repo 自己的安全設定，結果在 Security 頁，不公開分數。private repo 與 fork 會略過 |
 | `codeql.yml` | pull_request、push 到 main、每週一 01:30 UTC | 用 CodeQL 掃描 TypeScript、Python 與 workflow，結果在 repo 的 Security 頁。不影響部署；private repo 會略過。 |
 | `cms-deploy.yml` | push `cms-v*` tag | repo variable `CMS_DEPLOY_ENABLED=true` 時才執行：先跑 `ci.yml` 與 `cms-image.yml`，兩者都通過才建置並發布 image，再依 `CMS_DEPLOY_VIA` 經 Tailscale SSH（預設）或 AWS SSM Run Command（OIDC 取得短期憑證，輪詢結果最多 35 分鐘）在主機執行 `deploy-cloud.sh`（`docs/cms-deployment.md`、`docs/cloud-ec2.md`、`docs/cloud-tailscale.md`）。預設停用；作者的 repo 已啟用並設 `CMS_DEPLOY_VIA=ssm` |
 
@@ -435,11 +438,11 @@ frontend/
                     url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、sitemap.ts、llms.ts、
                     cdn-headers.ts（CSP 與快取標頭）
   src/app/          路由與 client component
-  scripts/          copy-snapshot-images.ts、render-diagrams.ts、generate-share-images.ts、create-cdn-config.ts、check-snapshot.ts、check-links.ts、check-external-links.ts、check-budget.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
+  scripts/          copy-snapshot-images.ts、render-diagrams.ts、generate-share-images.ts、create-cdn-config.ts（CSP、`cdn-headers.json`、`security.txt`）、check-snapshot.ts、check-links.ts、check-external-links.ts、check-budget.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
   sample-site-data/ 本機與 CI 用的範例 Snapshot（3 篇已發布、1 篇封存、2 張圖）
   test-fixtures/    跨專案共用的測試資料
   e2e/              Playwright
-.github/workflows/  ci.yml、deploy.yml、token-expiry.yml、cms-image.yml、cms-deploy.yml、codeql.yml、external-links.yml
+.github/workflows/  ci.yml、deploy.yml、token-expiry.yml、cms-image.yml、cms-deploy.yml、codeql.yml、external-links.yml 等（第 3.7 節）
 Dockerfile          CMS image（後端與建置好的 CMS）
 ```
 
