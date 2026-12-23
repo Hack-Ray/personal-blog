@@ -224,6 +224,30 @@ class PublishedOut(BaseModel):
     published_at: datetime
 
 
+class PublishedContentOut(BaseModel):
+    version: int
+    title: str
+    topic: TaxonBody
+    tags: list[TaxonBody]
+    markdown: str
+    excerpt: str
+    cover: str | None
+    series: TaxonBody | None
+
+    @classmethod
+    def of(cls, v: PublishedVersion) -> "PublishedContentOut":
+        return cls(
+            version=v.version,
+            title=v.title,
+            topic=TaxonBody(slug=v.topic.slug, name=v.topic.name),
+            tags=[TaxonBody(slug=t.slug, name=t.name) for t in v.tags],
+            markdown=v.markdown,
+            excerpt=v.excerpt,
+            cover=v.cover,
+            series=TaxonBody(slug=v.series.slug, name=v.series.name) if v.series else None,
+        )
+
+
 class ArticleOut(BaseModel):
     doc_id: str
     state: ArticleState
@@ -362,6 +386,13 @@ def publish(doc_id: str, body: RevisedDraftBody, session: SessionDep) -> Publish
     except articles.NotPublishable as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from e
     return PublishedOut(doc_id=doc_id, version=v.version, revision=body.base_revision + 1, published_at=v.published_at)
+
+
+@app.get("/api/articles/{doc_id}/published")
+def get_published(doc_id: str, session: SessionDep) -> PublishedContentOut | None:
+    """The latest published version, null before the first publish."""
+    version = articles.latest_published(session, doc_id)
+    return PublishedContentOut.of(version) if version else None
 
 
 class PinnedBody(BaseModel):

@@ -260,6 +260,13 @@ def publish(session: Session, doc_id: str, base_revision: int, content: DraftCon
     return version
 
 
+def latest_published(session: Session, doc_id: str) -> PublishedVersion | None:
+    """What the next export would put on the site, or None before the first publish."""
+    article = get_article(session, doc_id)
+    query = select(PublishedVersion).where(PublishedVersion.article_id == article.id).order_by(PublishedVersion.version.desc()).limit(1)
+    return session.scalars(query).one_or_none()
+
+
 def list_snapshots(session: Session, doc_id: str) -> list[DraftSnapshot]:
     article = get_article(session, doc_id)
     return list(session.scalars(select(DraftSnapshot).where(DraftSnapshot.article_id == article.id).order_by(DraftSnapshot.id.desc())))

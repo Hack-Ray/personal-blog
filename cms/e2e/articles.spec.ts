@@ -45,10 +45,18 @@ test("an article is created, saved by itself, and published twice", async ({ pag
   page.on("dialog", (dialog) => dialog.accept()); // a publish check may ask to confirm
   await publish(page).click();
   await expect(page.getByText("已發布第 1 版")).toBeVisible();
+  await expect(page.getByText("有還沒發布的修改")).toBeHidden();
   await markdown(page).fill("## 小節\n\n第二版內文");
+  await expect(page.getByText("有還沒發布的修改（內文），目前發布的是第 1 版。")).toBeVisible();
+  await page.getByRole("button", { name: "內文差異" }).click();
+  const diff = page.getByRole("region", { name: "和已發布的第 1 版的內文差異" });
+  await expect(diff.locator("del")).toHaveText("- 第一版內文");
+  await expect(diff.locator("ins")).toHaveText("+ 第二版內文");
   // Publishing right after typing sends the text on the screen, without waiting for Auto Save.
   await publish(page).click();
   await expect(page.getByText("已發布第 2 版")).toBeVisible();
+  await expect(page.getByText("有還沒發布的修改")).toBeHidden();
+  await expect(diff).toBeHidden();
   await page.reload();
   await expect(markdown(page)).toHaveValue("## 小節\n\n第二版內文");
 

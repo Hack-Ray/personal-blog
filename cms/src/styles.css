@@ -316,6 +316,37 @@ td {
   gap: 8px;
 }
 
+.diff {
+  max-height: 40vh;
+  overflow: auto;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.diff > * {
+  display: block;
+  margin: 0;
+  padding: 0 4px;
+  font-family: ui-monospace, monospace;
+  text-decoration: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff ins {
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+}
+
+.diff del {
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+}
+
+.diff-gap {
+  color: var(--muted);
+}
+
 .snapshots [aria-pressed="true"] {
   border-color: var(--accent);
 }
