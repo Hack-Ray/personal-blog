@@ -22,8 +22,8 @@ export interface ProfileForm {
   now: string;
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
-  /** url, demo and source are "" for none; tags is the comma-separated input */
-  projects: { name: string; url: string; description: string; outcome: string; demo: string; source: string; tags: string }[];
+  /** url, demo, source and cover (an uploaded image's id) are "" for none; tags is the comma-separated input */
+  projects: { name: string; url: string; description: string; outcome: string; demo: string; source: string; cover: string; tags: string }[];
   /** aliases is the comma-separated input */
   site: { title: string; description: string; footer: string; aliases: string };
 }
@@ -31,7 +31,7 @@ export interface ProfileForm {
 export const EMPTY_ROW = {
   links: { label: "", url: "" },
   experience: { role: "", organization: "", period: "", description: "" },
-  projects: { name: "", url: "", description: "", outcome: "", demo: "", source: "", tags: "" },
+  projects: { name: "", url: "", description: "", outcome: "", demo: "", source: "", cover: "", tags: "" },
 };
 
 export const parseTagList = (input: string): string[] =>
@@ -54,6 +54,7 @@ export function toForm(p: Profile): ProfileForm {
       outcome: j.outcome,
       demo: j.demo ?? "",
       source: j.source ?? "",
+      cover: j.cover ?? "",
       tags: j.tags.join(", "),
     })),
     site: { ...p.site, aliases: p.site.aliases.join(", ") },
@@ -83,6 +84,7 @@ export function fromForm(f: ProfileForm): Profile {
       outcome: t(j.outcome),
       ...(t(j.demo) ? { demo: t(j.demo) } : {}),
       ...(t(j.source) ? { source: t(j.source) } : {}),
+      ...(j.cover ? { cover: j.cover } : {}),
       tags: parseTagList(j.tags),
     })),
     site: { title: t(f.site.title), description: t(f.site.description), footer: t(f.site.footer), aliases: parseTagList(f.site.aliases) },

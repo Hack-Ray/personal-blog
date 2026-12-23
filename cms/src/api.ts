@@ -133,7 +133,7 @@ export interface Profile {
   now?: { text: string; updated_at?: string };
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
-  projects: { name: string; url?: string; description: string; outcome: string; demo?: string; source?: string; tags: string[] }[];
+  projects: { name: string; url?: string; description: string; outcome: string; demo?: string; source?: string; cover?: string; tags: string[] }[];
   /** The site name, description and footer text on the public site; description and footer may be "". */
   site: { title: string; description: string; footer: string; aliases: string[] };
 }
@@ -160,7 +160,7 @@ export interface ImageUsage {
   byte_size: number;
   created_at: string;
   articles: { doc_id: string; title: string; state: ArticleState; places: ImagePlace[] }[];
-  profile: ("intro" | "now" | "avatar")[];
+  profile: ("intro" | "now" | "avatar" | "project")[];
   /** null for a used image, and for an unused one until the next cleanup starts its grace period. */
   delete_after: string | null;
 }

@@ -17,18 +17,66 @@ function Field({ label, error, children }: { label: string; error?: string; chil
   );
 }
 
+/** An optional picture: a file input, then what was uploaded and a button to remove it. */
+function ImageField({ label, name, image, onChange, onBusy }: { label: string; name: string; image: string; onChange: (id: string) => void; onBusy?: (busy: boolean) => void }) {
+  const [status, setStatus] = useState("");
+  const upload = async (file: File) => {
+    setStatus(`${name}上傳中…`);
+    onBusy?.(true);
+    try {
+      onChange((await api.uploadImage(file)).id);
+      setStatus("");
+    } catch (e) {
+      setStatus(`${name}上傳失敗：${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      onBusy?.(false);
+    }
+  };
+  return (
+    <div className="image-field">
+      <Field label={label}>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void upload(file);
+            e.target.value = "";
+          }}
+        />
+      </Field>
+      {status && (
+        <p className="hint" role="status">
+          {status}
+        </p>
+      )}
+      {image && (
+        <p className="image-preview">
+          <img src={`/api/images/${image}`} alt={`${name}預覽`} />
+          <button type="button" onClick={() => onChange("")}>
+            移除{name}
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Rows<K extends ListKey>({
   title,
   list,
   form,
   setForm,
   render,
+  fixed = false,
 }: {
   title: string;
   list: K;
   form: ProfileForm;
   setForm: (f: ProfileForm) => void;
   render: (row: ProfileForm[K][number], i: number, set: (row: ProfileForm[K][number]) => void) => React.ReactNode;
+  /** Keeps the rows in place while an upload is on its way to one of them. */
+  fixed?: boolean;
 }) {
   const rows = form[list] as ProfileForm[K][number][];
   const put = (next: typeof rows) => setForm({ ...form, [list]: next });
@@ -39,13 +87,13 @@ function Rows<K extends ListKey>({
         <div className="row" key={i}>
           <div className="row-fields">{render(row, i, (r) => put(rows.map((x, j) => (j === i ? r : x))))}</div>
           <div className="row-actions">
-            <button type="button" aria-label="上移" disabled={i === 0} onClick={() => put(move(rows, i, i - 1))}>
+            <button type="button" aria-label="上移" disabled={fixed || i === 0} onClick={() => put(move(rows, i, i - 1))}>
               ↑
             </button>
-            <button type="button" aria-label="下移" disabled={i === rows.length - 1} onClick={() => put(move(rows, i, i + 1))}>
+            <button type="button" aria-label="下移" disabled={fixed || i === rows.length - 1} onClick={() => put(move(rows, i, i + 1))}>
               ↓
             </button>
-            <button type="button" onClick={() => put(rows.filter((_, j) => j !== i))}>
+            <button type="button" disabled={fixed} onClick={() => put(rows.filter((_, j) => j !== i))}>
               移除
             </button>
           </div>
@@ -63,7 +111,7 @@ export function ProfilePage() {
   const [form, setForm] = useState<ProfileForm>();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [loadError, setLoadError] = useState("");
-  const [avatarStatus, setAvatarStatus] = useState("");
+  const [coverUploads, setCoverUploads] = useState(0);
 
   const load = useCallback(() => {
     setStatus({ kind: "idle" });
@@ -99,17 +147,6 @@ export function ProfilePage() {
       if (e instanceof ApiError && e.status === 409) setStatus({ kind: "conflict" });
       else if (e instanceof ApiError) setStatus({ kind: "error", message: describeError(e.status, e.body.detail, e.message) });
       else setStatus({ kind: "error", message: String(e) });
-    }
-  };
-
-  const uploadAvatar = async (file: File) => {
-    setAvatarStatus("頭像上傳中…");
-    try {
-      const { id } = await api.uploadImage(file);
-      setForm((f) => f && { ...f, avatar: id });
-      setAvatarStatus("");
-    } catch (e) {
-      setAvatarStatus(`頭像上傳失敗：${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
@@ -181,31 +218,8 @@ export function ProfilePage() {
         <Field label="所在地（可留空）">
           <input {...text("location")} maxLength={200} />
         </Field>
-        <Field label="頭像（可留空，沒有時顯示網站圖示）">
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/gif,image/webp"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void uploadAvatar(file);
-              e.target.value = "";
-            }}
-          />
-        </Field>
+        <ImageField label="頭像（可留空，沒有時顯示網站圖示）" name="頭像" image={form.avatar} onChange={(avatar) => setForm((f) => f && { ...f, avatar })} />
       </div>
-      {avatarStatus && (
-        <p className="hint" role="status">
-          {avatarStatus}
-        </p>
-      )}
-      {form.avatar && (
-        <p className="avatar">
-          <img src={`/api/images/${form.avatar}`} alt="頭像預覽" width="96" height="96" />
-          <button type="button" onClick={() => setForm({ ...form, avatar: "" })}>
-            移除頭像
-          </button>
-        </p>
-      )}
       <div className="split profile-intro">
         <textarea
           aria-label="自我介紹（Markdown）"
@@ -269,6 +283,7 @@ export function ProfilePage() {
       <Rows
         title="作品"
         list="projects"
+        fixed={coverUploads > 0}
         form={form}
         setForm={setForm}
         render={(p, i, set) => (
@@ -300,6 +315,14 @@ export function ProfilePage() {
                 onChange={(e) => set({ ...p, source: e.target.value })}
               />
             </Field>
+            <ImageField
+              label="封面圖（可留空）"
+              name="封面圖"
+              image={p.cover}
+              // Not set(): the row may be edited while the image uploads.
+              onChange={(cover) => setForm((f) => f && { ...f, projects: f.projects.map((x, j) => (j === i ? { ...x, cover } : x)) })}
+              onBusy={(busy) => setCoverUploads((n) => n + (busy ? 1 : -1))}
+            />
             <Field label="挑戰與成果（一行，可留空）">
               <input value={p.outcome} maxLength={200} onChange={(e) => set({ ...p, outcome: e.target.value })} />
             </Field>

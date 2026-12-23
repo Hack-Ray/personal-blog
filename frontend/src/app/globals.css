@@ -2020,9 +2020,77 @@ input::placeholder {
 
 .project-card {
   padding: var(--space-4);
-  background: var(--code-bg);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+}
+
+/* A cover sits above the text on phones and beside it on wider screens. */
+.project-cover {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-bottom: var(--space-3);
+  object-fit: cover;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+@media (min-width: 600px) {
+  .project-card:has(> .project-cover) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .project-cover {
+    order: 1;
+    margin: 0;
+  }
+}
+
+/* The whole card opens the project's page; its other links and the tag list stay on top of that. */
+.project-card:has(h3 a) {
+  position: relative;
+}
+
+.project-card h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.project-links a,
+.project-tags-more summary {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .project-card:has(h3 a):hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .project-card {
+      transition: 0.15s ease;
+      transition-property: transform, border-color, box-shadow;
+    }
+
+    .project-card:has(h3 a):hover {
+      transform: translateY(-2px);
+    }
+
+    /* Keep covering the 2px the card lifted from, or a pointer there would drop it and lift it again. */
+    .project-card:hover h3 a::after {
+      bottom: -3px;
+    }
+  }
 }
 
 .project-card h3 {
@@ -2074,7 +2142,8 @@ input::placeholder {
   display: none;
 }
 
-.project-tags-more[open] .tag-more {
+.project-tags-more[open] .tags-show,
+.project-tags-more:not([open]) .tags-hide {
   display: none;
 }
 
