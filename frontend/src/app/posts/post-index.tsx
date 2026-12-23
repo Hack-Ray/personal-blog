@@ -5,6 +5,9 @@ import { collectionPage } from "../../content/structured-data.ts";
 import { ArticleList } from "../article-list.tsx";
 import { JsonLd } from "../json-ld.tsx";
 
+// The ones with the most articles; more would push the articles off a phone's screen.
+const TOPICS = 8;
+
 export const pageHref = (n: number) => (n === 1 ? "/posts/" : `/posts/page/${n}/`);
 
 /** One page of /posts/; page 1 is /posts/ itself. */
@@ -19,9 +22,9 @@ export function PostIndex({ n }: { n: number }) {
         <Link href="/archive/">依年份瀏覽所有文章（可由舊到新排序）</Link>
       </p>
       {topics.length > 1 && (
-        <nav className="topic-row" aria-label="依主題瀏覽">
+        <nav aria-label="依主題瀏覽">
           <ul className="taxon-index">
-            {topics.map(({ taxon, count }) => (
+            {topics.slice(0, TOPICS).map(({ taxon, count }) => (
               <li key={taxon.slug}>
                 <Link href={`/topics/${taxon.slug}/`}>
                   {taxon.name}
@@ -29,6 +32,11 @@ export function PostIndex({ n }: { n: number }) {
                 </Link>
               </li>
             ))}
+            {topics.length > TOPICS && (
+              <li>
+                <Link href="/topics/">所有主題</Link>
+              </li>
+            )}
           </ul>
         </nav>
       )}

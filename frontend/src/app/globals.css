@@ -56,6 +56,11 @@ main * {
   scroll-margin-top: calc(var(--nav-height) + var(--space-4));
 }
 
+/* A name without spaces may be longer than the screen. */
+main {
+  overflow-wrap: break-word;
+}
+
 /* A choice in the theme menu overrides the system's. */
 :root[data-theme="light"] {
   color-scheme: light;
@@ -744,9 +749,8 @@ a:hover {
   outline: none;
 }
 
-/* An outer ring would be cut off by the boxes that scroll, or cover the language name beside the button. */
+/* An outer ring would be cut off by the scrolling sidebars, or cover the language name beside the button. */
 .toc a:focus-visible,
-.topic-row a:focus-visible,
 .repo-card:focus-visible,
 .copy-code:focus-visible {
   outline-offset: -2px;
@@ -2335,20 +2339,6 @@ input[type="search"] {
   content: "↗" / "";
   margin-left: 0.15em;
   font-size: 0.8em;
-}
-
-/* One row that scrolls sideways, so that many topics do not push the articles off a phone's screen. */
-@media (max-width: 600px) {
-  .topic-row .taxon-index {
-    flex-wrap: nowrap;
-    padding-bottom: var(--space-1);
-    overflow-x: auto;
-  }
-
-  .topic-row li {
-    flex: none;
-    max-width: 80vw;
-  }
 }
 
 /* A pinned article on the home page: always on a surface, with its image across the top. */
