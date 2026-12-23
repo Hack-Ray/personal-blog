@@ -11,6 +11,7 @@ export function feedHtml(html: string, pageUrl: string): string {
       // Both theme variants of a diagram would show, or neither, as many readers drop SVG.
       .replace(/<div class="diagram">[\s\S]*?aria-label="([^"]*)"[\s\S]*?<div class="diagram-dark">[\s\S]*?<\/svg><\/div><\/div>/g, `<p><a href="${pageUrl}">$1（到網站上看圖）</a></p>`)
       .replace(/<div class="code-bar">[\s\S]*?<\/button><\/div>/g, "")
+      .replace(/<button\b[\s\S]*?<\/button>/g, "")
       .replace(/<a class="heading-link"[^>]*><\/a>/g, "")
       .replace(/<svg\b[\s\S]*?<\/svg>/g, "")
       // Task list boxes; many readers drop form fields.

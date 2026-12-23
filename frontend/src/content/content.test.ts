@@ -308,6 +308,25 @@ test("every code block gets its language's name and a copy button that starts hi
   }
 });
 
+test("a code block shows its file name, numbers and marked lines, also in a language Shiki does not know", () => {
+  const html = renderMarkdown('```ts title="<a>.ts" {2,4-5} showLineNumbers\na\nb\nc\nd\ne\n```', "");
+  assert.match(html, /<span class="code-title">&lt;a&gt;\.ts<\/span><span>TypeScript<\/span>/);
+  assert.match(html, /<pre class="shiki [^"]*numbered"/);
+  assert.deepEqual([...html.matchAll(/<span class="(line[^"]*)">/g)].map((m) => m[1]), ["line", "line marked", "line", "line marked", "line marked"]);
+  assert.match(renderMarkdown("```nope {1}\n<b>\n```", ""), /class="line marked"><span>&#x3C;b><\/span>/);
+});
+
+test("a diff's added and removed lines are marked, but not the file names", () => {
+  const html = renderMarkdown("```diff\n--- a/x\n+++ b/x\n-old\n+new\n same\n```", "");
+  assert.deepEqual([...html.matchAll(/<span class="(line[^"]*)">/g)].map((m) => m[1]), ["line", "line", "line removed", "line added", "line"]);
+});
+
+test("only a block of more than 30 lines can be unfolded", () => {
+  const block = (lines: number) => renderMarkdown(`\`\`\`\n${Array(lines).fill("x").join("\n")}\n\`\`\``, "");
+  assert.doesNotMatch(block(30), /unfold-code|"code-block long"/);
+  assert.match(block(31), /class="code-block long".*<button type="button" class="unfold-code" aria-expanded="false">展開全部（31 行）<\/button>/s);
+});
+
 test("an image alone in its paragraph becomes a figure captioned with its escaped alt text", () => {
   assert.equal(
     renderMarkdown('![A <b> & "x"](images/a.png)', "/bp"),

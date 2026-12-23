@@ -75,3 +75,71 @@ for (const theme of ["light", "dark"]) {
     expect(violations.flatMap((v) => v.nodes.map((n) => n.failureSummary))).toEqual([]);
   });
 }
+
+test("a long code block is folded until the reader opens it, and copies whole either way", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(POST);
+  const block = page.locator(".code-block.long");
+  const button = block.getByRole("button", { name: "展開全部（33 行）" });
+  const height = async () => (await block.locator("pre").boundingBox())!.height;
+  const folded = await height();
+  await block.getByRole("button", { name: "複製程式碼" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("step 32");
+  await button.click();
+  expect(await height()).toBeGreaterThan(folded + 100);
+  await block.getByRole("button", { name: "收合" }).click();
+  expect(await height()).toBeCloseTo(folded, 0);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  // As the browser's own find does to show a match.
+  await block.locator("pre").evaluate((pre) => (pre.scrollTop = 200));
+  await expect(block.getByRole("button", { name: "收合" })).toBeVisible();
+});
+
+test("marked lines reach across the code, and line numbers are not copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(POST);
+  const block = page.locator(".code-block", { hasText: "next.config.ts" });
+  await expect(block.locator(".marked")).toHaveCount(2);
+  const [line, pre] = [(await block.locator(".marked").first().boundingBox())!, (await block.locator("pre").boundingBox())!];
+  expect(line.width).toBeGreaterThanOrEqual(pre.width - 1);
+  await block.getByRole("button", { name: "複製程式碼" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^import type .*\n\nconst config/);
+});
+
+test("without scripts a long code block is shown whole, with no buttons", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(POST);
+  await expect(page.locator(".unfold-code")).toBeHidden();
+  await expect(page.locator(".code-block.long pre")).toHaveCSS("max-height", "none");
+  await context.close();
+});
+
+test("a diagram opens larger in a dialog, by mouse and keyboard, in the active theme", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(POST);
+  const diagram = page.getByRole("button", { name: `放大圖表：${DIAGRAM}` });
+  const small = (await diagram.locator("svg:visible").boundingBox())!.width;
+  const dialog = page.locator("dialog.image-zoom");
+  await diagram.click();
+  await expect(dialog.locator("svg")).toBeVisible();
+  await expect(dialog.locator("svg")).toHaveAttribute("id", /-dark/);
+  expect((await dialog.locator("svg").boundingBox())!.width).toBeGreaterThan(small);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await diagram.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+});
+
+test("on paper the article stands alone: light, with whole code and link addresses", async ({ page }) => {
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
+  await page.goto(POST);
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  for (const hidden of ["header nav", "footer", ".unfold-code", ".copy-code", ".diagram-dark"]) await expect(page.locator(hidden).first()).toBeHidden();
+  await expect(page.locator(".diagram-light")).toBeVisible();
+  await expect(page.locator(".code-block.long pre")).toHaveCSS("max-height", "none");
+  const after = await page.locator(".article-body a.external").first().evaluate((a) => getComputedStyle(a, "::after").content);
+  expect(after).toContain("https://");
+});

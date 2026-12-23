@@ -465,10 +465,10 @@ test("body images open in a dialog that closes on click or Escape", async ({ pag
   await image.click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
+  await expect(dialog).toBeHidden();
   await image.click();
   await page.mouse.click(5, 5);
-  await expect(dialog).toHaveCount(0);
+  await expect(dialog).toBeHidden();
 });
 
 test("the back-to-top button appears after scrolling and returns to the top", async ({ page }) => {

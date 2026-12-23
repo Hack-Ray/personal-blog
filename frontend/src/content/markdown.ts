@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { SITE_ORIGIN } from "../site.ts";
 import { inlineText, slugger } from "./headings.ts";
 import { DIAGRAMS_FILE, IMAGE_SIZES_FILE } from "./load.ts";
-import { articleSyntax, diagramHtml, isMermaid } from "./article-syntax.ts";
+import { articleSyntax, type CodeInfo, codeInfo, codeLines, diagramHtml, hasLineStyles, isMermaid } from "./article-syntax.ts";
 import { type Diagrams, diagramKey } from "./diagrams.ts";
 import { allowedImage, allowedLink } from "./url-policy.ts";
 import { avifSource, type ImageInfo, responsiveAttrs } from "./responsive-images.ts";
@@ -24,22 +24,21 @@ const loaded = new Set(highlighter.getLoadedLanguages());
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const langOf = (info: string | undefined) => info?.trim().split(/\s+/)[0] ?? "";
-
 /** "ts" is shown as "TypeScript"; a language Shiki doesn't know keeps the author's word. */
 function langName(word: string): string {
   const lang = word.toLowerCase();
   return bundledLanguagesInfo.find((l) => l.id === lang || l.aliases?.includes(lang))?.name ?? word;
 }
 
-function highlight(code: string, word: string): string {
-  const lang = word.toLowerCase();
-  if (!loaded.has(lang)) return `<pre><code>${escapeHtml(code)}</code></pre>`;
+function highlight(code: string, info: CodeInfo): string {
+  const known = loaded.has(info.lang.toLowerCase());
+  if (!known && !hasLineStyles(info)) return `<pre><code>${escapeHtml(code)}</code></pre>`;
   // defaultColor false emits only --shiki-light/--shiki-dark; globals.css picks one.
   return highlighter.codeToHtml(code, {
-    lang,
+    lang: known ? info.lang.toLowerCase() : "text",
     themes: { light: "github-light-high-contrast", dark: "github-dark-default" },
     defaultColor: false,
+    transformers: [codeLines(info)],
   });
 }
 
@@ -49,10 +48,20 @@ const COPY_ICONS =
   icon("copy-icon", '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>') +
   icon("check-icon", '<path d="M5 13l4 4L19 7"/>');
 
-// The copy button stays hidden until ArticleBody's script can make it work.
-const codeBlock = (code: string, lang: string) =>
-  `<div class="code-block"><div class="code-bar"><span>${escapeHtml(langName(lang))}</span>` +
-  `<button type="button" class="copy-code" hidden>${COPY_ICONS}<span aria-live="polite">複製程式碼</span></button></div>${highlight(code, lang)}</div>\n`;
+const FOLD_LINES = 30;
+
+// The copy button stays hidden until ArticleBody's script can make it work. globals.css folds a long block only
+// where scripts run, so the text is always reachable.
+function codeBlock(code: string, info: CodeInfo): string {
+  const lines = code.split("\n").length;
+  const long = lines > FOLD_LINES;
+  const title = info.title && `<span class="code-title">${escapeHtml(info.title)}</span>`;
+  const unfold = long ? `<button type="button" class="unfold-code" aria-expanded="false">展開全部（${lines} 行）</button>` : "";
+  return (
+    `<div class="code-block${long ? " long" : ""}"><div class="code-bar">${title}<span>${escapeHtml(langName(info.lang))}</span>` +
+    `<button type="button" class="copy-code" hidden>${COPY_ICONS}<span aria-live="polite">複製程式碼</span></button></div>${highlight(code, info)}${unfold}</div>\n`
+  );
+}
 
 type ImageSizes = Record<string, ImageInfo>;
 
@@ -85,7 +94,7 @@ export function renderMarkdown(
   };
   const marked = new Marked(articleSyntax(), {
     renderer: {
-      code: ({ text, lang }) => (isMermaid(lang) ? diagram(text) : codeBlock(text, langOf(lang))),
+      code: ({ text, lang }) => (isMermaid(lang) ? diagram(text) : codeBlock(text, codeInfo(lang))),
       // Raw HTML is shown as text (articles may not run code on the page).
       html: ({ text, block }) => (block ? `<p>${escapeHtml(text.trim())}</p>\n` : escapeHtml(text)),
       // Links to other sites open in a new tab; a link around an image gets no marker.

@@ -1,4 +1,5 @@
 import { Marked, marked, type MarkedExtension, Renderer, type Token, type Tokens } from "marked";
+import type { ShikiTransformer } from "shiki/core";
 
 // Copy of frontend/src/content/article-syntax.ts (FE-023), so the preview
 // renders footnotes, callouts and diagrams like the site.
@@ -164,6 +165,17 @@ export function articleSyntax(): MarkedExtension {
           return `<section class="footnotes" aria-labelledby="${FOOTNOTES_HEADING_ID}">\n<h2 id="${FOOTNOTES_HEADING_ID}">註腳</h2>\n<ol>\n${items.join("")}</ol>\n</section>\n`;
         },
       },
+      // The one HTML tag articles may use, and only around plain text: raw HTML is shown as text (FE-013).
+      {
+        name: "kbd",
+        level: "inline",
+        start: (src) => src.match(/<kbd>/i)?.index,
+        tokenizer(src) {
+          const m = /^<kbd>([^<\n]+)<\/kbd>/i.exec(src);
+          return m ? { type: "kbd", raw: m[0], text: m[1]! } : undefined;
+        },
+        renderer: (token) => `<kbd>${escapeHtml((token as Tokens.Generic).text)}</kbd>`,
+      },
       {
         name: "blockquote",
         renderer(token) {
@@ -175,6 +187,47 @@ export function articleSyntax(): MarkedExtension {
         },
       },
     ],
+  };
+}
+
+/** The words after ```: a language, title="…", {2,4-6} for lines to mark, and showLineNumbers. */
+export interface CodeInfo {
+  lang: string;
+  title: string;
+  marked: [from: number, to: number][];
+  numbered: boolean;
+}
+
+export function codeInfo(info = ""): CodeInfo {
+  const title = /\btitle="([^"]*)"/.exec(info);
+  const rest = title ? info.replace(title[0], " ") : info;
+  const lines = /\{([\d,\s-]+)\}/.exec(rest)?.[1] ?? "";
+  const lang = /^\s*([^\s{]+)/.exec(rest)?.[1] ?? "";
+  return {
+    lang: lang === "showLineNumbers" ? "" : lang,
+    title: title?.[1]!.trim() ?? "",
+    marked: [...lines.matchAll(/(\d+)(?:\s*-\s*(\d+))?/g)].map((m) => [Number(m[1]), Number(m[2] ?? m[1])]),
+    numbered: /(?:^|\s)showLineNumbers(?:\s|$)/.test(rest),
+  };
+}
+
+/** Whether a block needs its lines in elements of their own, also in a language Shiki does not know. */
+export const hasLineStyles = ({ marked, numbered }: CodeInfo) => marked.length > 0 || numbered;
+
+/** Puts the classes for line numbers, marked lines and a diff's added and removed lines on Shiki's output. */
+export function codeLines({ lang, marked, numbered }: CodeInfo): ShikiTransformer {
+  return {
+    pre(node) {
+      if (numbered) this.addClassToHast(node, "numbered");
+    },
+    line(node, n) {
+      if (marked.some(([from, to]) => n >= from && n <= to)) this.addClassToHast(node, "marked");
+      if (lang.toLowerCase() !== "diff") return;
+      const text = this.source.split("\n")[n - 1] ?? "";
+      // "+++" and "---" name the files.
+      if (/^\+(?!\+\+ )/.test(text)) this.addClassToHast(node, "added");
+      if (/^-(?!-- )/.test(text)) this.addClassToHast(node, "removed");
+    },
   };
 }
 

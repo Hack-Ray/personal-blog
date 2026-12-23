@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { themeColors } from "../../test-fixtures/theme-colors.ts";
 import { renderMarkdown } from "./markdown.ts";
 
-const codeBg = { light: themeColors().light["code-bg"]!, dark: themeColors().dark["code-bg"]! };
+const BACKGROUNDS = ["code-bg", "code-marked", "code-added", "code-removed"] as const;
 
 const SNIPPETS = {
   ts: '// note\nconst n: number = 42;\nexport async function f<T>(x: T): Promise<string> { return `a${x}` + /re/.source; }\nclass A extends B { #p = true }',
@@ -26,13 +26,16 @@ const contrast = (a: string, b: string) => {
   return (hi! + 0.05) / (lo! + 0.05);
 };
 
-test("highlighted code meets WCAG AA contrast on the code background in both themes", () => {
+test("highlighted code meets WCAG AA contrast on every code background in both themes", () => {
   const md = Object.entries(SNIPPETS).map(([lang, code]) => `\`\`\`${lang}\n${code}\`\`\``).join("\n\n");
   const html = renderMarkdown(md, "");
   for (const theme of ["light", "dark"] as const) {
     const colors = new Set([...html.matchAll(new RegExp(`--shiki-${theme}:(#\\w{6})`, "g"))].map((m) => m[1]!));
     assert.ok(colors.size >= 6, `${theme}: expected a varied palette, got ${[...colors]}`);
-    const low = [...colors].filter((c) => contrast(c, codeBg[theme]) < 4.5).map((c) => `${c} ${contrast(c, codeBg[theme]).toFixed(2)}`);
-    assert.deepEqual(low, [], `${theme} colors under 4.5:1 on ${codeBg[theme]}`);
+    for (const name of BACKGROUNDS) {
+      const bg = themeColors()[theme][name]!;
+      const low = [...colors].filter((c) => contrast(c, bg) < 4.5).map((c) => `${c} ${contrast(c, bg).toFixed(2)}`);
+      assert.deepEqual(low, [], `${theme} colors under 4.5:1 on --${name} ${bg}`);
+    }
   }
 });

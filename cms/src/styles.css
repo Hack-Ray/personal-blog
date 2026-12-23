@@ -15,6 +15,9 @@
   --callout-important: #8250df;
   --callout-warning: #9a6700;
   --callout-caution: #d1242f;
+  --code-marked: #ecf7f5;
+  --code-added: #e6ffec;
+  --code-removed: #fff0ee;
   /* CJK comes after monospace, because those faces have proportional Latin letters. */
   --font-mono: ui-monospace, Menlo, "Cascadia Mono", "JetBrains Mono", Consolas, monospace, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei";
   font-family: system-ui, "Noto Sans TC", sans-serif;
@@ -39,6 +42,9 @@
     --callout-important: #ab7df8;
     --callout-warning: #d29922;
     --callout-caution: #f85149;
+    --code-marked: #12303a;
+    --code-added: #12301f;
+    --code-removed: #3a1a1d;
   }
 }
 
@@ -855,6 +861,69 @@ td {
   .article-body .shiki span {
     color: var(--shiki-dark);
   }
+}
+
+.article-body .shiki code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.article-body .shiki :is(.marked, .added, .removed) {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: calc(100% + 2 * 12px);
+  margin: 0 calc(-1 * 12px);
+  padding: 0 12px 0 calc(12px - 3px);
+  border-left: 3px solid var(--accent);
+  background: var(--code-marked);
+}
+
+.article-body .shiki .added {
+  border-color: var(--callout-tip);
+  background: var(--code-added);
+}
+
+.article-body .shiki .removed {
+  border-color: var(--callout-caution);
+  background: var(--code-removed);
+}
+
+/* Drawn by the stylesheet, so copying the code leaves the numbers out. */
+.article-body .shiki.numbered code {
+  counter-reset: line;
+}
+
+.article-body .shiki.numbered .line::before {
+  counter-increment: line;
+  content: counter(line) / "";
+  display: inline-block;
+  min-width: 2ch;
+  margin-right: 2ch;
+  color: var(--muted);
+  text-align: right;
+}
+
+.article-body kbd {
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--code-bg);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.article-body .code-title {
+  margin: 1em 0 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+}
+
+.article-body .code-title + pre {
+  margin-top: 0;
 }
 
 .article-body :not(pre) > code {

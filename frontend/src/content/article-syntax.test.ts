@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { diagramSvg, diagramTitle, mermaidSources } from "./article-syntax.ts";
+import { codeInfo, diagramSvg, diagramTitle, mermaidSources } from "./article-syntax.ts";
 import { diagramKey } from "./diagrams.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { plainText } from "./plain-text.ts";
@@ -137,4 +137,16 @@ test("a table sits in a box that scrolls and can take the focus, with alignment 
   assert.match(html, /<th align="center">B<\/th>/);
   assert.match(html, /<td><code>x<\/code><\/td>\n<td align="center"><strong>y<\/strong><\/td>/);
   assert.match(html, /<\/table>\n<\/div>\n$/);
+});
+
+test("<kbd> around plain text is a key; any other use of the tag stays text", () => {
+  assert.equal(render("按 <kbd>Ctrl</kbd>+<kbd>&</kbd>").trim(), "<p>按 <kbd>Ctrl</kbd>+<kbd>&amp;</kbd></p>");
+  for (const md of ["<kbd onclick=x>a</kbd>", "a <kbd>b", "a <kbd><b>x</b></kbd>"]) assert.doesNotMatch(render(md), /<kbd/);
+});
+
+test("the words after a code fence give a language, a title, marked lines and line numbers in any order", () => {
+  assert.deepEqual(codeInfo('ts title="a {1}.ts" {3, 5-7} showLineNumbers'), { lang: "ts", title: "a {1}.ts", marked: [[3, 3], [5, 7]], numbered: true });
+  assert.deepEqual(codeInfo("js{2}"), { lang: "js", title: "", marked: [[2, 2]], numbered: false });
+  assert.deepEqual(codeInfo('title="x"'), { lang: "", title: "x", marked: [], numbered: false });
+  assert.deepEqual(codeInfo(), { lang: "", title: "", marked: [], numbered: false });
 });
