@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { highlight, search, terms } from "../content/search.ts";
 import { BASE_PATH } from "../site.ts";
-import { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, startSearch } from "./search/load-index.ts";
+import { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, prefetchSearch, startSearch } from "./search/load-index.ts";
 import { Highlight } from "./search/highlight.tsx";
 import { SearchStatus } from "./search/search-status.tsx";
 import { onQueryChange, readQuery, writeQuery } from "./search/query.ts";
@@ -91,6 +91,7 @@ export function HeaderSearch() {
       data-open={open || undefined}
       data-own-row={onSearchPage || undefined}
       onSubmit={(e) => onSearchPage && e.preventDefault()}
+      onPointerEnter={prefetchSearch}
       onFocus={() => setOpen(true)}
       onBlur={(e) => {
         // relatedTarget is null on a tap; only a Tab out of the form closes here.

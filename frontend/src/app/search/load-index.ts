@@ -39,6 +39,7 @@ function readChunk(data: ChunkJson, docs: readonly PreparedSearchDoc[], position
 export function createSearchStore(fetcher: typeof fetch = (...args) => fetch(...args), basePath = BASE_PATH) {
   let snapshot = IDLE;
   let metadata: Metadata | undefined;
+  let metadataRequest: Promise<Metadata> | undefined;
   let docs: readonly PreparedSearchDoc[] = [];
   let cursor = 0;
   let active: Promise<void> | undefined;
@@ -59,11 +60,22 @@ export function createSearchStore(fetcher: typeof fetch = (...args) => fetch(...
     return response.json();
   }
 
+  /** One download, shared by a prefetch and the search that follows it; a failed one can be tried again. */
+  function loadMetadata(): Promise<Metadata> {
+    metadataRequest ??= request<MetadataJson>("/search-metadata.json", { cache: "no-store" })
+      .then(readMetadata)
+      .catch((error) => {
+        metadataRequest = undefined;
+        throw error;
+      });
+    return metadataRequest;
+  }
+
   async function run() {
     try {
       if (!metadata) {
         publish({ phase: "metadata-loading", docs: [] });
-        metadata = readMetadata(await request<MetadataJson>("/search-metadata.json", { cache: "no-store" }));
+        metadata = await loadMetadata();
         docs = metadata.docs;
       }
       publish({ phase: cursor === metadata.years.length ? "complete" : "bodies", ...available() });
@@ -88,6 +100,10 @@ export function createSearchStore(fetcher: typeof fetch = (...args) => fetch(...
     },
     getSearchSnapshot: () => snapshot,
     getServerSearchSnapshot: () => IDLE,
+    /** Downloads only the metadata, ahead of a likely search. A failure shows when the search starts. */
+    prefetchSearch() {
+      loadMetadata().catch(() => {});
+    },
     startSearch(): Promise<void> {
       if (snapshot.phase === "complete") return Promise.resolve();
       active ??= Promise.resolve().then(run).finally(() => { active = undefined; });
@@ -96,4 +112,4 @@ export function createSearchStore(fetcher: typeof fetch = (...args) => fetch(...
   };
 }
 
-export const { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, startSearch } = createSearchStore();
+export const { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, prefetchSearch, startSearch } = createSearchStore();

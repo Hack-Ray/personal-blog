@@ -78,6 +78,14 @@ test("a reader can report a mistake in an article as a GitHub issue", async ({ p
   expect(url.searchParams.get("body")).toContain("https://example.com/personal-blog/posts/");
 });
 
+test("pointing at the search box downloads the search metadata before it has the focus", async ({ page }) => {
+  await page.goto("./");
+  const metadata = page.waitForRequest(/\/search-metadata\.json$/);
+  await page.getByRole("searchbox", { name: "搜尋文章" }).hover();
+  await metadata;
+  await expect(page.getByRole("searchbox", { name: "搜尋文章" })).not.toBeFocused();
+});
+
 test("Ctrl+K moves to the search box from anywhere on the page, which shows the shortcut while empty", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const box = page.getByRole("searchbox", { name: "搜尋文章" });

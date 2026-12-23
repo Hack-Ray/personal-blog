@@ -96,6 +96,34 @@ test("failure retains useful results and retry resumes only the failed year", as
   assert.deepEqual(results(store, "oldbody"), [{ docId: "old", score: 1 }]);
 });
 
+test("a prefetch downloads the metadata once, quietly, for the search that follows", async () => {
+  const store = controlled();
+  store.prefetchSearch();
+  store.prefetchSearch();
+  await setImmediate();
+  assert.equal(store.requests.length, 1);
+  assert.equal(store.getSearchSnapshot().phase, "idle");
+  void store.startSearch();
+  store.requests[0].resolve(Response.json(metadata));
+  await setImmediate();
+  assert.equal(store.getSearchSnapshot().phase, "bodies");
+  assert.deepEqual(store.requests.map((r) => r.url), ["/search-metadata.json", `/search-data/${metadata.years[0].asset}/chunk.json`]);
+});
+
+test("a failed prefetch stays quiet, and the search tries again", async () => {
+  const store = controlled();
+  store.prefetchSearch();
+  store.requests[0].reject(new Error("offline"));
+  await setImmediate();
+  assert.equal(store.getSearchSnapshot().phase, "idle");
+  void store.startSearch();
+  await setImmediate();
+  assert.equal(store.requests.length, 2);
+  store.requests[1].resolve(Response.json(metadata));
+  await setImmediate();
+  assert.equal(store.getSearchSnapshot().phase, "bodies");
+});
+
 test("metadata failure is retryable without publishing invalid documents", async () => {
   const store = controlled();
   const run = store.startSearch();
