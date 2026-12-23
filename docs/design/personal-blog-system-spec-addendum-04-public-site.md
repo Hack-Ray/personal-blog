@@ -62,6 +62,7 @@
   - mapping 用 `specific`，字串是文章的 `doc_id`，並開啟嚴格匹配。改標題、網域或 basePath 都不會換到另一個討論串。
   - 主題跟隨系統深淺模式，介面語言 zh-TW，延遲載入。
   - repo 或分類的 ID 沒有設定時不顯示留言區。
+  - giscus 載入後，留言區上方有一句話邀請讀者用 GitHub 帳號留言；載入失敗時不顯示。
 - **Consequences**：討論串在第一則留言時由 giscus 建立，標題就是 `doc_id`。留言者需要 GitHub 帳號。
 
 ### FE-007：關於頁內容由 CMS 編輯

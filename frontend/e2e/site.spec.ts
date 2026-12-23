@@ -867,8 +867,11 @@ test("the blocks after an article's text are each set off by a line and the same
   await page.goto(FASTAPI_POST);
   const comments = page.locator(".comments");
   await expect(comments).toHaveCSS("border-top-width", "0px");
+  const invitation = comments.getByText("歡迎用 GitHub 帳號留言");
+  await expect(invitation).toBeHidden(); // nothing to comment in yet
   // Stands in for the giscus frame.
   await comments.evaluate((section) => section.append(document.createElement("iframe")));
+  await expect(invitation).toBeVisible();
   const styles = await page.locator(".related, .post-nav, .share, .comments").evaluateAll((blocks) =>
     blocks.map((b) => {
       const { marginTop, paddingTop, borderTop } = getComputedStyle(b);

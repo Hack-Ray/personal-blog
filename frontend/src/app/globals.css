@@ -1264,6 +1264,14 @@ pre {
   border-top: 1px solid var(--border);
 }
 
+.comments > p {
+  margin: 0 0 var(--space-4);
+}
+
+.comments:not(:has(iframe)) > p {
+  display: none;
+}
+
 .post-nav {
   display: flex;
   justify-content: space-between;
