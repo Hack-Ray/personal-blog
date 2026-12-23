@@ -17,9 +17,9 @@
   /* Brand accent for decoration and state; links keep --link. Forks change these two. */
   --accent: #0f766e;
   --accent-soft: #e6f4f2;
-  /* Spacing scale: multiples of 4px. */
   /* CJK comes after monospace, because those faces have proportional Latin letters. */
   --font-mono: ui-monospace, Menlo, "Cascadia Mono", "JetBrains Mono", Consolas, monospace, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei";
+  /* Spacing scale: multiples of 4px. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -162,7 +162,7 @@ h3 {
 }
 
 /* Even out heading lines and keep a lone word off a paragraph's last line. */
-:is(h1, h2, h3) {
+:is(h1, h2, h3, h4, h5, h6) {
   line-height: 1.3;
   text-wrap: balance;
 }

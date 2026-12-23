@@ -168,6 +168,8 @@ test("paragraphs are set looser than lists, and lists looser than code and headi
   expect(await lineHeight(".article-body pre code")).toBe(1.6);
   expect(await lineHeight(".article-body h2")).toBe(1.3);
   expect(await lineHeight("h1")).toBe(1.3);
+  await page.locator(".article-body").evaluate((e) => e.append(document.createElement("h4")));
+  expect(await lineHeight(".article-body h4")).toBe(1.3);
 });
 
 test("a long identifier or URL in article text wraps instead of widening the page on phones", async ({ page }) => {
