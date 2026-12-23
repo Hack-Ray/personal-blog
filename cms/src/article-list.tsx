@@ -3,6 +3,7 @@ import { ACCESS_LOGOUT, api, type ArticleState, type ArticleSummary, type SignIn
 import { copyOf } from "./article-copy.ts";
 import { type ArticleFilter, NO_FILTER, distinctTaxa, filterArticles, isFiltering } from "./article-filter.ts";
 import { STATE_LABEL } from "./labels.ts";
+import { SystemStatusLine } from "./system-status-line.tsx";
 import { writingReminder } from "./writing-reminder.ts";
 
 type Tab = "live" | "pending_deletion";
@@ -148,6 +149,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
           )}
         </nav>
       </div>
+      <SystemStatusLine />
       <div role="tablist" className="tabs">
         <button type="button" role="tab" aria-selected={tab === "live"} onClick={() => setTab("live")}>
           所有文章

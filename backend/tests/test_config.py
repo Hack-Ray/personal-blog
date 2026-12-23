@@ -56,6 +56,13 @@ def test_each_setting_overrides_the_environment_default():
     assert (s.cookie_secure, s.enable_docs, s.backup_every_hours) == (False, True, 12)
 
 
+def test_a_cloud_cms_logs_json_and_a_local_one_text():
+    assert (config.load(CLOUD).log_format, config.load({}).log_format) == ("json", "text")
+    assert config.load({"LOG_FORMAT": "json"}).log_format == "json"
+    with pytest.raises(config.ConfigError, match="LOG_FORMAT must be one of text, json"):
+        config.load({"LOG_FORMAT": "xml"})
+
+
 def test_a_local_cms_backs_up_daily_and_a_cloud_one_leaves_it_to_the_host():
     assert config.load({}).backup_every_hours == 24
     assert config.load({"BACKUP_EVERY_HOURS": "0"}).backup_every_hours == 0
