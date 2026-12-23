@@ -237,14 +237,14 @@ h3 {
 }
 
 /* At the top of the text or a callout, or right under another heading, there is nothing to set apart. */
-/* The opening paragraph, a little larger as the way in. */
-article > .article-body > p:first-child {
-  font-size: 1.1em;
-}
-
 .article-body > :is(h2, h3, h4, h5, h6):first-child,
 .article-body :is(h2, h3, h4, h5, h6, .callout-title) + :is(h2, h3, h4, h5, h6) {
   margin-top: 1em;
+}
+
+/* The opening paragraph, a little larger as the way in. */
+article > .article-body > p:first-child {
+  font-size: 1.1em;
 }
 
 /* Shows where a link to a section landed, then fades. The shadow pads the colour without moving the text. */
@@ -1098,6 +1098,14 @@ main:has(> article) > .github-pinned {
 .article-list li > div {
   flex: 1;
   min-width: 0;
+}
+
+/* A name without spaces may be longer than the screen or its card. */
+.article-list,
+.taxon-index,
+.archive-list,
+.series {
+  overflow-wrap: anywhere;
 }
 
 /* The title link stretches over the whole card; topic and tag links sit above it. */
@@ -2328,6 +2336,20 @@ input[type="search"] {
   font-size: 0.8em;
 }
 
+/* One row that scrolls sideways, so that many topics do not push the articles off a phone's screen. */
+@media (max-width: 600px) {
+  .topic-row .taxon-index {
+    flex-wrap: nowrap;
+    padding-bottom: var(--space-1);
+    overflow-x: auto;
+  }
+
+  .topic-row li {
+    flex: none;
+    max-width: 80vw;
+  }
+}
+
 /* A pinned article on the home page: always on a surface, with its image across the top. */
 .article-list .pinned-card {
   flex-direction: column;
@@ -2793,5 +2815,13 @@ input[type="search"] {
 
   .topic-chip {
     border: 1px solid;
+  }
+
+  .series-progress {
+    border: 1px solid;
+  }
+
+  .series-progress > span {
+    background: Highlight;
   }
 }
