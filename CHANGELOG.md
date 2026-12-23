@@ -14,6 +14,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   New optional Actions variable `FEEDBACK_REPO`: the repository behind the report-a-mistake link and `security.txt`. It defaults to your fork when that is public and has Issues on; turn Issues off to hide the link.
 - 雲端 CMS 的 log 預設改成一行一個 JSON 物件。有工具在讀原本的文字格式時，設 `LOG_FORMAT=text`。
   A cloud CMS now writes its log as one JSON object per line. Set `LOG_FORMAT=text` if something reads the old text format.
+- 部署後會以 IndexNow 通知 Bing 等搜尋引擎哪些頁面變了。不想通知時，把 Actions variable `INDEXNOW` 設為 `off`。
+  Each deploy tells Bing and other search engines through IndexNow which pages changed. Set the Actions variable `INDEXNOW` to `off` to stop that.
 - 網站的外觀改變很多。同步前可以先在本機建置，確認你的內容看起來正常。
   The site looks quite different. Build it locally with your content before you sync, to check how it looks.
 
@@ -27,6 +29,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Code blocks with file names, line numbers, marked lines and diffs, folded when long; zoomable diagrams; print styles.
 - 寬螢幕上註腳顯示在內文旁；選取文字可以複製那一段的連結；標題寫 `wide` 的圖片可以比內文寬。
   Footnotes beside the text on wide screens; links to a selected passage; images titled `wide` may be wider than the text.
+- 超過 2 年沒有更新的文章會提醒內容可能過時。
+  Articles not updated for 2 years say that they may be out of date.
 - 圖片輸出多種寬度與 AVIF；RSS 有全文；`llms.txt`、`security.txt`。
   Images in several widths and AVIF; full-text RSS; `llms.txt` and `security.txt`.
 - 每個主題的 RSS、JSON Feed（`/feed.json`）、年度回顧頁（`/archive/<年>/`）；文章可以直接顯示 GitHub 上的程式碼；關於頁可以寫「最近在做的事」。
