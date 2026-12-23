@@ -10,6 +10,7 @@ import { readingMinutes } from "../../../content/reading.ts";
 import { excerptOf } from "../../../content/card.ts";
 import { hasGeneratedShareImage, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageOf } from "../../../content/share-image.ts";
 import { ArticleHeader } from "./article-header.tsx";
+import { AuthorCard } from "./author-card.tsx";
 import { absoluteUrl, BASE_PATH, siteOg } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
 import { JsonLd } from "../../json-ld.tsx";
@@ -118,6 +119,7 @@ export default async function PostPage({ params }: Props) {
       )}
       {toc.length > 0 && <ArticleToc headings={toc} />}
       <ArticleBody html={renderMarkdown(a.markdown, BASE_PATH)} />
+      <AuthorCard author={loadSiteContent().profile} />
       {relatedArticles.length > 0 && (
         <section className="related" aria-labelledby="related-title">
           <h2 id="related-title">相關文章</h2>
