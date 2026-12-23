@@ -18,8 +18,8 @@
 
    | 改到 | 指令 |
    | --- | --- |
-   | `frontend/` | `npm test && npm run typecheck && npm run build`，版面或互動再跑 `npm run test:e2e` |
-   | `cms/` | `npm test && npm run build` |
+   | `frontend/` | `npm test && npm run typecheck && npm run lint && npm run build`，版面或互動再跑 `npm run test:e2e` |
+   | `cms/` | `npm test && npm run lint && npm run build`，版面或互動再跑 `npm run test:e2e`（需要 PostgreSQL） |
    | `backend/` | `uv run ruff check && uv run ruff format --check && uv run pytest -n auto`（需要 PostgreSQL，見 `README.md`） |
 
    CI 用 `npm run test:coverage` 跑前兩者的單元測試，另外檢查覆蓋率門檻；低於門檻時補上測試，不要調低門檻。

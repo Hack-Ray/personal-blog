@@ -1,0 +1,75 @@
+// Lint rules for frontend/ and cms/ (`npm run lint` in either). Biome only
+// checks here: the formatter and import sorting are off, so it rewrites nothing.
+// A rule is off when what it reports is deliberate in this code base.
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  // Skips what git ignores: builds, generated files, copied images.
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!**/*.svg"] },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "rules": {
+      "a11y": {
+        // The axe tests check the rendered pages. These rules read one JSX tag at a
+        // time, so they also report delegated clicks, scrollable regions that need
+        // tabIndex, comboboxes, and labels whose input comes from a child component.
+        "noAriaHiddenOnFocusable": "off",
+        "noAutofocus": "off",
+        "noLabelWithoutControl": "off",
+        "noNoninteractiveElementToInteractiveRole": "off",
+        "noNoninteractiveTabindex": "off",
+        "noStaticElementInteractions": "off",
+        "useAnchorContent": "off",
+        "useFocusableInteractive": "off",
+        "useKeyWithClickEvents": "off",
+        "useSemanticElements": "off",
+        "useValidAnchor": "off"
+      },
+      "correctness": {
+        // An effect may list a value only to run again when it changes. A missing one is still an error.
+        "useExhaustiveDependencies": { "level": "error", "options": { "reportUnnecessaryDependencies": false } }
+      },
+      "performance": {
+        // next/image needs a server; the site is a static export.
+        "noImgElement": "off"
+      },
+      "style": {
+        "noDescendingSpecificity": "off",
+        "noNonNullAssertion": "off",
+        "useTemplate": "off"
+      },
+      "suspicious": {
+        // The keys are positions in lists that are never reordered.
+        "noArrayIndexKey": "off",
+        "noAssignInExpressions": "off",
+        // They match the characters that XML and URLs must not contain.
+        "noControlCharactersInRegex": "off",
+        "noNonNullAssertedOptionalChain": "off",
+        "useIterableCallbackReturn": { "level": "error", "options": { "checkForEach": false } }
+      }
+    }
+  },
+  "overrides": [
+    {
+      // The only places that insert HTML. Each gets it from our own Markdown renderer or constants (FE-013).
+      "includes": [
+        "frontend/src/app/article-body.tsx",
+        "frontend/src/app/json-ld.tsx",
+        "frontend/src/app/layout.tsx",
+        "cms/src/editor.tsx",
+        "cms/src/profile-page.tsx"
+      ],
+      "linter": { "rules": { "security": { "noDangerouslySetInnerHtml": "off" } } }
+    },
+    {
+      "includes": ["**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "complexity": { "noAdjacentSpacesInRegex": "off" },
+          "suspicious": { "noPrototypeBuiltins": "off", "noTemplateCurlyInString": "off" }
+        }
+      }
+    }
+  ]
+}

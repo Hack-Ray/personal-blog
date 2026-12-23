@@ -157,7 +157,7 @@ export interface AnalyticsReport {
   top_pages: SearchItem[];
 }
 
-export interface HostDay {
+interface HostDay {
   day: string;
   /** Percent; null when CloudWatch has no datapoint for the day. */
   cpu_average: number | null;

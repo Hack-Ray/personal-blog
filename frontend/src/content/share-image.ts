@@ -24,7 +24,7 @@ export const ICON_SIZE = 64;
 export const ICON_POSITION = { left: PADDING, top: 56 };
 
 // A CJK-capable family first; the macOS and Windows names let a local build look the same.
-export const FONT_FAMILY = "'Noto Sans CJK TC', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
+const FONT_FAMILY = "'Noto Sans CJK TC', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
 
 const BACKGROUND = "#0d1117";
 const ACCENT = "#4493f8";

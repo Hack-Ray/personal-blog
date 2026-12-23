@@ -43,7 +43,10 @@ export const giscusTheme = (theme: Theme): string => (theme === "system" ? "pref
 
 function syncThemeColor(theme: Theme): void {
   let meta = document.getElementById(OVERRIDE) as HTMLMetaElement | null;
-  if (theme === "system") return meta?.remove();
+  if (theme === "system") {
+    meta?.remove();
+    return;
+  }
   if (!meta) {
     meta = Object.assign(document.createElement("meta"), { name: "theme-color", id: OVERRIDE });
     document.head.prepend(meta);

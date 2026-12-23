@@ -355,13 +355,14 @@ stateDiagram-v2
 
 | Workflow | 觸發 | 內容 |
 |---|---|---|
-| `ci.yml` | pull_request、`workflow_call`（push 到 main 時由 `deploy.yml` 呼叫） | **frontend**：單元測試與覆蓋率門檻、typecheck、build、`verify-site.sh`、`check-links`、`check-budget`（頁面位元組預算）、Playwright（含 axe 無障礙檢查）、Lighthouse（僅影響效能的異動或手動指定時執行；報告以 artifact 上傳）、空 Snapshot build。覆蓋率以外的門檻都在 `frontend/quality-budget.json`（FE-021）。覆蓋率門檻寫在兩個 `package.json` 的 `test:coverage`，比現況低一點；只算 `.ts` 模組，元件（`.tsx`）由瀏覽器測試檢查。`frontend/src/content` 與 `cms/src` 第一層沒有測試的新模組也算進去（`every-module.test.ts`）。**cms**：測試與覆蓋率門檻、build、Playwright（登入、建立、儲存、發布、409 衝突；`cms/e2e/serve.sh` 用拋棄式資料庫啟動真正的後端，沒有 GitHub 憑證）。**backend**：Postgres 16 service、`ruff check`、`ruff format --check`、pytest（也安裝 frontend，因為 `test_exporter` 用前端 parser 驗證匯出結果） |
+| `ci.yml` | pull_request、`workflow_call`（push 到 main 時由 `deploy.yml` 呼叫） | **frontend**：單元測試與覆蓋率門檻、typecheck、build、`verify-site.sh`、`check-links`、`check-budget`（頁面、圖片與搜尋索引的位元組預算）、Playwright（含 axe 無障礙檢查）、Lighthouse（僅影響效能的異動或手動指定時執行；報告以 artifact 上傳）、空 Snapshot build。覆蓋率以外的門檻都在 `frontend/quality-budget.json`（FE-021）。覆蓋率門檻寫在兩個 `package.json` 的 `test:coverage`，比現況低一點；只算 `.ts` 模組，元件（`.tsx`）由瀏覽器測試檢查。`frontend/src/content` 與 `cms/src` 第一層沒有測試的新模組也算進去（`every-module.test.ts`）。**cms**：測試與覆蓋率門檻、build、Playwright（登入、建立、儲存、發布、409 衝突，以及每一頁的 axe 無障礙檢查；`cms/e2e/serve.sh` 用拋棄式資料庫啟動真正的後端，沒有 GitHub 憑證）。**backend**：Postgres 16 service、`ruff check`、`ruff format --check`、pytest（也安裝 frontend，因為 `test_exporter` 用前端 parser 驗證匯出結果） |
 | `deploy.yml` | push 到 main、`workflow_dispatch`（`content_sha`） | **ci**：只在 push 時呼叫 `ci.yml`。**site-changes**：只在 push 時執行，比對 `github.event.before` 與這次 commit，有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 才輸出 `changed=true`；找不到前一個 commit 時也視為有改。**build**：push 時只在 site-changes 不是 `false` 時執行，`workflow_dispatch` 一律執行；checkout 程式於觸發的 ref、checkout 內容 repo 於 `content_sha`（沒給就用 HEAD）到 `site-data`、`configure-pages`、`npm ci && npm run build`、`check-links.ts`、上傳 `frontend/out`。**deploy**：build 成功且 ci 成功或被 skip 時執行；`ls-remote` 內容 HEAD，等於建置的 commit 才執行 `Deploy to GitHub Pages` |
 | `deploy-alert.yml` | `Deploy site` 在 `main` 的 run 結束時（`workflow_run`） | 失敗時開一個「網站部署失敗」issue，附 run 連結與失敗的工作（這次 push 不需要部署網站時不開）；issue 還開著時改為留言；之後真的部署到 Pages 的 run 會關閉它。部署成功後另外看 `github-pages` artifact 的大小，超過 700 MB（Pages 上限是 1 GB）時開 issue 提醒，低於時關閉；並在這個 run 的摘要列出最近 10 次 build 的秒數，這次比平常慢很多時加上警告。獨立於 `deploy.yml`，所以不影響部署時間，也不改變 CMS 讀到的結果；不 checkout 程式碼 |
 | `token-expiry.yml` | 每週一 01:00 UTC | 只用於 personal token：設了 `APP_CLIENT_ID` 時整個 job 略過。讀 `CONTENT_REPO_TOKEN` 的 `github-authentication-token-expiration` header，30 天內到期或請求失敗時開 issue（已有未關閉的就不重開） |
 | `external-links.yml` | 每週一 02:00 UTC、`workflow_dispatch` | 讀內容 repo，用 `frontend/scripts/check-external-links.ts` 請求已發布文章與關於頁的每個外部連結。404、410、5xx 與連不上（重試兩次）算失效，寫進一個 issue；下次檢查會更新它，全部正常時關閉。401、403、429 等拒絕自動檢查的回應不算失效。不影響部署 |
 | `visual-diff.yml` | 改到 `frontend/` 的 PR | 用範例內容各建置一次修改前與修改後的網站，用同一個瀏覽器截圖（11 個頁面、手機與桌面、淺色與深色），在 run 的摘要列出外觀不同的頁面，對照圖放在 artifact。只給人判斷，有差異不會失敗；不存基準圖，所以改版面時沒有圖要更新 |
 | `cms-image.yml` | 改到 Dockerfile、backend、cms 的 PR 與 push 到 `main`；也被 `cms-deploy.yml` 呼叫 | 建 Docker image、跑 migration、測 backup／restore、探測 `/healthz` |
+| `lint.yml` | pull_request、push 到 main | `frontend/` 與 `cms/` 各自跑 `npm run lint`：Biome 的 lint 規則（根目錄 `biome.jsonc`，不改寫檔案、不檢查排版）與 knip（沒有用到的檔案、export 與套件）。獨立於 `ci.yml`，所以不影響部署 |
 | `codeql.yml` | pull_request、push 到 main、每週一 01:30 UTC | 用 CodeQL 掃描 TypeScript、Python 與 workflow，結果在 repo 的 Security 頁。不影響部署；private repo 會略過。 |
 | `cms-deploy.yml` | push `cms-v*` tag | repo variable `CMS_DEPLOY_ENABLED=true` 時才執行：先跑 `ci.yml` 與 `cms-image.yml`，兩者都通過才建置並發布 image，再依 `CMS_DEPLOY_VIA` 經 Tailscale SSH（預設）或 AWS SSM Run Command（OIDC 取得短期憑證，輪詢結果最多 35 分鐘）在主機執行 `deploy-cloud.sh`（`docs/cms-deployment.md`、`docs/cloud-ec2.md`、`docs/cloud-tailscale.md`）。預設停用；作者的 repo 已啟用並設 `CMS_DEPLOY_VIA=ssm` |
 
@@ -433,7 +434,7 @@ frontend/
   sample-site-data/ 本機與 CI 用的範例 Snapshot（3 篇已發布、1 篇封存、2 張圖）
   test-fixtures/    跨專案共用的測試資料
   e2e/              Playwright
-.github/workflows/  ci.yml、deploy.yml、token-expiry.yml、cms-image.yml、cms-deploy.yml、codeql.yml、external-links.yml
+.github/workflows/  ci.yml、lint.yml、deploy.yml、token-expiry.yml、cms-image.yml、cms-deploy.yml、codeql.yml、external-links.yml
 Dockerfile          CMS image（後端與建置好的 CMS）
 ```
 

@@ -31,7 +31,7 @@ export interface PublishedArticle extends ArticleUrls {
   pinnedAt?: Date;
 }
 
-export interface ArchivedArticle extends ArticleUrls {
+interface ArchivedArticle extends ArticleUrls {
   state: "archived";
   docId: DocId;
 }

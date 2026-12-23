@@ -6,7 +6,7 @@ import { wordCount } from "./reading.ts";
 import { shareImageOf } from "./share-image.ts";
 
 /** schema.org Person for the site's author, described by the About page. */
-export function person(profile: Pick<Profile, "name" | "links">) {
+function person(profile: Pick<Profile, "name" | "links">) {
   // The profile's other accounts, so Google can tell this author from others with the same name.
   const sameAs = profile.links.map((l) => l.url).filter((u) => u.startsWith("https://"));
   return { "@type": "Person", name: profile.name, url: absoluteUrl("/about/"), ...(sameAs.length > 0 && { sameAs }) } as const;
@@ -69,7 +69,7 @@ export function webSite(site: Profile["site"]) {
 }
 
 /** schema.org ItemList of the articles a page lists, in its order. */
-export function itemList(articles: PublishedArticle[]) {
+function itemList(articles: PublishedArticle[]) {
   return {
     "@type": "ItemList",
     numberOfItems: articles.length,

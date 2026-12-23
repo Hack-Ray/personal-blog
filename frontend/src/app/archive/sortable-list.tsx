@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-export type ArchiveEntry = { key: string; title: string; href: string; dateTime: string; day: string };
+type ArchiveEntry = { key: string; title: string; href: string; dateTime: string; day: string };
 export type ArchiveYears = { year: number; months: { month: number; entries: ArchiveEntry[] }[] }[];
 
 const reversed = (years: ArchiveYears): ArchiveYears =>
