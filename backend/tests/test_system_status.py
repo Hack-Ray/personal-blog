@@ -86,10 +86,16 @@ def test_an_update_that_stopped_before_making_a_release_shows_until_the_next_one
         assert report().deploy.job_failed is failed
 
 
-def add_failed_job(id_):
+def add_failed_job(id_, detail=None):
     with SessionLocal() as s:
-        s.add(ReleaseJob(id=id_, action="create", status="failed"))
+        s.add(ReleaseJob(id=id_, action="create", status="failed", detail=detail))
         s.commit()
+
+
+def test_a_second_click_does_not_hide_the_failure_before_it(folder):
+    add_failed_job("1")
+    add_failed_job("2", f"{release.JUST_STARTED}; try again in 9 seconds")
+    assert report().deploy.job_failed is True
 
 
 def test_a_release_newer_than_the_failed_job_ends_the_warning(folder):

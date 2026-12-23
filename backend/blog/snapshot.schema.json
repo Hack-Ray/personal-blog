@@ -217,6 +217,22 @@
         "intro": {
           "type": "string"
         },
+        "now": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "updated_at": {
+              "$ref": "#/$defs/dateTime"
+            }
+          },
+          "required": [
+            "text",
+            "updated_at"
+          ],
+          "additionalProperties": false
+        },
         "links": {
           "type": "array",
           "items": {

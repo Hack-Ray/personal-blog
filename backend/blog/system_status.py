@@ -69,11 +69,11 @@ def _backup(now: datetime) -> BackupStatus:
 
 
 def _job_failed(session: Session, latest: Release | None) -> bool:
-    job = next(iter(release_jobs.recent(session)), None)
-    # A second click right after an update is turned away; the update itself is not affected.
-    if job is None or job.status != "failed" or (job.detail or "").startswith(release.JUST_STARTED):
+    # A second click right after an update is turned away, which says nothing about the update itself.
+    job = next((j for j in release_jobs.recent(session) if not (j.detail or "").startswith(release.JUST_STARTED)), None)
+    if job is None or job.status != "failed":
         return False
-    # Ids sort by time: a release newer than the job came from somewhere else, such as `adopt` after a restore.
+    # Ids sort by time: a release newer than the job came from somewhere else, such as `after-restore`.
     return latest is None or latest.id <= max(job.id, job.release_id or "")
 
 

@@ -45,6 +45,7 @@ FULL = {
         "location": "Taipei",
         "avatar": IMAGE,
         "intro": "Intro",
+        "now": {"text": "Now", "updated_at": "2026-10-04T00:00:00Z"},
         "links": [{"label": "Mail", "url": "mailto:me@example.com"}],
         "experience": [{"role": "Engineer", "organization": "", "period": "", "description": ""}],
         "projects": [
