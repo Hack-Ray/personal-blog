@@ -12,6 +12,9 @@ export const IMAGE_SIZES_FILE = resolve(".generated/image-sizes.json");
 /** The snapshot's Mermaid diagrams as SVG, keyed by diagramKey; written by scripts/render-diagrams.ts. */
 export const DIAGRAMS_FILE = resolve(".generated/diagrams.json");
 
+/** Written by scripts/fetch-code-snippets.ts. */
+export const SNIPPETS_FILE = resolve(".generated/code-snippets.json");
+
 function readJson(path: string): unknown {
   if (!existsSync(path)) throw new ContentError(`${path}: file not found`);
   try {

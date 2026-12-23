@@ -222,7 +222,11 @@ def test_image_kept_while_a_published_version_references_it(client):
 
 
 def profile_with_intro(client, intro):
-    content = {**client.get("/api/profile").json()["content"], "intro": intro}
+    save_profile(client, intro=intro)
+
+
+def save_profile(client, **changes):
+    content = {**client.get("/api/profile").json()["content"], **changes}
     r = client.put("/api/profile", json={"revision": client.get("/api/profile").json()["revision"], "content": content})
     assert r.status_code == 200, r.text
 
@@ -233,6 +237,18 @@ def test_image_kept_while_the_profile_intro_references_it(client):
     profile_with_intro(client, ref["markdown"])
     assert gc(days_from_now=30) == []
     profile_with_intro(client, "no image")
+    assert gc() == []
+    assert gc(days_from_now=8) == [ref["id"]]
+
+
+def test_image_kept_and_exported_while_the_now_section_references_it(client, content):
+    ref = upload(client, PNG).json()
+    set_unreferenced_since(ref["id"], 30)
+    save_profile(client, now={"text": ref["markdown"]})
+    assert gc(days_from_now=30) == []
+    content.release()
+    assert content.images() == [ref["id"]]
+    save_profile(client, now=None)
     assert gc() == []
     assert gc(days_from_now=8) == [ref["id"]]
 

@@ -32,16 +32,17 @@ test("links to the site's old address are left out, because the site turns them 
   assert.deepEqual([...externalLinks(site(articles), ["https://old.example/blog"]).keys()], ["https://old.example/other/"]);
 });
 
-test("the About page's intro, links and projects are checked, and archived articles are not", () => {
+test("the About page's intro, now section, links and projects are checked, and archived articles are not", () => {
   const archived = { state: "archived" as const, docId: "01K7M4Y7P65BDCF8AHRTQY7ZQB" as DocId };
   const links = externalLinks(
     site([archived], {
       intro: "[i](https://intro.example/)",
+      now: { text: "[n](https://now.example/)", updatedAt: new Date(0) },
       links: [{ label: "L", url: "https://link.example/" }, { label: "M", url: "mailto:me@example.com" }],
       projects: [{ name: "P", description: "", outcome: "", tags: [], url: "https://p.example/", demo: "https://d.example/", source: "https://s.example/" }],
     }),
   );
-  assert.deepEqual([...links.keys()], ["https://intro.example/", "https://link.example/", "https://p.example/", "https://d.example/", "https://s.example/"]);
+  assert.deepEqual([...links.keys()], ["https://intro.example/", "https://now.example/", "https://link.example/", "https://p.example/", "https://d.example/", "https://s.example/"]);
 });
 
 test("only answers that mean gone or down are broken", () => {

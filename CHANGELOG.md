@@ -23,10 +23,14 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Series index and pages, breadcrumbs, related article cards and series progress.
 - 程式碼區塊支援檔名、行號、標示行與 diff，長的會收合；圖表可以放大；列印樣式。
   Code blocks with file names, line numbers, marked lines and diffs, folded when long; zoomable diagrams; print styles.
+- 搜尋頁可以按主題篩選，搜尋框列出最近的搜尋；手機導覽列往下捲時收起；一週內的文章顯示「3 天前」；空的列表有說明；GitHub 釘選專案卡片多了語言比例與更新日期。
+  A topic filter and recent searches; the phone nav slides away while scrolling down; articles of the last week read "3 天前"; empty lists explain themselves; pinned GitHub repositories show their languages and last push.
 - 寬螢幕上註腳顯示在內文旁；選取文字可以複製那一段的連結；標題寫 `wide` 的圖片可以比內文寬。
   Footnotes beside the text on wide screens; links to a selected passage; images titled `wide` may be wider than the text.
 - 圖片輸出多種寬度與 AVIF；RSS 有全文；`llms.txt`、`security.txt`。
   Images in several widths and AVIF; full-text RSS; `llms.txt` and `security.txt`.
+- 每個主題的 RSS、JSON Feed（`/feed.json`）、年度回顧頁（`/archive/<年>/`）；文章可以直接顯示 GitHub 上的程式碼；關於頁可以寫「最近在做的事」。
+  RSS for each topic, a JSON Feed (`/feed.json`) and a review page for each year (`/archive/<year>/`); articles can show code from GitHub; the About page can say what you are doing now.
 
 ### CMS
 

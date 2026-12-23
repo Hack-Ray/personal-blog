@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 import { loadBudget } from "../scripts/quality-budget.ts";
 
 const THEMES = ["light", "dark"] as const;
-// Not measured by the size budget and Lighthouse: the sample article that uses every kind of Markdown.
-const PAGES = [...loadBudget().pages, { name: "article syntax", path: "posts/nextjs-static-export/" }];
+// Not measured by the size budget and Lighthouse: the sample article that uses every kind of Markdown, and a year's review.
+const PAGES = [...loadBudget().pages, { name: "article syntax", path: "posts/nextjs-static-export/" }, { name: "year review", path: "archive/2026/" }];
 const WIDTHS = { phone: 390, desktop: 1280 };
 
 for (const [device, width] of Object.entries(WIDTHS)) {
