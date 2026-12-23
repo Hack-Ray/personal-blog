@@ -68,6 +68,7 @@ jobs:
           GISCUS_REPO: example/personal-blog
           GISCUS_REPO_ID: R_test
           GISCUS_CATEGORY_ID: DIC_test
+          FEEDBACK_REPO: example/personal-blog
       - name: Check the built site (before the next build overwrites out/)
         run: |
           root=$(mktemp -d)

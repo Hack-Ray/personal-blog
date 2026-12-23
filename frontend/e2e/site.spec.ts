@@ -49,6 +49,13 @@ test("an article ends with a card of who wrote it", async ({ page }) => {
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
+test("a reader can report a mistake in an article as a GitHub issue", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  const url = new URL((await page.getByRole("link", { name: "到 GitHub 回報" }).getAttribute("href"))!);
+  expect(url.origin + url.pathname).toBe("https://github.com/example/personal-blog/issues/new");
+  expect(url.searchParams.get("body")).toContain("https://example.com/personal-blog/posts/");
+});
+
 test("an article shows the author's excerpt under its title", async ({ page }) => {
   await page.goto("posts/01K7R6F2M8KD4S9V1YCX3BNQWE/");
   await expect(page.locator("h1 + .article-subtitle")).toHaveText("自建 CMS 系列的第一篇：先決定什麼不做。");

@@ -1264,6 +1264,15 @@ pre {
   border-top: 1px solid var(--border);
 }
 
+.report {
+  margin: var(--space-4) 0 0;
+}
+
+.report a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .comments > p {
   margin: 0 0 var(--space-4);
 }

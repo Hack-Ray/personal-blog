@@ -138,6 +138,7 @@
   - 外部連結：內文中 `http(s)://` 開頭、且不是本站網址的連結在新分頁開啟（`rel="noopener noreferrer"`），文字連結後加 ↗；只包住圖片的連結不加標記。
   - 文章頁頂部：依序是 Topic chip、標題、作者寫的摘要（沒有寫就不顯示，避免重複內文開頭）、網站圖示與作者名稱、日期與閱讀時間、標籤、作者選的封面（`banners/`，2:1）。內文開頭就是封面圖時不重複顯示。
   - 作者：文章頁頂部顯示作者名稱（`profile.json` 的 `name`），連結到關於頁（`rel="author"`）；列表卡片不顯示。內文之後有作者小卡：圖片、名稱與 `headline`，沒有 `headline` 時不顯示。
+  - 回報錯誤：分享按鈕之後有「到 GitHub 回報」連結，在 `FEEDBACK_REPO` 開一個已填好標題與文章網址的 issue；沒有這個值時不顯示。
   - 404：顯示大字「404」、搜尋框與最新 5 篇文章。最新文章在瀏覽器端從 `latest-posts.json` 讀取，因為每一頁的 payload 都含有 404 頁，在 build 時寫入會讓所有頁面都帶著這份清單。
 - **Consequences**：摘要、封面與系列屬於文章版本，修改後要重新發布；重新發布會產生「更新於」。置頂不需要重新發布，下次「更新網站」生效。
 
@@ -167,7 +168,7 @@
 - **Context**：網站的網址與 giscus ID 若寫在程式碼，別人 fork 後必須改程式才能部署，換成自訂網域也要改程式。這個 repo 是公開的，作者的網域與帳號資料不應該寫進程式碼。
 - **Decision**：
   - `deploy.yml` 從 `actions/configure-pages` 取得網站的 origin 與 basePath，傳給 build 的 `SITE_ORIGIN` 與 `BASE_PATH`。Pages 設定自訂網域後，下一次部署就使用新網域，不需要改程式。直接 build 時的預設是 `https://example.com` 與 `/personal-blog`。
-  - 每個站不同的值都放在 Actions variables 與 secrets：`CONTENT_REPO`（預設 `<repo>-content`）、`GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID`、`GOOGLE_SITE_VERIFICATION`、`PINNED_GITHUB_USER`、`LEGACY_SITE_URLS`。程式碼與文件不寫作者的網域，文件用 `<網域>` 這類替代字。
+  - 每個站不同的值都放在 Actions variables 與 secrets：`CONTENT_REPO`（預設 `<repo>-content`）、`GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID`、`FEEDBACK_REPO`、`GOOGLE_SITE_VERIFICATION`、`PINNED_GITHUB_USER`、`LEGACY_SITE_URLS`。程式碼與文件不寫作者的網域，文件用 `<網域>` 這類替代字。
   - build 產生 `robots.txt`，其中的 sitemap 網址來自這次 build 的 `SITE_ORIGIN`。網站在網域根路徑時，爬蟲才讀得到它。
   - build 也產生 `llms.txt`（<https://llmstxt.org> 的格式）：網站名稱、簡介、每篇已發布文章的標題、網址與摘要，以及關於頁、分類、RSS 與 sitemap 的連結，方便 AI 搜尋與助理引用。內容只來自 Snapshot 與 `SITE_ORIGIN`，網站同樣要在網域根路徑才會被找到。
   - `LEGACY_SITE_URLS` 列出舊站的根網址。build 時，Markdown 連結中指向舊站的部分改成新站的相對網址，內容 repo 不改寫。

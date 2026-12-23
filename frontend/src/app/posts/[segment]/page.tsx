@@ -6,6 +6,7 @@ import { loadSiteContent } from "../../../content/load.ts";
 import { renderMarkdown } from "../../../content/markdown.ts";
 import { findArticle, inSeries, neighbors, postPath, postSegments, related } from "../../../content/queries.ts";
 import { blogPosting, breadcrumbList } from "../../../content/structured-data.ts";
+import { feedbackUrl } from "../../../content/feedback.ts";
 import { readingMinutes } from "../../../content/reading.ts";
 import { excerptOf } from "../../../content/card.ts";
 import { hasGeneratedShareImage, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageOf } from "../../../content/share-image.ts";
@@ -19,6 +20,9 @@ import { ArticleToc } from "./article-toc.tsx";
 import { Comments } from "./comments.tsx";
 import { ReadingProgress } from "./reading-progress.tsx";
 import { Share } from "./share.tsx";
+
+// next.config.ts inlines it at build time.
+const FEEDBACK_REPO = process.env.FEEDBACK_REPO ?? "";
 
 type Props = { params: Promise<{ segment: string }> };
 
@@ -149,6 +153,14 @@ export default async function PostPage({ params }: Props) {
         </nav>
       )}
       <Share url={absoluteUrl(postPath(a))} title={a.title} />
+      {FEEDBACK_REPO && (
+        <p className="report meta">
+          內容有誤？
+          <a href={feedbackUrl(FEEDBACK_REPO, absoluteUrl(postPath(a)), a.title)} target="_blank" rel="noopener noreferrer">
+            到 GitHub 回報
+          </a>
+        </p>
+      )}
       <Comments docId={a.docId} />
     </article>
   );
