@@ -55,22 +55,24 @@ Cloudflare 預設只快取圖片、CSS、JS 等靜態副檔名，不快取 HTML 
 
 ## 舊的主題與標籤網址
 
-在 CMS 合併主題、標籤或系列後，舊的網址會變成 404（[`backlog.md`](backlog.md) 的「之後再做」）。改名稱不會改變網址。舊網址有外部連結，或 Search Console 的「網頁」報告列為「找不到 (404)」時，可以在 CDN 加上轉址，不需要改程式。沒有對應新網址的頁面讓它維持 404，搜尋引擎會自己移除。
+在 CMS 合併主題、標籤或系列後，舊的網址會變成 404（[`backlog.md`](backlog.md) 的「之後再做」）。改名稱不會改變網址。舊網址有外部連結，或 Search Console 的「網頁」報告列為「找不到 (404)」時，可以在 CDN 加上轉址，不需要改程式。
 
 以 Cloudflare 的 Bulk Redirects 為例，免費方案就能用。
 
-1. 列出舊網址。在 Search Console 的「網頁」→「找不到 (404)」匯出清單，留下 `/tags/`、`/topics/`、`/series/` 開頭的網址。
-2. 做成一個 CSV 檔，每行依序是舊網址、新網址、狀態碼。**不要加標題列**。舊網址結尾有沒有斜線都要各寫一行：
+1. 取得內容 repo 的完整歷史（不要用 `--depth`），再產生清單。這個指令只讀取，不修改內容 repo。
 
-   ```csv
-   https://<網域>/tags/<舊 slug>/,https://<網域>/tags/<新 slug>/,301
-   https://<網域>/tags/<舊 slug>,https://<網域>/tags/<新 slug>/,301
+   ```sh
+   git clone https://github.com/<帳號>/<內容 repo> /tmp/content
+   cd frontend && npm ci
+   SITE_DATA_DIR=/tmp/content SITE_ORIGIN=https://<網域> node scripts/retired-taxa.ts > /tmp/redirects.csv
    ```
 
+   它找出曾經發布過、現在已經沒有的分類頁，並依文章後來改用的分類決定目的地。看不出去向時，會改用同名的其他分類頁或總覽頁，並在畫面上列出來。
+2. 檢查 `redirects.csv` 每一列的目的地，不合適的直接修改。每行依序是舊網址、新網址、狀態碼，**沒有標題列**；舊網址結尾有沒有斜線各一行。沒有合適目的地的頁面可以整行刪掉，讓它維持 404，搜尋引擎會自己移除。
 3. 到 Cloudflare 帳號首頁 → **Bulk Redirects** → **Create Bulk Redirect List**，匯入這個 CSV，再建立一條使用這份清單的 Bulk Redirect Rule 並啟用。
 4. 用 `curl -sI https://<網域>/tags/<舊 slug>/` 確認回應是 `301`，`location` 是新網址。在 Search Console 按「驗證修正後的項目」。
 
-中文 slug 要用網址編碼後的樣子，例如從瀏覽器網址列複製。CSV 格式以 [Cloudflare 文件](https://developers.cloudflare.com/rules/url-forwarding/bulk-redirects/reference/csv-file-format/)為準。這些步驟尚未在真實網域實測。
+之後又合併分類時，重新產生並更新同一份清單。舊網址重新啟用時（例如又建立同名的標籤），要從清單刪除那幾行，否則新頁面會被轉走。CSV 格式以 [Cloudflare 文件](https://developers.cloudflare.com/rules/url-forwarding/bulk-redirects/reference/csv-file-format/)為準。匯入 Cloudflare 的步驟尚未在真實網域實測。
 
 ## security.txt
 
