@@ -35,6 +35,7 @@ RUN_SEARCH_LIMIT = timedelta(minutes=30)
 LOCK_KEY = 0x7265_6C65
 # A new release waits this long after the previous one was created.
 COOLDOWN = timedelta(seconds=30)
+JUST_STARTED = "a release was just started"
 DEPLOY_STEP = "Deploy to GitHub Pages"
 CLOCK_SKEW = timedelta(minutes=5)
 RUNS_PER_PAGE = 100
@@ -223,7 +224,7 @@ def create(session: Session, repo: GitHubRepository, deployer: Deployer | None, 
 def _create(session: Session, repo: GitHubRepository, deployer: Deployer | None, on_prepared: Callable[[Release], None] | None = None) -> Release | None:
     last = session.scalar(select(func.max(Release.created_at)))
     if last is not None and (wait := last + COOLDOWN - datetime.now(UTC)) > timedelta(0):
-        raise ReleaseBusy(f"a release was just started; try again in {int(wait.total_seconds()) + 1} seconds")
+        raise ReleaseBusy(f"{JUST_STARTED}; try again in {int(wait.total_seconds()) + 1} seconds")
     previous = latest(session)
     session.commit()
     result = repo.prepare(previous)

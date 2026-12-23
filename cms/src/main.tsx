@@ -5,11 +5,13 @@ import { AnalyticsPage } from "./analytics-page.tsx";
 import { EMPTY_METADATA, SIGNED_IN, SIGNED_OUT, api, isAccessError, type Draft, type SignInMethod } from "./api.ts";
 import { ArticleList } from "./article-list.tsx";
 import { TEMPLATES, templateMarkdown } from "./article-templates.ts";
+import { AuditPage } from "./audit-page.tsx";
 import { Editor } from "./editor.tsx";
 import { ImagesPage } from "./images-page.tsx";
 import { confirmLeave } from "./leave-guard.ts";
 import { ProfilePage } from "./profile-page.tsx";
 import { Releases } from "./releases.tsx";
+import { ReviewPage } from "./review-page.tsx";
 import { CHECK_INTERVAL_MS, endsSoon, expiryNotice } from "./session-expiry.ts";
 import { AccessExpired, SignIn } from "./sign-in.tsx";
 import { TaxaPage } from "./taxa-page.tsx";
@@ -24,6 +26,8 @@ type Route =
   | { page: "taxa" }
   | { page: "images" }
   | { page: "analytics" }
+  | { page: "review" }
+  | { page: "audit" }
   | { page: "edit"; docId: string };
 
 function parseRoute(hash: string): Route {
@@ -34,6 +38,8 @@ function parseRoute(hash: string): Route {
   if (hash === "#/taxa") return { page: "taxa" };
   if (hash === "#/images") return { page: "images" };
   if (hash === "#/analytics") return { page: "analytics" };
+  if (hash === "#/review") return { page: "review" };
+  if (hash === "#/audit") return { page: "audit" };
   return hash === "#/releases" ? { page: "releases" } : { page: "list" };
 }
 
@@ -131,6 +137,10 @@ function Page({ route, method }: { route: Route; method: SignInMethod }) {
       return <ImagesPage />;
     case "analytics":
       return <AnalyticsPage />;
+    case "review":
+      return <ReviewPage />;
+    case "audit":
+      return <AuditPage />;
     case "edit":
       return <EditArticle docId={route.docId} />;
   }

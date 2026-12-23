@@ -446,14 +446,14 @@ def test_token_expiry_comes_from_the_response_header(github):
 
 def test_the_token_endpoint_reports_an_unconfigured_token(client, configure):
     configure(github_token=None)
-    assert client.get("/api/github-token").json() == {"configured": False, "expires_at": None}
+    assert client.get("/api/github-token").json() == {"configured": False, "expires_at": None, "app": False}
 
 
 def test_with_a_github_app_the_token_endpoint_never_calls_github(client, configure, monkeypatch):
     """Installation tokens are short-lived and renewed by the CMS, so there is no expiry to warn about."""
     configure(github_auth="app", deploy_repo="someone/personal-blog")
     monkeypatch.setattr(release, "deployer_from_env", lambda: pytest.fail("called GitHub"))
-    assert client.get("/api/github-token").json() == {"configured": False, "expires_at": None}
+    assert client.get("/api/github-token").json() == {"configured": False, "expires_at": None, "app": True}
 
 
 def test_a_token_without_a_deploy_repo_dispatches_nowhere(configure):
@@ -607,6 +607,8 @@ def test_a_new_release_waits_for_the_cooldown(client, configure, monkeypatch, re
     second = update_site(client)
     assert second["status"] == "failed"
     assert second["detail"].startswith("a release was just started; try again in ")
+    # The update before it is fine, so the front page has nothing to warn about.
+    assert client.get("/api/system-status").json()["deploy"]["job_failed"] is False
 
 
 def test_api_dispatch_includes_nondefault_content_branch(github):

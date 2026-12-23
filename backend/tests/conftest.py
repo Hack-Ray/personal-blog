@@ -35,7 +35,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import bindparam, text  # noqa: E402
 from sqlalchemy.dialects.postgresql import JSONB  # noqa: E402
 
-from blog import auth, config, release  # noqa: E402
+from blog import audit, auth, config, release  # noqa: E402
 from blog.api import app  # noqa: E402
 from blog.db import engine  # noqa: E402
 
@@ -78,6 +78,11 @@ def clean_tables(profile_seed):
                 " RESTART IDENTITY CASCADE"
             )
         )
+
+
+@pytest.fixture(autouse=True)
+def empty_audit_trail():
+    audit.trail.clear()
 
 
 @pytest.fixture(scope="session")

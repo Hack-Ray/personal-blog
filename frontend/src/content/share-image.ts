@@ -26,10 +26,10 @@ export const ICON_POSITION = { left: PADDING, top: 56 };
 // A CJK-capable family first; the macOS and Windows names let a local build look the same.
 export const FONT_FAMILY = "'Noto Sans CJK TC', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
 
-const BACKGROUND = "#0d1117";
+const BACKGROUND = "#12181b";
 const ACCENT = "#4493f8";
 const FOREGROUND = "#e6edf3";
-const MUTED = "#9198a1";
+const MUTED = "#9aa4ab";
 
 const NO_LINE_START = new Set([..."，。、．：；！？）」』】》〉…‧,.:;!?)]}"]);
 const NO_LINE_END = new Set([..."（「『【《〈([{"]);

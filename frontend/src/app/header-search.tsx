@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { highlight, search, terms } from "../content/search.ts";
 import { BASE_PATH } from "../site.ts";
+import { Icon } from "./site-icon.tsx";
 import { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, prefetchSearch, startSearch } from "./search/load-index.ts";
 import { Highlight } from "./search/highlight.tsx";
 import { forgetSearches, readRecent, rememberSearch } from "./search/recent.ts";
@@ -126,10 +127,7 @@ export function HeaderSearch() {
         value={query}
         onChange={(e) => change(e.target.value)}
       />
-      <svg className="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7" />
-        <path d="M16 16l5 5" />
-      </svg>
+      <Icon name="search" className="search-icon" />
       {shortcut && !query && (
         <kbd className="search-shortcut" aria-hidden="true">
           {shortcut}

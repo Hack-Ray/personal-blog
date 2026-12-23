@@ -3,10 +3,12 @@
      rewrites it for browsers without it (Lightning CSS). */
   color-scheme: light dark;
   --fg: light-dark(#1f2328, #e6edf3);
-  --muted: light-dark(#59636e, #9198a1);
-  --bg: light-dark(#ffffff, #0d1117);
-  --border: light-dark(#d1d9e0, #3d444d);
-  --code-bg: light-dark(#f6f8fa, #151b23);
+  --muted: light-dark(#59636e, #9aa4ab);
+  --bg: light-dark(#ffffff, #12181b);
+  /* Cards, menus, fields and buttons: a step lighter than the page in the dark theme, where shadows hardly show. */
+  --surface: light-dark(#ffffff, #1a2226);
+  --border: light-dark(#d1d9e0, #3c474c);
+  --code-bg: light-dark(#f6f8fa, #20292e);
   /* Marked lines, and a diff's added and removed ones. Code colours stay readable on them (code-contrast.test.ts). */
   --code-marked: light-dark(#ecf7f5, #12303a);
   --code-added: light-dark(#e6ffec, #12301f);
@@ -21,7 +23,7 @@
   --mark: light-dark(#fff1a8, #5c4a00);
   /* Brand accent for decoration and state; links keep --link. Forks change these two. */
   --accent: light-dark(#0f766e, #2dd4bf);
-  --accent-soft: light-dark(#e6f4f2, #0f2a2a);
+  --accent-soft: light-dark(#e6f4f2, #122e2c);
   /* CJK comes after monospace, because those faces have proportional Latin letters. */
   --font-mono: ui-monospace, Menlo, "Cascadia Mono", "JetBrains Mono", Consolas, monospace, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei";
   /* Spacing scale: multiples of 4px. */
@@ -170,6 +172,11 @@ footer > p a {
   height: 1.1em;
   margin-right: 0.4em;
   vertical-align: -0.2em;
+}
+
+/* In running text, beside a word. */
+.text-icon {
+  vertical-align: -0.15em;
 }
 
 .site-title {
@@ -473,24 +480,68 @@ header nav form {
   }
 }
 
-.theme-toggle {
-  flex: none;
-  min-width: 36px;
-  height: 36px;
+/* Buttons, for <button> and <a> alike. .button is the everyday look, .button-primary a page's main action, and
+   .icon-button an icon alone; .icon-button-plain drops the box where the button sits in a bar of its own. */
+.button,
+.icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 var(--space-2);
+  box-sizing: border-box;
   font: inherit;
-  color: inherit;
-  background: none;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
-.theme-toggle:hover {
-  color: var(--link);
+.button {
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.button:hover,
+.button-primary {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.button-primary:hover {
+  background: color-mix(in srgb, var(--accent) 80%, var(--fg));
+}
+
+.button .link-icon {
+  margin-right: 0;
+}
+
+.icon-button {
+  --size: 40px;
+  flex: none;
+  gap: var(--space-1);
+  min-width: var(--size);
+  height: var(--size);
+  padding: 0 var(--space-2);
+  color: var(--fg);
+}
+
+.icon-button:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.icon-button-plain {
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+/* The bars these sit in are 36px high inside. */
+.theme-toggle,
+.copy-code {
+  --size: 36px;
 }
 
 .theme-menu {
@@ -504,7 +555,7 @@ header nav form {
   right: 0;
   z-index: 1;
   padding: var(--space-1);
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
@@ -535,8 +586,7 @@ header nav form {
   font-weight: 600;
 }
 
-.theme-options button[aria-pressed="true"]::after {
-  content: "✓" / "";
+.theme-options .picked {
   margin-left: auto;
 }
 
@@ -556,7 +606,7 @@ header nav form {
   max-height: calc(100dvh - var(--nav-height) - var(--space-6) - env(safe-area-inset-bottom));
   overflow-y: auto;
   padding: var(--space-2) var(--space-3);
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
@@ -611,6 +661,13 @@ header nav form {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The two buttons shown when the search data fails to load. */
+.search-retry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 /* Each pair of bars stands for a result: its title and the line below it. */
@@ -745,28 +802,6 @@ a:hover {
   text-wrap: pretty;
 }
 
-.button {
-  padding: var(--space-2) var(--space-5);
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  font-weight: 600;
-}
-
-.button:hover {
-  color: var(--accent);
-  background: var(--bg);
-}
-
-.button-primary {
-  color: var(--bg);
-  background: var(--accent);
-}
-
-.button-primary:hover {
-  color: var(--accent);
-}
-
 /* Wide screens: fixed in the margin left of the article. Narrow screens: a panel from the bottom, near the thumb, opened by .toc-toggle. */
 .toc {
   position: fixed;
@@ -855,20 +890,9 @@ a:hover {
   padding-left: 1.5em;
 }
 
-.toc-close,
-.toc-toggle {
-  font: inherit;
-  color: var(--fg);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  cursor: pointer;
-}
-
 .toc-close {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  letter-spacing: 0;
+  --size: 32px;
+  padding: 0;
 }
 
 .toc-toggle {
@@ -877,14 +901,8 @@ a:hover {
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 10;
   height: 40px;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
+  padding: 0 var(--space-4);
   box-shadow: var(--shadow-1);
-}
-
-.toc-toggle:hover,
-.toc-close:hover {
-  color: var(--link);
 }
 
 .toc-backdrop {
@@ -936,6 +954,7 @@ main:has(> article) > .github-pinned {
   flex: 1;
   gap: var(--space-1);
   padding: 10px var(--space-3);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   color: var(--fg);
@@ -1052,7 +1071,7 @@ main:has(> article) > .github-pinned {
       calc(var(--space-5) + env(safe-area-inset-bottom)) calc(var(--space-4) + env(safe-area-inset-left));
     border-top: 1px solid var(--border);
     border-radius: 16px 16px 0 0;
-    background: var(--bg);
+    background: var(--surface);
     box-shadow: 0 -4px 16px rgb(0 0 0 / 0.15);
     transform: translateY(100%);
     visibility: hidden;
@@ -1104,6 +1123,7 @@ main:has(> article) > .github-pinned {
     flex-direction: column;
     gap: 0;
     padding: 0;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
   }
@@ -1519,19 +1539,9 @@ kbd {
   z-index: 10;
   translate: -100% var(--space-2);
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
   box-shadow: var(--shadow-1);
-  color: var(--fg);
-  font: inherit;
   font-size: 0.875rem;
   white-space: nowrap;
-  cursor: pointer;
-}
-
-.quote-link:hover {
-  color: var(--link);
 }
 
 .diagram {
@@ -1747,6 +1757,7 @@ kbd {
   gap: var(--space-4);
   margin-top: var(--space-6);
   padding: var(--space-4);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
@@ -1831,6 +1842,7 @@ kbd {
   gap: var(--space-3);
   align-items: center;
   padding: var(--space-3);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
@@ -1882,35 +1894,6 @@ kbd {
   gap: var(--space-2);
 }
 
-.share a,
-.share button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  color: var(--fg);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.share svg {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
-}
-
-.share svg.stroke {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* Only for screen readers. The copy button shows its text just when copying failed; otherwise the icon is enough. */
 .copy-code:not([data-copy="failed"]) span,
 .share-status {
@@ -1920,12 +1903,6 @@ kbd {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.share a:hover,
-.share button:hover {
-  color: var(--link);
-  border-color: var(--link);
 }
 
 img {
@@ -1939,9 +1916,15 @@ input[type="search"] {
   font: inherit;
   padding: var(--space-2) var(--space-3);
   color: var(--fg);
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+/* The browser's own grey is too faint on the dark theme's fields. */
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 .profile-card {
@@ -1950,6 +1933,7 @@ input[type="search"] {
   gap: var(--space-5);
   margin-top: var(--space-5);
   padding: var(--space-5);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
@@ -1982,10 +1966,6 @@ input[type="search"] {
   margin: var(--space-4) 0 0;
   list-style: none;
   padding: 0;
-}
-
-.links .button {
-  display: inline-block;
 }
 
 .experience-list,
@@ -2182,23 +2162,6 @@ input[type="search"] {
   }
 }
 
-.copy-code {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-width: 36px;
-  height: 36px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius);
-  color: inherit;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
 /* Keeps its place until the script shows it, so the language's name doesn't move. */
 .copy-code[hidden] {
   visibility: hidden;
@@ -2207,10 +2170,6 @@ input[type="search"] {
 .copy-code:not([data-copy="done"]) .check-icon,
 .copy-code[data-copy="done"] .copy-icon {
   display: none;
-}
-
-.copy-code:hover {
-  color: var(--link);
 }
 
 .copy-code[data-copy="done"] {
@@ -2358,12 +2317,12 @@ input[type="search"] {
   gap: var(--space-2);
   align-items: baseline;
   padding: var(--space-1) var(--space-3);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
 }
 
 .taxon-index button {
-  background: none;
   color: var(--link);
   font: inherit;
   cursor: pointer;
@@ -2400,6 +2359,7 @@ input[type="search"] {
   box-sizing: border-box;
   height: 100%;
   padding: var(--space-3) var(--space-4);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow-wrap: anywhere;
@@ -2430,6 +2390,7 @@ input[type="search"] {
 
 .start-series li {
   padding: var(--space-3) var(--space-4);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow-wrap: anywhere;
@@ -2679,10 +2640,7 @@ input[type="search"] {
 }
 
 .archive-sort {
-  font: inherit;
   font-size: 0.875rem;
-  background: none;
-  cursor: pointer;
 }
 
 /* A line down each year, with a dot at every month. */
@@ -2788,14 +2746,6 @@ input[type="search"] {
   min-width: 0;
 }
 
-.not-found-search .button {
-  flex: none;
-  font: inherit;
-  font-weight: 600;
-  background: none;
-  cursor: pointer;
-}
-
 @media (max-width: 480px) {
   .not-found {
     align-items: stretch;
@@ -2818,21 +2768,8 @@ input[type="search"] {
   right: calc(16px + env(safe-area-inset-right));
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 10;
-  width: 40px;
-  height: 40px;
-  font: inherit;
-  font-size: 1.1em;
-  color: var(--fg);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 50%;
   box-shadow: var(--shadow-1);
-  cursor: pointer;
   transition: opacity 0.2s;
-}
-
-.back-to-top:hover {
-  color: var(--link);
 }
 
 .back-to-top:not(.shown) {
@@ -2857,11 +2794,10 @@ input[type="search"] {
 
 /* A finger needs a larger target than a mouse pointer. Last, so it wins over the sizes above. */
 @media (pointer: coarse) {
-  .share a,
-  .share button,
-  .toc-close {
-    width: 44px;
-    height: 44px;
+  .share .icon-button,
+  .toc-close,
+  .back-to-top {
+    --size: 44px;
   }
 
   .toc-toggle {
@@ -2935,6 +2871,7 @@ input[type="search"] {
   header nav,
   footer,
   .toc,
+  .toc-toggle,
   .related,
   .post-nav,
   .share,

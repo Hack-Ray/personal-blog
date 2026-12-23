@@ -26,6 +26,8 @@ const ROUTES = {
   images: () => "#/images",
   releases: () => "#/releases",
   analytics: () => "#/analytics",
+  review: () => "#/review",
+  audit: () => "#/audit",
 };
 const names = only.length ? only : Object.keys(ROUTES);
 

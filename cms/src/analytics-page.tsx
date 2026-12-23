@@ -103,6 +103,9 @@ export function AnalyticsPage() {
       <div className="toolbar">
         <a href="#/">← 文章列表</a>
         <h1>流量數據</h1>
+        <a className="button" href="#/review">
+          寫作回顧
+        </a>
         {anyConfigured && (
           <button type="button" disabled={syncing} onClick={() => void sync(true)}>
             立即更新
@@ -137,7 +140,7 @@ export function AnalyticsPage() {
   );
 }
 
-function SyncError({ status }: { status: SourceStatus }) {
+export function SyncError({ status }: { status: SourceStatus }) {
   return (
     <p className="banner">
       {SOURCES[status.source].title}更新失敗：{status.error}
@@ -261,15 +264,7 @@ function SearchSection({ report, status }: { report: AnalyticsReport; status: So
           title="熱門頁面"
           keyLabel="頁面"
           items={report.top_pages}
-          render={(k) =>
-            /^https?:\/\//.test(k) ? (
-              <a href={k} target="_blank" rel="noreferrer">
-                {pagePath(k)}
-              </a>
-            ) : (
-              k
-            )
-          }
+          render={pageLink}
         />
       </div>
       {report.search.length > 0 && (
@@ -282,6 +277,15 @@ function SearchSection({ report, status }: { report: AnalyticsReport; status: So
     </section>
   );
 }
+
+export const pageLink = (key: string) =>
+  /^https?:\/\//.test(key) ? (
+    <a href={key} target="_blank" rel="noreferrer">
+      {pagePath(key)}
+    </a>
+  ) : (
+    key
+  );
 
 const percent = (n: number | null) => (n === null ? "—" : `${n.toFixed(1)}%`);
 
@@ -351,11 +355,12 @@ function InfrastructureSection({ infra }: { infra: Infrastructure }) {
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+export function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="tile">
       <div className="tile-label">{label}</div>
       <div className="tile-value">{value}</div>
+      {note && <div className="tile-label">{note}</div>}
     </div>
   );
 }
@@ -369,7 +374,7 @@ function ChartCard({ title, children }: { title: string; children: React.ReactNo
   );
 }
 
-function TopTable({ title, keyLabel, items, render }: { title: string; keyLabel: string; items: SearchItem[]; render: (key: string) => React.ReactNode }) {
+export function TopTable({ title, keyLabel, items, render }: { title: string; keyLabel: string; items: SearchItem[]; render: (key: string) => React.ReactNode }) {
   return (
     <div className="top-table">
       <h3>{title}</h3>

@@ -390,18 +390,18 @@ test("the mobile browser bar colour follows the system scheme and a forced theme
   await expect(metas).toHaveCount(2);
   await expect.poll(bar).toBe("#ffffff");
   await pickTheme(page, "深色");
-  await expect.poll(bar).toBe("#0d1117");
+  await expect.poll(bar).toBe("#12181b");
   await page.getByRole("banner").getByRole("link", { name: "文章" }).click();
   await expect(page).toHaveURL(/\/posts\/$/);
-  await expect.poll(bar).toBe("#0d1117");
+  await expect.poll(bar).toBe("#12181b");
   await page.reload();
-  await expect.poll(bar).toBe("#0d1117");
+  await expect.poll(bar).toBe("#12181b");
   await expect(metas).toHaveCount(3);
   await pickTheme(page, "跟隨系統");
   await expect.poll(bar).toBe("#ffffff");
   await expect(metas).toHaveCount(2);
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(bar).toBe("#0d1117");
+  await expect.poll(bar).toBe("#12181b");
 });
 
 test("code blocks copy their code", async ({ page, context }) => {
@@ -917,7 +917,7 @@ test("the table of contents sits beside the article on wide screens and highligh
   await page.goto(FASTAPI_POST);
   const toc = page.getByRole("navigation", { name: "目錄" });
   await expect(toc).toBeVisible();
-  await expect(page.getByRole("button", { name: "☰ 目錄" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "目錄", exact: true })).toBeHidden();
   const links = toc.getByRole("link");
   await expect(links.first()).toHaveAttribute("aria-current", "location");
   await links.nth(2).click();
@@ -930,7 +930,7 @@ test("the table of contents slides up from the bottom on narrow screens", async 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(FASTAPI_POST);
   const toc = page.getByRole("navigation", { name: "目錄" });
-  const toggle = page.getByRole("button", { name: "☰ 目錄" });
+  const toggle = page.getByRole("button", { name: "目錄", exact: true });
   await expect(toc).toBeHidden();
   await toggle.click();
   await expect(toc).toBeVisible();
@@ -1142,7 +1142,7 @@ test("a phone's notch and home indicator cover neither the text nor the buttons 
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, right: 59, bottom: 21, left: 59 } });
   await page.mouse.wheel(0, 900);
-  const toggle = page.getByRole("button", { name: "☰ 目錄" });
+  const toggle = page.getByRole("button", { name: "目錄", exact: true });
   const box = async (locator: typeof toggle) => (await locator.boundingBox())!;
   for (const button of [toggle, page.locator(".back-to-top")]) {
     await expect(button).toBeInViewport();
@@ -1221,6 +1221,18 @@ test("a reader who asks for more contrast gets darker muted text and borders in 
     const more = [await color("muted"), await color("border")];
     expect(more[0]).not.toBe(normal[0]);
     expect(more[1]).not.toBe(normal[1]);
+  }
+});
+
+test("the search box's hint uses the muted text colour, which is readable in each theme", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("");
+    const [hint, muted] = await page.evaluate(() => [
+      getComputedStyle(document.querySelector("header input")!, "::placeholder").color,
+      getComputedStyle(document.querySelector(".meta")!).color,
+    ]);
+    expect(hint).toBe(muted);
   }
 });
 

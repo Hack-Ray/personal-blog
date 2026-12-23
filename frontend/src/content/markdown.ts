@@ -60,7 +60,7 @@ function codeBlock(code: string, info: CodeInfo): string {
   const unfold = long ? `<button type="button" class="unfold-code" aria-expanded="false">展開全部（${lines} 行）</button>` : "";
   return (
     `<div class="code-block${long ? " long" : ""}"><div class="code-bar">${title}<span>${escapeHtml(langName(info.lang))}</span>` +
-    `<button type="button" class="copy-code" hidden>${COPY_ICONS}<span aria-live="polite">複製程式碼</span></button></div>${highlight(code, info)}${unfold}</div>\n`
+    `<button type="button" class="icon-button icon-button-plain copy-code" hidden>${COPY_ICONS}<span aria-live="polite">複製程式碼</span></button></div>${highlight(code, info)}${unfold}</div>\n`
   );
 }
 

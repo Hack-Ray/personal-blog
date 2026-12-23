@@ -125,7 +125,7 @@ export function QuoteLink() {
   if (!spot) return null;
   return (
     // A press would otherwise clear the selection before the click.
-    <button type="button" className="quote-link" style={spot} aria-live="polite" onMouseDown={(e) => e.preventDefault()} onClick={onCopy}>
+    <button type="button" className="button quote-link" style={spot} aria-live="polite" onMouseDown={(e) => e.preventDefault()} onClick={onCopy}>
       {LABEL[state]}
     </button>
   );

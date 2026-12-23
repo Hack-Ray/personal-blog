@@ -3,6 +3,7 @@ import { loadSiteContent } from "../../content/load.ts";
 import { page, pageNumbers, taxonCounts } from "../../content/queries.ts";
 import { collectionPage } from "../../content/structured-data.ts";
 import { ArticleList } from "../article-list.tsx";
+import { Icon } from "../site-icon.tsx";
 import { JsonLd } from "../json-ld.tsx";
 
 // The ones with the most articles; more would push the articles off a phone's screen.
@@ -47,7 +48,8 @@ export function PostIndex({ n }: { n: number }) {
         <nav className="pagination" aria-label="分頁">
           {n > 1 && (
             <Link href={pageHref(n - 1)} rel="prev" className="button">
-              ← 上一頁
+              <Icon name="arrow-left" />
+              上一頁
             </Link>
           )}
           <ol>
@@ -65,7 +67,8 @@ export function PostIndex({ n }: { n: number }) {
           </ol>
           {n < pages && (
             <Link href={pageHref(n + 1)} rel="next" className="button">
-              下一頁 →
+              下一頁
+              <Icon name="arrow-right" />
             </Link>
           )}
         </nav>
