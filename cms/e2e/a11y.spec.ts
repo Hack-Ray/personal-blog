@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
-import type { AnalyticsReport, DraftContent, ImageUsage, Infrastructure, Release, ReleaseJob, SearchItem, SourceStatus } from "../src/api.ts";
+import type {
+  AnalyticsReport, AuditEntry, DraftContent, ImageUsage, Infrastructure, Release, ReleaseJob, Review, SearchItem, SourceStatus, SystemStatus,
+} from "../src/api.ts";
 import { PASSWORD } from "./instance.ts";
 
 const SCHEMES = ["light", "dark"] as const;
@@ -31,16 +33,27 @@ const source = (name: SourceStatus["source"], error: string | null): SourceStatu
 const item = (key: string): SearchItem => ({ key, clicks: 3, impressions: 40, ctr: 0.075, position: 4.2 });
 const SOURCES = [source("cloudflare", null), source("search_console", "連線逾時")];
 
+const REPORT: AnalyticsReport = {
+  start: DAYS[0]!, end: DAYS[2]!, sources: SOURCES,
+  traffic: DAYS.map((day, i) => ({ day, requests: 900 + i, page_views: 300 + i, visitors: 90 + i, bytes: 5e6 })),
+  traffic_totals: { requests: 2703, page_views: 903, visitors: 273, bytes: 15e6, cache_hit_ratio: 0.8 },
+  search: DAYS.map((day, i) => ({ day, clicks: i, impressions: 20 + i, ctr: 0.05, position: 5 })),
+  search_totals: { clicks: 3, impressions: 63, ctr: 0.05, position: 5 },
+  top_queries: [item("fastapi")], top_pages: [item("https://example.com/posts/a/")],
+};
+const audited = (path: string, status: number): AuditEntry => ({
+  method: "POST", path, status, client: "127.0.0.1", user: null, first_at: AT, last_at: AT, count: 1,
+});
+
 // The throwaway CMS has no Cloudflare, Google, AWS or GitHub settings, so these pages would show little without answers.
 const ANSWERS: Record<string, unknown> = {
-  "/api/analytics": {
-    start: DAYS[0]!, end: DAYS[2]!, sources: SOURCES,
-    traffic: DAYS.map((day, i) => ({ day, requests: 900 + i, page_views: 300 + i, visitors: 90 + i, bytes: 5e6 })),
-    traffic_totals: { requests: 2703, page_views: 903, visitors: 273, bytes: 15e6, cache_hit_ratio: 0.8 },
-    search: DAYS.map((day, i) => ({ day, clicks: i, impressions: 20 + i, ctr: 0.05, position: 5 })),
-    search_totals: { clicks: 3, impressions: 63, ctr: 0.05, position: 5 },
-    top_queries: [item("fastapi")], top_pages: [item("https://example.com/posts/a/")],
-  } satisfies AnalyticsReport,
+  "/api/analytics": REPORT,
+  "/api/review": { articles: [{ doc_id: "01K7M4Y7P65BDCF8AHRTQY7ZQF", title: "這個月的文章", published_at: AT }], analytics: REPORT } satisfies Review,
+  "/api/audit": { since: AT, entries: [audited("/api/articles", 201), audited("/api/session", 401)] },
+  "/api/system-status": {
+    backup: { known: true, at: AT, late: true, error: null },
+    deploy: { live_from: AT, latest: "failed", job_failed: true },
+  } satisfies SystemStatus,
   "/api/analytics/sync": SOURCES,
   "/api/infrastructure": {
     configured: true, start: DAYS[0]!, end: DAYS[2]!, fetched_at: AT, error: null, instance_id: "i-00000000",
@@ -79,6 +92,7 @@ const PAGES: { name: string; open: (page: Page, docId: string) => Promise<void> 
     open: async (page, docId) => {
       await page.goto("/admin/#/");
       await expect(page.locator(`a[href="#/edit/${docId}"]`).first()).toBeVisible();
+      await expect(page.getByRole("region", { name: "系統概況" }).locator("strong").first()).toBeVisible();
     },
   },
   {
@@ -133,6 +147,20 @@ const PAGES: { name: string; open: (page: Page, docId: string) => Promise<void> 
       await page.goto("/admin/#/analytics");
       await expect(page.getByText("fastapi")).toBeVisible();
       await expect(page.getByText("備份 bucket 檔案數")).toBeVisible();
+    },
+  },
+  {
+    name: "writing review",
+    open: async (page) => {
+      await page.goto("/admin/#/review");
+      await expect(page.getByRole("link", { name: "這個月的文章" })).toBeVisible();
+    },
+  },
+  {
+    name: "audit log",
+    open: async (page) => {
+      await page.goto("/admin/#/audit");
+      await expect(page.locator(".audit-failed")).toBeVisible();
     },
   },
 ];
