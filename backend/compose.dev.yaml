@@ -1,0 +1,48 @@
+# The whole CMS for development and trying it out: a database of its own, the
+# API and the CMS UI, built from this checkout. From the repo root:
+#
+#   docker compose -f backend/compose.dev.yaml up --build --wait
+#   docker compose -f backend/compose.dev.yaml exec cms python -m blog.auth   # set the password
+#
+# CMS: http://127.0.0.1:8010/admin/ . Remove it with its data:
+#
+#   docker compose -f backend/compose.dev.yaml down -v
+#
+# It reads no .env, so it has no GitHub settings and cannot publish, and it
+# makes no backups. Write real articles in the CMS that scripts/start.sh runs;
+# that one has its own database (compose.yaml), which this never touches.
+name: blog-dev
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: blog
+      POSTGRES_PASSWORD: blog
+      POSTGRES_DB: blog
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blog -d blog"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  cms:
+    build: ..
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://blog:blog@db:5432/blog
+      BACKUP_EVERY_HOURS: "0" # the image has no docker, which backup.sh uses here
+    command: sh -c "alembic upgrade head && exec uvicorn blog.api:app --host 0.0.0.0 --port 8000"
+    ports:
+      # Only reachable from this computer.
+      - "127.0.0.1:8010:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/healthz"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata:

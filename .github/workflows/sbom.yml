@@ -1,0 +1,26 @@
+name: Release SBOM
+
+# Attaches a list of every package in the CMS image (SPDX JSON) to a new
+# release, so you can later look up which version had a vulnerable package.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write # uploads the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t blog-cms .
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: blog-cms
+          artifact-name: cms-image.spdx.json
