@@ -36,6 +36,6 @@
     "typescript": "7.0.2"
   },
   "knip": {
-    "entry": ["scripts/{check-external-links,check-snapshot,visual-diff}.ts"]
+    "entry": ["scripts/*.ts"]
   }
 }
