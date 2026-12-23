@@ -70,7 +70,9 @@
   - Markdown 預覽使用與公開網站相同的 `marked` 版本。
   - Auto Save 停止輸入 1 秒後送出，按 Ctrl+S 或 ⌘+S 則立即送出（在 slug 欄位也會儲存 slug）；所有 Auto Save 與 Publish 請求經由同一個佇列依序送出（`cms/src/draft-sync.ts`），每個請求都帶上前一個回應的 revision。Publish 會等進行中的存檔完成，再送出作者目前看到的內容。存檔因網路或伺服器錯誤失敗時會重試，間隔逐次加倍、最長一分鐘；失敗期間新打的字不等這個間隔，仍在約 1 秒後送出。還原快照前先存檔；存不進去就不還原，避免蓋掉還沒存的文字。
   - 收到 409 時停止自動儲存並顯示「重新載入」；不自動合併。
-  - 新增文章時先填 Topic（Baseline 4.2）。Tags 以 `slug:名稱` 逗號分隔輸入。
+  - 新增文章時先填 Topic（Baseline 4.2），也可以選範本（`cms/src/article-templates.ts`），以它的小標題與提示文字作為草稿的開頭。Tags 以 `slug:名稱` 逗號分隔輸入。
+  - 文章列表的「複製」用原文章目前的草稿內容建立一篇新草稿，標題加上「（複本）」。slug、置頂與已發布的版本屬於原文章，不會複製。
+  - 最近一次有文章第一次發布（`first_published_at`）已滿 30 天時，「所有文章」上方提示過了幾天，以及還有幾篇草稿。
 - **Consequences**：同源讓登入可以直接用 cookie session（BE-009）或 Cloudflare Access（BE-026），不需處理 CORS。
 
 ### BE-007：圖片上傳、匯出與 GC
@@ -113,6 +115,7 @@
   - 登入節流存在資料庫的 `sign_in_attempts`，依來源位址計算，在檢查密碼前先計數。連續 5 次失敗後以 30 秒起倍增、最長 15 分鐘的間隔封鎖，成功登入即清除。同時驗證密碼的請求每個程序最多 2 個。
   - `COOKIE_SECURE` 的預設值由 `CMS_ENV` 決定（`cloud` 開啟、`local` 關閉）。開啟時 cookie 名稱為 `__Host-cms_session` 並加 HSTS。
   - CMS 在 session 過期時以覆蓋層顯示登入表單，不卸載編輯器；重新登入後自動補存未儲存的內容。
+  - `GET /api/session` 回傳 session 的 `expires_at`。剩下 30 分鐘以內時，CMS 每分鐘重新確認並顯示「登入將在 HH:MM 過期」，按「現在重新登入」可以不離開頁面就換一個新 session。閒置期限不提醒，因為寫作時的請求會讓 session 保持使用中。
 - **Consequences**：以 HTTPS 提供的 CMS 必須開啟 `COOKIE_SECURE`。節流存在資料庫，所以多個程序共用同一份計數。
 
 ### BE-010：從 CMS 更新網站與部署追蹤
@@ -322,7 +325,7 @@
   - 設定 `CLOUDFLARE_ACCESS_TEAM_DOMAIN`、`CLOUDFLARE_ACCESS_AUD` 與 `CLOUDFLARE_ACCESS_EMAILS` 時，CMS 不接受密碼登入。三個要一起設定，否則 CMS 不啟動。沒有設定時，密碼與 session cookie 的行為完全不變。
   - `backend/blog/cloudflare_access.py` 每個請求都驗證 `Cf-Access-Jwt-Assertion` 的 JWT。只接受 RS256，檢查 AUD、issuer、`exp` 與 `iat`（容許 60 秒時鐘誤差），email 必須在 `CLOUDFLARE_ACCESS_EMAILS` 裡。公鑰從 team domain 的 `/cdn-cgi/access/certs` 取得並快取。
   - 除了 `/healthz`，所有路徑都要通過驗證，包括 `/admin/` 的檔案。沒有或無效的 JWT 回 403，取不到公鑰回 503。
-  - CMS 不發 session，也不存登入狀態。`GET /api/session` 多回 `method`（`password` 或 `cloudflare`）。這個模式下密碼登入與登出的 API 回 409，登出改到 `/cdn-cgi/access/logout`，撤銷在 Cloudflare 執行。
+  - CMS 不發 session，也不存登入狀態。`GET /api/session` 多回 `method`（`password` 或 `cloudflare`），`expires_at` 是 JWT 的 `exp`。過期前 30 分鐘的提醒請作者在過期後重新載入再登入，因為頁面內無法更新 Access 的 session。這個模式下密碼登入與登出的 API 回 409，登出改到 `/cdn-cgi/access/logout`，撤銷在 Cloudflare 執行。
   - 不安全方法仍檢查 Origin，audit log 多記 `user=<email>`。
 - **Consequences**：主機不能有繞過 Cloudflare 的入口，因為撤銷 session 只在 Cloudflare 生效，CMS 只看 JWT 本身。Access 應用程式要在 tunnel 的 hostname 上線前建立。主機要能對外連到 team domain，取不到公鑰時 CMS 無法使用。步驟見 [`cloud-ec2.md`](../cloud-ec2.md)。
 - **Rejected**：
