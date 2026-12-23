@@ -36,6 +36,6 @@
     "typescript": "7.0.2"
   },
   "knip": {
-    "entry": ["scripts/*.ts"]
+    "entry": ["scripts/*.ts", "src/app/**/page.dev.tsx"]
   }
 }
