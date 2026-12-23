@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { SIGNED_IN, api, type Draft, type DraftContent, type TaxonKind, type TaxonUsage } from "./api.ts";
+import { SIGNED_IN, api, type Draft, type DraftContent, type PublishedContent, type TaxonKind, type TaxonUsage } from "./api.ts";
 import { DraftSync, type SyncStatus } from "./draft-sync.ts";
 import { statusLabel, unsavedReason } from "./editor-status.ts";
 import { STATE_LABEL } from "./labels.ts";
@@ -13,6 +13,8 @@ import { imageIds } from "./cover.ts";
 import { brokenPostLinks, hasPostLinks } from "./article-links.ts";
 import { type Format, formatEdit, formatShortcut } from "./markdown-format.ts";
 import { emptyAltCount, imageInsertionPoint, nextEmptyAlt } from "./image-alt.ts";
+import { changedFields } from "./published-diff.ts";
+import { PublishedDiff } from "./published-diff-panel.tsx";
 import { URL_POLICY, prePublishWarnings, urlProblems } from "./publish-checks.ts";
 import { readingMinutes, wordCount } from "./reading.ts";
 import { TaxonPicker } from "./taxon-picker.tsx";
@@ -124,6 +126,8 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   const [status, setStatus] = useState<SyncStatus>({ kind: "saved" });
   const [notice, setNotice] = useState("");
   const [state, setState] = useState(draft.state);
+  const [published, setPublished] = useState<PublishedContent | null>(null);
+  const [showDiff, setShowDiff] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [showSnapshots, setShowSnapshots] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -134,6 +138,16 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   useEffect(() => {
     api.taxa().then(setTaxa, () => undefined);
   }, []);
+
+  // Without it the editor only lacks the note about unpublished changes.
+  const publishedRequest = useRef(0);
+  const loadPublished = useCallback(async () => {
+    const request = ++publishedRequest.current;
+    setPublished(null);
+    const latest = await api.published(draft.doc_id).catch(() => null);
+    if (request === publishedRequest.current) setPublished(latest); // not an answer from before a publish
+  }, [draft.doc_id]);
+  useEffect(() => void loadPublished(), [loadPublished]);
 
   useEffect(() => {
     const current = new DraftSync(api, draft.doc_id, { revision: draft.revision, content: draft }, setStatus);
@@ -159,6 +173,10 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   const length = useMemo(
     () => `${wordCount(content.markdown).toLocaleString()} 字，閱讀約 ${readingMinutes(content.markdown)} 分鐘`,
     [content.markdown],
+  );
+  const unpublished = useMemo(
+    () => (state === "published" && published ? changedFields(published, content) : []),
+    [state, published, content],
   );
   const topicValid = unsavedReason(content) === undefined;
   const label = statusLabel(status, content, sync.current?.current ?? draft);
@@ -191,6 +209,8 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
     const result = await sync.current?.publish();
     if (!result) return;
     setState("published");
+    setShowDiff(false);
+    void loadPublished();
     setNotice(`已發布第 ${result.version} 版。到「網站發布」更新網站後才會出現在網站上。`);
   };
 
@@ -372,6 +392,22 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
           </>
         )}
       </p>
+      {published && unpublished.length > 0 && (
+        <p className="hint">
+          {`有還沒發布的修改（${unpublished.join("、")}），目前發布的是第 ${published.version} 版。`}
+          {published.markdown !== content.markdown && (
+            <>
+              {" "}
+              <button type="button" aria-expanded={showDiff} onClick={() => setShowDiff((v) => !v)}>
+                內文差異
+              </button>
+            </>
+          )}
+        </p>
+      )}
+      {showDiff && published && unpublished.length > 0 && published.markdown !== content.markdown && (
+        <PublishedDiff version={published.version} before={published.markdown} after={content.markdown} />
+      )}
       <div className="format-bar" role="group" aria-label="Markdown 格式">
         {FORMATS.map(({ format, label, title }) => (
           <button key={format} type="button" title={title} onMouseDown={(e) => e.preventDefault()} onClick={() => applyFormat(format)}>

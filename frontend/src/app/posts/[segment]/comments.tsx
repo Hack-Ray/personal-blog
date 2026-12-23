@@ -16,7 +16,7 @@ const GISCUS = {
  * Its script loads once the reader scrolls near the comments.
  */
 export function Comments({ docId }: { docId: string }) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const container = ref.current;
@@ -60,5 +60,10 @@ export function Comments({ docId }: { docId: string }) {
   }, [docId]);
 
   if (!GISCUS.repoId || !GISCUS.categoryId) return null;
-  return <section ref={ref} className="comments" aria-label="留言" />;
+  return (
+    <section className="comments" aria-label="留言">
+      <p className="meta">有問題或想補充？歡迎用 GitHub 帳號留言。</p>
+      <div ref={ref} />
+    </section>
+  );
 }

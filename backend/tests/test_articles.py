@@ -88,6 +88,18 @@ def test_publish_numbers_versions_per_article(client):
     assert v2["revision"] == 3
 
 
+def test_the_latest_published_version_can_be_read_beside_a_newer_draft(client):
+    doc_id = create(client)["doc_id"]
+    url = f"/api/articles/{doc_id}"
+    assert client.get(f"{url}/published").json() is None
+    client.post(f"{url}/publish", json=draft(markdown="one", base_revision=1))
+    second = draft(title="Two", markdown="two", tags=[{"slug": "python", "name": "Python"}], excerpt="short", series={"slug": "s", "name": "S"})
+    client.post(f"{url}/publish", json={**second, "base_revision": 2})
+    client.put(f"{url}/draft", json=draft(markdown="three", base_revision=3))
+    assert client.get(f"{url}/published").json() == {"version": 2, "cover": None, **second}
+    assert client.get("/api/articles/01ARZ3NDEKTSV4RRFFQ69G5FAV/published").status_code == 404
+
+
 def test_publish_requires_title_and_markdown(client):
     a = create(client)
     r = client.post(f"/api/articles/{a['doc_id']}/publish", json=draft(title=" ", base_revision=1))

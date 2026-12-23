@@ -41,6 +41,14 @@ test("an article opens with its topic, title, author linking to the About page, 
   await expect(header.locator(".article-subtitle, .article-cover")).toHaveCount(0);
 });
 
+test("an article ends with a card of who wrote it", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  const card = page.getByRole("complementary", { name: "作者" });
+  await expect(card).toContainText(profile.headline);
+  await card.getByRole("link", { name: profile.name }).click();
+  await expect(page).toHaveURL(/\/about\/$/);
+});
+
 test("an article shows the author's excerpt under its title", async ({ page }) => {
   await page.goto("posts/01K7R6F2M8KD4S9V1YCX3BNQWE/");
   await expect(page.locator("h1 + .article-subtitle")).toHaveText("自建 CMS 系列的第一篇：先決定什麼不做。");
@@ -859,8 +867,11 @@ test("the blocks after an article's text are each set off by a line and the same
   await page.goto(FASTAPI_POST);
   const comments = page.locator(".comments");
   await expect(comments).toHaveCSS("border-top-width", "0px");
+  const invitation = comments.getByText("歡迎用 GitHub 帳號留言");
+  await expect(invitation).toBeHidden(); // nothing to comment in yet
   // Stands in for the giscus frame.
   await comments.evaluate((section) => section.append(document.createElement("iframe")));
+  await expect(invitation).toBeVisible();
   const styles = await page.locator(".related, .post-nav, .share, .comments").evaluateAll((blocks) =>
     blocks.map((b) => {
       const { marginTop, paddingTop, borderTop } = getComputedStyle(b);

@@ -1187,6 +1187,7 @@ pre {
 }
 
 .byline img,
+.author-card img,
 .profile-card > img {
   flex: none;
   aspect-ratio: 1;
@@ -1205,6 +1206,35 @@ pre {
 
 .byline p {
   margin: 0;
+}
+
+.author-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.author-card > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.author-card a {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.author-card a:hover {
+  color: var(--link);
+}
+
+.author-card p {
+  margin: 0;
+  color: var(--muted);
 }
 
 .article-tags {
@@ -1232,6 +1262,14 @@ pre {
   margin-top: var(--space-6);
   padding-top: var(--space-6);
   border-top: 1px solid var(--border);
+}
+
+.comments > p {
+  margin: 0 0 var(--space-4);
+}
+
+.comments:not(:has(iframe)) > p {
+  display: none;
 }
 
 .post-nav {

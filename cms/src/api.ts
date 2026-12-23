@@ -48,6 +48,11 @@ export interface Published {
   published_at: string;
 }
 
+/** The latest published version of an article. */
+export interface PublishedContent extends DraftContent {
+  version: number;
+}
+
 export interface Snapshot {
   id: number;
   revision: number;
@@ -237,6 +242,8 @@ export const api = {
     request<Draft>("PUT", `/articles/${docId}/draft`, { ...content, base_revision: baseRevision }),
   publish: (docId: string, baseRevision: number, content: DraftContent) =>
     request<Published>("POST", `/articles/${docId}/publish`, { ...content, base_revision: baseRevision }),
+  /** null before the first publish. */
+  published: (docId: string) => request<PublishedContent | null>("GET", `/articles/${docId}/published`),
   setSlug: (docId: string, slug: string | null) => request<ArticleSummary>("PUT", `/articles/${docId}/slug`, { slug }),
   setPinned: (docId: string, pinned: boolean) => request<ArticleSummary>("PUT", `/articles/${docId}/pinned`, { pinned }),
   archive: (docId: string) => request<ArticleSummary>("POST", `/articles/${docId}/archive`),
