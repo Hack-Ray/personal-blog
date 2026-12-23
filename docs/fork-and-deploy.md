@@ -57,6 +57,12 @@ Google Search Console（選用）：到 <https://search.google.com/search-consol
 
 預期結果：fork → Actions → `Deploy site` → Run workflow 會成功，你的 Pages 網址顯示一個沒有文章的網站。（這是唯一需要手動啟動部署的時候；之後由 CMS 啟動。）
 
+想一次檢查第 1 到第 3 步，在 fork 的 clone 裡執行下面的指令。它需要 Node 22 與已登入的 [GitHub CLI](https://cli.github.com/)，只讀取設定，列出缺少或不一致的項目；secret 只能看到有沒有設定，看不到內容。
+
+```sh
+node .github/scripts/check-fork.mjs <你的帳號>/personal-blog
+```
+
 失敗時：
 
 | 失敗的步驟 | 原因 |
