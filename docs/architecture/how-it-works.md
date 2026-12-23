@@ -486,7 +486,7 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 10. **內容 repo 的 HEAD 檢查只在建立時做。** 內容分支的 HEAD 不是上次 release 的 commit 時會擋下（訊息「another CMS may be in use」，見 `local-setup.md` 第 12、14 節）。CMS 從不合併遠端的內容。
 11. **`/admin` 只在 import 時掛載。** 第一次 `npm run build` 之後要重啟後端。
 12. **設定與 engine 在 import 時讀取。** 測試的 `conftest.py` 先把 `TEST_DATABASE_URL` 複製到 `DATABASE_URL` 才 import `blog`。程式在呼叫時讀 `config.settings.X`，所以 monkeypatch 有效。
-13. **測試是破壞性的。** `conftest.py` 會對 `TEST_DATABASE_URL` 做 `alembic downgrade base` 再 upgrade，每個測試後 truncate。不要指向真正的資料庫。`pytest -n auto`（CI 用這個）讓每個 worker 另建 `<名稱>_gw0`、`<名稱>_gw1`… 資料庫來用。
+13. **測試是破壞性的。** `conftest.py` 會對 `TEST_DATABASE_URL` 做 `alembic downgrade base` 再 upgrade，每個測試後 truncate。不要指向真正的資料庫。`pytest -n auto`（CI 用這個）讓每個 worker 另建 `<名稱>_gw0`、`<名稱>_gw1`… 資料庫來用。 `test_properties.py` 用 Hypothesis 產生輸入，檢查 slug、網址政策與圖片引用；在 CI 每次用同一組輸入，本機每次不同。
 14. **反向代理之後**：要設定 `CMS_ORIGIN`（否則 Origin 檢查用到 http://），登入節流依 `request.client.host`，需要 uvicorn 的 `FORWARDED_ALLOW_IPS` 才會是真實 IP。
 15. **CSRF 依賴 `SameSite=Strict` 加 Origin 檢查。** 沒帶 `Origin` 的請求會通過 Origin 檢查。
 16. **編輯器靜默行為**：Topic 不合法時完全不自動儲存；不合法的 tag／series 會被丟掉後才送出。
