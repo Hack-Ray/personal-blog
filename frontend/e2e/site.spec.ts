@@ -53,6 +53,8 @@ test("an article ends with a card of who wrote it", async ({ page }) => {
 });
 
 test("the home page offers a series to start from, with its first article", async ({ page }) => {
+  // Playwright scrolls and clicks within one frame; the card's slide moves the link in the next, and the click then misses it.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   const start = page.getByRole("region", { name: "從系列開始讀" });
   await expect(start.getByRole("listitem")).toContainText(["共 2 篇"]);
