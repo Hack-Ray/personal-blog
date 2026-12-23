@@ -366,6 +366,20 @@ header nav form {
   min-width: 0;
 }
 
+/* Phones, upright or on their side, have little height to spare. The nav comes back while it is in use. */
+@media screen and ((max-width: 480px) or (max-height: 480px)) {
+  header nav[data-away]:not(:has(:focus-visible, [data-open], [aria-expanded="true"])) {
+    translate: 0 -100%;
+  }
+
+  /* Not on the way back for focus: the browser scrolls the page to its top to reach a box that is still off the screen. */
+  @media (prefers-reduced-motion: no-preference) {
+    header nav:not(:has(:focus-visible)) {
+      transition: translate 0.2s ease;
+    }
+  }
+}
+
 @media print {
   header nav {
     position: static;
@@ -618,6 +632,26 @@ header nav form {
 
 .search-preview li .meta {
   font-size: 0.8em;
+}
+
+.recent-searches .meta {
+  display: flex;
+  justify-content: space-between;
+}
+
+.recent-searches button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.recent-searches li button {
+  width: 100%;
 }
 
 .visually-hidden {
@@ -969,6 +1003,20 @@ main:has(> article) > .github-pinned {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+.language-bar {
+  display: flex;
+  gap: 1px;
+  height: 6px;
+  margin: var(--space-1) 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+
+.language-bar > span {
+  background: var(--muted);
 }
 
 .language-dot {
@@ -2265,7 +2313,7 @@ input::placeholder {
   padding: 0;
 }
 
-.taxon-index a {
+.taxon-index :is(a, button) {
   display: inline-flex;
   gap: var(--space-2);
   align-items: baseline;
@@ -2273,6 +2321,28 @@ input::placeholder {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
+}
+
+.taxon-index button {
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* One row that scrolls sideways: topics join while older years load, and a second row would push the results down.
+   The padding keeps focus rings inside the scroll box. */
+.topic-filter {
+  flex-wrap: nowrap;
+  margin: 10px -6px;
+  padding: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.taxon-index button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .taxon-cards {
@@ -2625,6 +2695,32 @@ input::placeholder {
   font-variant-numeric: tabular-nums;
 }
 
+.empty-state {
+  margin: var(--space-6) 0;
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.empty-state svg {
+  color: var(--accent);
+}
+
+.empty-state p {
+  margin: var(--space-2) 0 0;
+}
+
+.empty-state a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.empty-state-title {
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
 .not-found {
   align-items: center;
 }
@@ -2712,7 +2808,8 @@ input::placeholder {
   .toc a,
   .pagination a,
   .taxon-tabs a,
-  .taxon-index a,
+  .taxon-index :is(a, button),
+  .recent-searches button,
   .year-nav a,
   .series summary,
   .author-card p a,
@@ -2842,6 +2939,15 @@ input::placeholder {
 
   .topic-chip {
     border: 1px solid;
+  }
+
+  .language-dot,
+  .language-bar {
+    forced-color-adjust: none;
+  }
+
+  .taxon-index button[aria-pressed="true"] {
+    text-decoration: underline 2px;
   }
 
   .series-progress {

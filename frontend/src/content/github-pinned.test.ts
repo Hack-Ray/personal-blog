@@ -10,6 +10,8 @@ function node(overrides: Record<string, unknown> = {}) {
     description: "A repo",
     stargazerCount: 3,
     primaryLanguage: { name: "TypeScript", color: "#3178c6" },
+    pushedAt: "2026-03-01T00:00:00Z",
+    languages: { totalSize: 200, edges: [{ size: 150, node: { name: "TypeScript", color: "#3178c6" } }, { size: 30, node: { name: "CSS", color: "purple" } }] },
     ...overrides,
   };
 }
@@ -18,7 +20,19 @@ const response = (...nodes: unknown[]) => ({ data: { user: { pinnedItems: { node
 
 test("pinned repos: own repos use the bare name", () => {
   assert.deepEqual(parsePinnedResponse(response(node()), "octocat"), [
-    { name: "hello", url: "https://github.com/octocat/hello", description: "A repo", language: "TypeScript", languageColor: "#3178c6", stars: 3 },
+    {
+      name: "hello",
+      url: "https://github.com/octocat/hello",
+      description: "A repo",
+      language: "TypeScript",
+      languageColor: "#3178c6",
+      languages: [
+        { name: "TypeScript", color: "#3178c6", percent: 75 },
+        { name: "CSS", color: null, percent: 15 },
+      ],
+      stars: 3,
+      pushedAt: "2026-03-01T00:00:00Z",
+    },
   ]);
 });
 
@@ -36,6 +50,12 @@ test("pinned repos: missing description and language stay null", () => {
   assert.equal(repo.description, null);
   assert.equal(repo.language, null);
   assert.equal(repo.languageColor, null);
+});
+
+test("pinned repos: an empty repository has no languages and no push time", () => {
+  const [repo] = parsePinnedResponse(response(node({ pushedAt: null, languages: { totalSize: 0, edges: [] } })), "octocat");
+  assert.deepEqual(repo.languages, []);
+  assert.equal(repo.pushedAt, null);
 });
 
 test("pinned repos: only #rrggbb language colors are kept", () => {
@@ -68,5 +88,8 @@ test("pinned repos: non-github urls are rejected", () => {
 test("pinned repos: malformed nodes throw", () => {
   assert.throws(() => parsePinnedResponse(response(null), "octocat"));
   assert.throws(() => parsePinnedResponse(response(node({ stargazerCount: "3" })), "octocat"));
+  assert.throws(() => parsePinnedResponse(response(node({ pushedAt: "yesterday" })), "octocat"), /push time/);
+  assert.throws(() => parsePinnedResponse(response(node({ languages: { edges: [] } })), "octocat"), /languages/);
+  assert.throws(() => parsePinnedResponse(response(node({ languages: { totalSize: 1, edges: [{ size: 1 }] } })), "octocat"), /languages/);
   assert.throws(() => parsePinnedResponse("nope", "octocat"));
 });
