@@ -328,7 +328,7 @@ td {
   height: auto;
 }
 
-/* The preview as on a 390px phone: globals.css gives main 16px of padding on each side, which leaves 358px for the
+/* The preview as on a 390px phone: styles/layout.css gives main 16px of padding on each side, which leaves 358px for the
    text, and none of its phone media queries change what the preview shows. The scrollbar stays outside that width. */
 @media (min-width: 416.02px) {
   .preview.phone {
@@ -859,7 +859,7 @@ td {
   margin-left: var(--space-2);
 }
 
-/* The preview's article styles, copied from frontend/src/app/globals.css (.article-body, pre, .shiki) so drafts look as they will on the site. */
+/* The preview's article styles, copied from frontend/src/app/styles/ (.article-body, pre, .shiki) so drafts look as they will on the site. */
 .article-body {
   line-height: 1.8;
   overflow-wrap: break-word;

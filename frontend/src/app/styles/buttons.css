@@ -1,0 +1,57 @@
+/* Buttons, for <button> and <a> alike. .button is the everyday look, .button-primary a page's main action, and
+   .icon-button an icon alone; .icon-button-plain drops the box where the button sits in a bar of its own. */
+.button,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.button {
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.button:hover,
+.button-primary {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.button-primary:hover {
+  background: color-mix(in srgb, var(--accent) 80%, var(--fg));
+}
+
+.button .link-icon {
+  margin-right: 0;
+}
+
+.icon-button {
+  --size: 40px;
+  flex: none;
+  gap: var(--space-1);
+  min-width: var(--size);
+  height: var(--size);
+  padding: 0 var(--space-2);
+  color: var(--fg);
+}
+
+.icon-button:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.icon-button-plain {
+  color: inherit;
+  background: none;
+  border: 0;
+}

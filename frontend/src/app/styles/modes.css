@@ -1,0 +1,165 @@
+/* A finger needs a larger target than a mouse pointer. In the last layer, so it wins over the components' own sizes. */
+@media (pointer: coarse) {
+  .share .icon-button,
+  .toc-close,
+  .back-to-top {
+    --size: 44px;
+  }
+
+  .toc-toggle {
+    height: 44px;
+  }
+
+  .toc a,
+  .pagination a,
+  .taxon-tabs a,
+  .taxon-index :is(a, button),
+  .recent-searches button,
+  .year-nav a,
+  .series summary,
+  .author-card p a,
+  .breadcrumb a,
+  .article-tags a,
+  .project-links a {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .toc a {
+    display: flex;
+  }
+
+  .project-tags-more summary {
+    align-content: center;
+    min-height: 44px;
+  }
+}
+
+/* Cards slide into place as they scroll into view. No fade: a card that stays half in view would be hard to read. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .article-card,
+    .project-card,
+    .taxon-cards li,
+    .start-series li {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    translate: 0 24px;
+  }
+}
+
+/* Paper: the article, not the ways around the site. */
+@media print {
+  :root,
+  :root[data-theme] {
+    --image-filter: none;
+    color-scheme: light;
+  }
+
+  :root:is(:not([data-theme="light"]), [data-theme]) .diagram-light {
+    display: block;
+  }
+
+  :root:is(:not([data-theme="light"]), [data-theme]) .diagram-dark {
+    display: none;
+  }
+
+  header nav,
+  footer,
+  .toc,
+  .toc-toggle,
+  .related,
+  .post-nav,
+  .share,
+  .report,
+  .comments,
+  .copy-code,
+  .unfold-code,
+  .heading-link,
+  .back-to-top,
+  .reading-progress,
+  .quote-link,
+  .github-pinned {
+    display: none;
+  }
+
+  .code-block pre,
+  .code-block.long:has(> [aria-expanded]) pre {
+    max-height: none;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .code-block .shiki code {
+    width: auto;
+  }
+
+  .code-bar {
+    padding-right: var(--space-3);
+  }
+
+  .article-body a.external::after {
+    content: "（" attr(href) "）";
+    overflow-wrap: anywhere;
+  }
+
+  figure,
+  .diagram,
+  .callout {
+    break-inside: avoid;
+  }
+
+  :is(h2, h3),
+  .code-bar {
+    break-after: avoid;
+  }
+}
+
+/* Windows high contrast drops backgrounds; these are marks that only a background draws. */
+@media (forced-colors: active) {
+  header nav > a[aria-current] {
+    text-decoration: underline 2px;
+    text-underline-offset: 6px;
+  }
+
+  .reading-progress,
+  .experience-list li::before {
+    background: Highlight;
+  }
+
+  .experience-list li:not(:last-child)::after {
+    background: CanvasText;
+  }
+
+  .topic-chip {
+    border: 1px solid;
+  }
+
+  .language-dot,
+  .language-bar {
+    forced-color-adjust: none;
+  }
+
+  .taxon-index button[aria-pressed="true"] {
+    text-decoration: underline 2px;
+  }
+
+  .series-progress {
+    border: 1px solid;
+  }
+
+  .series-progress > span {
+    background: Highlight;
+  }
+}

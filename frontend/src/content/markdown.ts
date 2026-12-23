@@ -34,7 +34,7 @@ function langName(word: string): string {
 function highlight(code: string, info: CodeInfo): string {
   const known = loaded.has(info.lang.toLowerCase());
   if (!known && !hasLineStyles(info)) return `<pre><code>${escapeHtml(code)}</code></pre>`;
-  // defaultColor false emits only --shiki-light/--shiki-dark; globals.css picks one.
+  // defaultColor false emits only --shiki-light/--shiki-dark; styles/code.css picks one.
   return highlighter.codeToHtml(code, {
     lang: known ? info.lang.toLowerCase() : "text",
     themes: { light: "github-light-high-contrast", dark: "github-dark-default" },
@@ -51,7 +51,7 @@ const COPY_ICONS =
 
 const FOLD_LINES = 30;
 
-// The copy button stays hidden until ArticleBody's script can make it work. globals.css folds a long block only
+// The copy button stays hidden until ArticleBody's script can make it work. styles/code.css folds a long block only
 // where scripts run, so the text is always reachable.
 function codeBlock(code: string, info: CodeInfo): string {
   const lines = code.split("\n").length;

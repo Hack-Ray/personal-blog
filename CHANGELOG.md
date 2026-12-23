@@ -23,6 +23,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
 
 - 新的首頁、文章卡片、頁首、頁尾與歸檔時間軸；新的字級、間距與強調色；主題選單可選淺色、深色或跟隨系統，並支援高對比模式。
   New home page, article cards, header, footer and archive timeline; new type scale, spacing and accent colour; a light, dark or system theme menu and high-contrast support.
+- 深色主題改成分層的深灰，按鈕與圖示統一；樣式拆到 `src/app/styles/`，顏色在 `tokens.css`。改過 `globals.css` 的 fork 同步時會有衝突，請把修改搬到對應的檔案。`npm run dev` 的 `/styleguide/` 可以看所有主要元件。
+  Layered dark greys, one set of buttons and icons; the styles are split into `src/app/styles/`, with the colours in `tokens.css`. If your fork changed `globals.css`, the sync will conflict: move your changes to the matching file. `/styleguide/` under `npm run dev` shows the main components.
 - 系列總覽與系列頁、麵包屑、相關文章卡片、系列進度。
   Series index and pages, breadcrumbs, related article cards and series progress.
 - 程式碼區塊支援檔名、行號、標示行與 diff，長的會收合；圖表可以放大；列印樣式。

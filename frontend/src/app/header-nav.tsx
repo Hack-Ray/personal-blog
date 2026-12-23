@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 // Less movement than this is a finger trembling, not a change of direction.
 const MIN_MOVE = 8;
 
-/** The sticky nav. While the page moves down it is marked for globals.css to slide it away on small screens; moving up brings it back. */
+/** The sticky nav. While the page moves down it is marked for styles/layout.css to slide it away on small screens; moving up brings it back. */
 export function HeaderNav({ children }: { children: ReactNode }) {
   const nav = useRef<HTMLElement>(null);
   const [away, setAway] = useState(false);

@@ -1,0 +1,179 @@
+/* No ligatures: code should show the characters it holds, "=>" and not an arrow. */
+pre,
+code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  text-autospace: no-autospace;
+}
+
+.article-body pre {
+  font-size: 0.875em;
+}
+
+pre {
+  padding: var(--space-3);
+  overflow-x: auto;
+  border-radius: var(--radius);
+  background: var(--code-bg);
+}
+
+.shiki,
+.shiki span {
+  color: light-dark(var(--shiki-light), var(--shiki-dark));
+}
+
+.shiki code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.shiki :is(.marked, .added, .removed) {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: calc(100% + 2 * var(--space-3));
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0 var(--space-3) 0 calc(var(--space-3) - 3px);
+  border-left: 3px solid var(--accent);
+  background: var(--code-marked);
+}
+
+/* So that an empty line keeps its height. */
+.shiki :is(.marked, .added, .removed)::after {
+  content: "\200b" / "";
+}
+
+.shiki .added {
+  border-color: var(--callout-tip);
+  background: var(--code-added);
+}
+
+.shiki .removed {
+  border-color: var(--callout-caution);
+  background: var(--code-removed);
+}
+
+/* Drawn by the stylesheet, so copying the code leaves the numbers out. */
+.shiki.numbered code {
+  counter-reset: line;
+}
+
+.shiki.numbered .line::before {
+  counter-increment: line;
+  content: counter(line) / "";
+  display: inline-block;
+  min-width: 3ch;
+  margin-right: 1.5ch;
+  color: var(--muted);
+  text-align: right;
+}
+
+kbd {
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.article-body :not(pre) > code {
+  padding: 0.15em 0.4em;
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+  font-size: 0.875em;
+}
+
+/* Only for screen readers. The copy button shows its text just when copying failed; otherwise the icon is enough. */
+.copy-code:not([data-copy="failed"]) span,
+.share-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.code-block {
+  margin: 1em 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+}
+
+.code-block pre {
+  margin: 0;
+  padding-top: 0;
+}
+
+/* A row of its own, so it never covers code. */
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 36px;
+  padding-left: var(--space-3);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.code-bar > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.snippet-source {
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--muted);
+  font-size: 0.875em;
+}
+
+.code-title {
+  flex: 1;
+  color: var(--fg);
+  font-family: var(--font-mono);
+}
+
+.unfold-code {
+  display: none;
+}
+
+/* Without scripts the button could not open the block, so it stays whole. */
+@media (scripting: enabled) {
+  .unfold-code {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    color: var(--link);
+    font: inherit;
+    font-size: 0.875rem;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  /* It scrolls inside, so that the browser's find and links to a piece of text reach the lines below too. */
+  .code-block.long:has(> [aria-expanded="false"]) pre {
+    max-height: 32rem;
+  }
+}
+
+/* Keeps its place until the script shows it, so the language's name doesn't move. */
+.copy-code[hidden] {
+  visibility: hidden;
+}
+
+.copy-code:not([data-copy="done"]) .check-icon,
+.copy-code[data-copy="done"] .copy-icon {
+  display: none;
+}
+
+.copy-code[data-copy="done"] {
+  color: var(--accent);
+}

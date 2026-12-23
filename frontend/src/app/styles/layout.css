@@ -1,0 +1,384 @@
+/* No box of its own, so its nav can stick for the whole page while the site title scrolls away. */
+header {
+  display: contents;
+}
+
+header > * {
+  margin-inline: max(var(--space-4), calc(50% - 360px));
+}
+
+main,
+footer {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.footer-columns {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--space-5);
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .footer-columns {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .footer-columns > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.footer-columns h2 {
+  margin: 0 0 var(--space-2);
+  color: var(--fg);
+  font-size: 1em;
+}
+
+.footer-columns p {
+  margin: 0;
+}
+
+.footer-columns ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-columns a {
+  display: inline-block;
+  padding: var(--space-1) 0;
+}
+
+footer > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding: var(--space-4) 0 var(--space-6);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+footer > p a {
+  margin-left: auto;
+}
+
+.link-icon {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.4em;
+  vertical-align: -0.2em;
+}
+
+/* In running text, beside a word. */
+.text-icon {
+  vertical-align: -0.15em;
+}
+
+.site-title {
+  display: inline-block;
+  padding-top: var(--space-4);
+  font-size: var(--step-4);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The navigation needs the room more. */
+@media (max-width: 480px) {
+  .site-title {
+    font-size: var(--step-2);
+  }
+}
+
+.site-title img {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.4em;
+  vertical-align: -0.2em;
+}
+
+header nav {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is for browsers without color-mix() */
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+/* The line under the current page's link; on the others it grows from the left while the pointer is on them.
+   Placed from the middle, because links are taller on touch screens. */
+header nav > a {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(50% + 0.75em) / 0 2px;
+}
+
+header nav > a[aria-current] {
+  color: var(--accent);
+  background-size: 100% 2px;
+}
+
+@media (hover: hover) {
+  header nav > a:hover {
+    background-size: 100% 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    header nav > a {
+      transition: background-size 0.2s ease;
+    }
+  }
+}
+
+header nav form {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Phones, upright or on their side, have little height to spare. The nav comes back while it is in use. */
+@media screen and ((max-width: 480px) or (max-height: 480px)) {
+  header nav[data-away]:not(:has(:focus-visible, [data-open], [aria-expanded="true"])) {
+    translate: 0 -100%;
+  }
+
+  /* Not on the way back for focus: the browser scrolls the page to its top to reach a box that is still off the screen. */
+  @media (prefers-reduced-motion: no-preference) {
+    header nav:not(:has(:focus-visible)) {
+      transition: translate 0.2s ease;
+    }
+  }
+}
+
+@media print {
+  header nav {
+    position: static;
+  }
+}
+
+.search-icon {
+  display: none;
+}
+
+.search-shortcut {
+  display: none;
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  translate: 0 -50%;
+  padding: 0 6px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+/* Where there is likely a keyboard, and room beside the placeholder. */
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  header form:not(:focus-within) .search-shortcut {
+    display: block;
+  }
+}
+
+/* Narrow screens: one row, where the search box is an icon that covers the row while in use. The search page
+   has no other box, so there it stays open on a second row. */
+@media (max-width: 480px) {
+  :root {
+    --nav-height: calc(max(36px, 1.7rem) + 17px);
+  }
+
+  :root:has(header form[data-own-row]) {
+    --nav-height: calc(1.7rem + max(36px, 1.7rem) + 43px);
+  }
+
+  header nav {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  header nav form {
+    order: 1;
+    flex: none;
+    margin-left: auto;
+  }
+
+  header nav .theme-menu {
+    order: 2;
+  }
+
+  header nav form[data-own-row] {
+    order: 3;
+    flex: 0 0 100%;
+  }
+
+  header nav form[data-own-row] ~ .theme-menu {
+    margin-left: auto;
+  }
+
+  header nav form:not([data-own-row]):is([data-open], :focus-within) {
+    position: absolute;
+    inset-inline: 0;
+    z-index: 1;
+    background: var(--bg);
+  }
+
+  header nav form:not([data-own-row]) input {
+    height: 36px;
+    padding-block: 0;
+  }
+
+  header nav form:not([data-own-row], [data-open], :focus-within) {
+    width: 36px;
+
+    & input {
+      color: transparent;
+      cursor: pointer;
+    }
+
+    & input::placeholder {
+      color: transparent;
+    }
+
+    & .search-icon {
+      display: block;
+      position: absolute;
+      inset: 9px;
+      pointer-events: none;
+    }
+  }
+}
+
+/* The bars these sit in are 36px high inside. */
+.theme-toggle,
+.copy-code {
+  --size: 36px;
+}
+
+.theme-menu {
+  position: relative;
+  flex: none;
+}
+
+.theme-options {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 1;
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+}
+
+.theme-options button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.theme-options button:hover {
+  background: var(--accent-soft);
+}
+
+.theme-options button[aria-pressed="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.theme-options .picked {
+  margin-left: auto;
+}
+
+/* The new colours fade in when the mode changes. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+
+/* An article's image moves between its card and the top of its page, cropped to each one's shape on the way. */
+::view-transition-group(.cover) {
+  animation-duration: 0.3s;
+}
+
+::view-transition-old(.cover),
+::view-transition-new(.cover) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
+/* Clicks reach the page while its cover moves. */
+::view-transition {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+.back-to-top {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 10;
+  box-shadow: var(--shadow-1);
+  transition: opacity 0.2s;
+}
+
+.back-to-top:not(.shown) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Keyboard users can jump past the header; the link shows only while focused. */
+.skip-link {
+  position: absolute;
+  left: calc(0.5rem + env(safe-area-inset-left));
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid currentColor;
+}
+
+.skip-link:hover {
+  color: var(--link);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}

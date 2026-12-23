@@ -1,0 +1,68 @@
+:root {
+  /* light-dark() below picks its first or second colour by this, as do native controls and scrollbars. The build
+     rewrites it for browsers without it (Lightning CSS). */
+  color-scheme: light dark;
+  --fg: light-dark(#1f2328, #e6edf3);
+  --muted: light-dark(#59636e, #9aa4ab);
+  --bg: light-dark(#ffffff, #12181b);
+  /* Cards, menus, fields and buttons: a step lighter than the page in the dark theme, where shadows hardly show. */
+  --surface: light-dark(#ffffff, #1a2226);
+  --border: light-dark(#d1d9e0, #3c474c);
+  --code-bg: light-dark(#f6f8fa, #20292e);
+  /* Marked lines, and a diff's added and removed ones. Code colours stay readable on them (code-contrast.test.ts). */
+  --code-marked: light-dark(#ecf7f5, #12303a);
+  --code-added: light-dark(#e6ffec, #12301f);
+  --code-removed: light-dark(#fff0ee, #3a1a1d);
+  --link: light-dark(#0969da, #4493f8);
+  /* GitHub's alert colours; each is at least 4.5:1 on --bg. */
+  --callout-note: light-dark(#0969da, #4493f8);
+  --callout-tip: light-dark(#1a7f37, #3fb950);
+  --callout-important: light-dark(#8250df, #ab7df8);
+  --callout-warning: light-dark(#9a6700, #d29922);
+  --callout-caution: light-dark(#d1242f, #f85149);
+  --mark: light-dark(#fff1a8, #5c4a00);
+  /* Brand accent for decoration and state; links keep --link. Forks change these two. */
+  --accent: light-dark(#0f766e, #2dd4bf);
+  --accent-soft: light-dark(#e6f4f2, #122e2c);
+  /* CJK comes after monospace, because those faces have proportional Latin letters. */
+  --font-mono: ui-monospace, Menlo, "Cascadia Mono", "JetBrains Mono", Consolas, monospace, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei";
+  /* Spacing scale: multiples of 4px. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --shadow-1: 0 4px 12px rgb(0 0 0 / 0.12);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.12);
+  /* Type scale: sizes hold at the minimum up to 480px wide, then grow to the max at 1280px. */
+  --step-1: clamp(1.1rem, 1.04rem + 0.2vw, 1.2rem);
+  --step-2: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --step-3: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  --step-4: clamp(1.75rem, 1.6rem + 0.5vw, 2rem);
+  --step-5: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem);
+  /* Rendered height of the sticky header nav: the search box's text line plus fixed padding and borders. */
+  --nav-height: calc(1.7rem + 43px);
+}
+
+/* A choice in the theme menu overrides the system's. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --muted: light-dark(#3d444d, #c9d1d9);
+    --border: light-dark(#59636e, #9198a1);
+  }
+}

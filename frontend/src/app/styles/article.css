@@ -1,0 +1,825 @@
+/* Sized so a line never holds more than 40 full-width characters: 18px in the 720px column. */
+.article-body {
+  font-size: clamp(1rem, 0.775rem + 0.75vw, 1.125rem);
+  line-height: 1.8;
+  overflow-wrap: break-word;
+}
+
+.article-body li {
+  line-height: 1.7;
+}
+
+.article-body :is(.table-box, pre) {
+  line-height: 1.6;
+}
+
+.article-body h3 {
+  font-size: 1.1em;
+}
+
+/* More room above than below, so a heading reads as part of the text that follows it. */
+.article-body h2 {
+  margin: 1.8em 0 0.7em;
+}
+
+.article-body :is(h3, h4, h5, h6) {
+  margin: 1.6em 0 0.6em;
+}
+
+/* At the top of the text or a callout, or right under another heading, there is nothing to set apart. */
+.article-body > :is(h2, h3, h4, h5, h6):first-child,
+.article-body :is(h2, h3, h4, h5, h6, .callout-title) + :is(h2, h3, h4, h5, h6) {
+  margin-top: 1em;
+}
+
+/* The opening paragraph, a little larger as the way in. */
+article > .article-body > p:first-child {
+  font-size: 1.1em;
+}
+
+/* Shows where a link to a section landed, then fades. The shadow pads the colour without moving the text. */
+.article-body :is(h2, h3):target {
+  border-radius: var(--radius-sm);
+  animation: target-highlight 2s ease-out;
+}
+
+@keyframes target-highlight {
+  0%,
+  40% {
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 var(--space-1) var(--accent-soft);
+  }
+}
+
+/* The no-break space keeps the "#" on the line of the heading's last word. */
+.article-body .heading-link {
+  padding: 0.2em 0.5em 0.2em 0;
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+}
+
+.heading-link::before {
+  content: "\00a0";
+}
+
+.heading-link:empty::before {
+  content: "\00a0#";
+}
+
+:is(h2, h3):hover > .heading-link,
+.heading-link:focus-visible,
+.heading-link:not(:empty) {
+  opacity: 1;
+}
+
+.article-body .heading-link:hover {
+  color: var(--link);
+}
+
+@media (hover: none) {
+  .article-body .heading-link {
+    opacity: 1;
+  }
+}
+
+.article-body :is(p, li) {
+  text-wrap: pretty;
+}
+
+.article-body a {
+  color: var(--link);
+  text-decoration: underline 1px color-mix(in srgb, currentColor 80%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.article-body a:hover {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .article-body a {
+    transition: text-decoration-color 0.15s ease;
+  }
+}
+
+/* No italics: CJK fonts have none, so browsers would slant the characters. */
+.article-body blockquote {
+  margin: var(--space-5) 0;
+  padding: var(--space-1) var(--space-5);
+  border-left: 4px solid var(--callout, var(--accent));
+  color: var(--muted);
+}
+
+.article-body blockquote blockquote {
+  margin: var(--space-3) 0;
+  border-color: var(--border);
+}
+
+.article-body blockquote > :first-child {
+  margin-top: 0;
+}
+
+.article-body blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.callout {
+  margin: 1em 0;
+  padding: 0.75em 1em;
+  border-left: 4px solid var(--callout);
+  border-radius: var(--radius);
+  /* A stronger tint, or one that adds up in nested callouts, leaves the title and links in the light theme short of a
+     4.5:1 contrast. */
+  background: color-mix(in srgb, var(--callout) 6%, var(--bg));
+}
+
+.callout > :last-child {
+  margin-bottom: 0;
+}
+
+.callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0 0 0.25em;
+  color: var(--callout);
+  font-weight: 600;
+}
+
+.callout-icon {
+  flex: none;
+  fill: currentColor;
+}
+
+.callout-note {
+  --callout: var(--callout-note);
+}
+
+.callout-tip {
+  --callout: var(--callout-tip);
+}
+
+.callout-important {
+  --callout: var(--callout-important);
+}
+
+.callout-warning {
+  --callout: var(--callout-warning);
+}
+
+.callout-caution {
+  --callout: var(--callout-caution);
+}
+
+.footnote-ref {
+  text-autospace: no-autospace;
+  line-height: 0;
+}
+
+.article-body .footnote-ref a {
+  text-decoration: none;
+}
+
+.footnotes {
+  margin-top: 2em;
+  border-top: 1px solid var(--border);
+  font-size: 0.9em;
+}
+
+.footnotes h2 {
+  margin: 1em 0;
+  font-size: 1em;
+}
+
+.footnotes li:target {
+  background: var(--code-bg);
+}
+
+/* Beside the text, mirroring the table of contents; sidenotes.tsx sets the class and each note's place. */
+@media screen and (min-width: 1240px) {
+  .article-body {
+    position: relative;
+  }
+
+  .footnotes.in-margin {
+    margin: 0;
+    border: 0;
+    font-size: 0.8em;
+  }
+
+  .footnotes.in-margin h2 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .footnotes.in-margin > ol {
+    margin: 0;
+  }
+
+  .footnotes.in-margin > ol > li {
+    position: absolute;
+    top: var(--note-top);
+    left: calc(100% + 28px);
+    width: 208px;
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .footnotes.in-margin > ol > li > :first-child {
+    margin-top: 0;
+  }
+
+  .footnotes.in-margin > ol > li > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* A passage that a link with a text fragment points at. */
+::target-text {
+  background: var(--mark);
+  color: var(--fg);
+}
+
+.quote-link {
+  position: absolute;
+  z-index: 10;
+  translate: -100% var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  box-shadow: var(--shadow-1);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.diagram {
+  margin: 1.5em 0;
+  overflow-x: auto;
+  text-align: center;
+  /* Its boxes were measured without the gaps. */
+  text-autospace: no-autospace;
+}
+
+.diagram-dark {
+  display: none;
+}
+
+/* light-dark() is for colours only, so this repeats: dark for the system preference unless light is forced, or when dark is forced. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .diagram-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .diagram-dark {
+    display: block;
+  }
+
+  :root:not([data-theme="light"]) {
+    --image-filter: brightness(0.9);
+  }
+}
+
+:root[data-theme="dark"] .diagram-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .diagram-dark {
+  display: block;
+}
+
+:root[data-theme="dark"] {
+  --image-filter: brightness(0.9);
+}
+
+/* Scrolls sideways when the table is too wide, and down when it is taller than the screen, under a fixed header row. */
+.article-body .table-box {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  max-height: 80dvh;
+  margin: 1em 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Separate borders, because collapsed ones scroll away from a fixed header row. */
+.article-body table {
+  border-spacing: 0;
+}
+
+.article-body :is(th, td) {
+  min-width: 4em;
+  padding: 6px var(--space-3);
+  border: 0 solid var(--border);
+}
+
+.article-body :is(th, td) + :is(th, td) {
+  border-left-width: 1px;
+}
+
+.article-body td {
+  border-top-width: 1px;
+}
+
+.article-body th {
+  position: sticky;
+  top: 0;
+  background: var(--code-bg);
+}
+
+.article-body th:not([align]) {
+  text-align: left;
+}
+
+.article-body tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--code-bg) 50%, transparent);
+}
+
+@media print {
+  .article-body .table-box {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .article-body th {
+    position: static;
+  }
+}
+
+.article-body hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.article-body ul,
+.article-body ol {
+  padding-left: 1.5em;
+}
+
+.article-body li + li,
+.article-body li > :is(ul, ol) {
+  margin-top: 0.25em;
+}
+
+.article-body li::marker {
+  color: var(--callout, var(--accent));
+}
+
+/* A checkbox takes the bullet's place. Not "none": VoiceOver would stop calling it a list. */
+.article-body li:has(> input, > p > input) {
+  list-style-type: "";
+}
+
+.article-body li input {
+  font: inherit;
+  margin: 0 0.25em 0 -1.5em;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+.article-header {
+  margin-top: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.article-header h1 {
+  margin: var(--space-3) 0 0;
+  font-size: var(--step-5);
+  letter-spacing: -0.01em;
+}
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+}
+
+.breadcrumb li + li::before {
+  content: "/" / "";
+  margin: 0 var(--space-2);
+  color: var(--muted);
+}
+
+.article-subtitle {
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+  font-size: 1.1em;
+  text-wrap: pretty;
+}
+
+.byline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  line-height: 1.5;
+}
+
+.byline img,
+.author-card img,
+.profile-card > img {
+  flex: none;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.byline a {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.byline a:hover {
+  color: var(--link);
+}
+
+.byline p {
+  margin: 0;
+}
+
+.author-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.author-card > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.author-card [rel="author"] {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.author-card p a {
+  text-decoration: underline;
+}
+
+.author-card a:hover {
+  color: var(--link);
+}
+
+.author-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: var(--space-3) 0 0;
+}
+
+.article-cover {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-5);
+  aspect-ratio: 2;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}
+
+/* The blocks after an article's text: a line above each, with the same space on both sides.
+   Comments get theirs once giscus adds its frame, so a blocked giscus leaves no empty block. */
+.related,
+.post-nav,
+.share,
+.comments:has(iframe) {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+
+.report {
+  margin: var(--space-4) 0 0;
+}
+
+.report a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.comments > p {
+  margin: 0 0 var(--space-4);
+}
+
+.comments:not(:has(iframe)) > p {
+  display: none;
+}
+
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+/* Small article cards: a thumbnail and a title. */
+.related a,
+.post-nav a {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.related a:hover,
+.post-nav a:hover {
+  border-color: var(--accent);
+}
+
+.related a > span,
+.post-nav a > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.post-nav .meta {
+  display: block;
+}
+
+.related .thumbnail,
+.post-nav .thumbnail {
+  width: 88px;
+  margin: 0;
+}
+
+/* The newer article is on the right, also when there is no older one. */
+.post-nav [rel="next"] {
+  grid-column: 2;
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .post-nav {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+
+  .post-nav [rel="next"] {
+    grid-column: 1;
+  }
+}
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.article-body figure {
+  margin: 1.5em 0;
+  text-align: center;
+}
+
+.article-body figcaption {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+/* Into the margins up to 940px, but not above the image's own width. */
+@media screen {
+  .article-body > .wide {
+    --wide: max(100%, min(var(--image-width, 940px), 940px, 100vw - 64px));
+    width: var(--wide);
+    margin-inline: calc((100% - var(--wide)) / 2);
+  }
+}
+
+/* The table of contents is in the left margin. */
+@media screen and (min-width: 1240px) {
+  .article-body > .wide {
+    margin-inline: 0;
+  }
+}
+
+.article-body img:not(a img),
+.diagram[role="button"] {
+  cursor: zoom-in;
+}
+
+/* The dark theme softens images, which are often white screenshots; the one being looked at shows as it is. */
+.article-body img:not(:hover, :focus-visible) {
+  filter: var(--image-filter, none);
+}
+
+.image-zoom {
+  max-width: 100vw;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+}
+
+.image-zoom p {
+  margin: var(--space-2) 0 0;
+  color: #fff;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.zoomed-diagram {
+  max-width: 95vw;
+  max-height: 85dvh;
+  overflow: auto;
+  padding: var(--space-4);
+  box-sizing: border-box;
+  border-radius: var(--radius);
+  background: var(--bg);
+  text-autospace: no-autospace;
+}
+
+/* Inside, as the dialog cuts off what is around it. */
+.zoomed-diagram:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.zoomed-diagram svg {
+  display: block;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .image-zoom,
+  .image-zoom::backdrop {
+    opacity: 0;
+    transition: opacity 0.2s ease, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+  }
+
+  .image-zoom[open],
+  .image-zoom[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .image-zoom[open],
+    .image-zoom[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* The backdrop is dark in both themes, where the light theme's accent hardly shows. */
+.image-zoom:focus-visible,
+.image-zoom :focus-visible {
+  outline-color: #fff;
+}
+
+.image-zoom::backdrop {
+  background: rgb(0 0 0 / 0.8);
+}
+
+/* Never larger than the image itself, so small images stay sharp. */
+.image-zoom img {
+  display: block;
+  max-width: calc(95vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height: calc(95dvh - 2.5rem);
+}
+
+.related h2 {
+  margin-top: 0;
+}
+
+.related ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.related a {
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+}
+
+.related a > span {
+  width: 100%;
+}
+
+.related .thumbnail {
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .related ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .related a {
+    flex-direction: row;
+  }
+
+  .related .thumbnail {
+    width: 88px;
+  }
+}
+
+.article-body a.external::after {
+  content: "↗" / "";
+  margin-left: 0.15em;
+  font-size: 0.8em;
+}
+
+.series {
+  margin: 1em 0;
+  padding: var(--space-2) var(--space-4);
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: 0.9em;
+}
+
+.series summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.series summary::-webkit-details-marker {
+  display: none;
+}
+
+.series summary::after {
+  content: "展開";
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.series [open] summary::after {
+  content: "收合";
+}
+
+.series-title {
+  font-weight: 700;
+}
+
+.series-progress {
+  order: 1;
+  flex: 1 0 100%;
+  height: 4px;
+  margin: var(--space-1) 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+
+.series-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.series p {
+  margin: var(--space-1) 0 0;
+}
+
+.series ol {
+  margin: var(--space-1) 0 0;
+  padding-left: 1.5em;
+}
+
+.series [aria-current="page"] {
+  font-weight: 700;
+}
+
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+}

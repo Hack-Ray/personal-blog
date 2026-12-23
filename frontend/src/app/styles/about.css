@@ -1,0 +1,368 @@
+.github-pinned {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: 0.9em;
+}
+
+main:has(> article) > .github-pinned {
+  display: none;
+}
+
+.github-pinned h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: 1.1em;
+}
+
+.github-pinned .icon {
+  flex: none;
+}
+
+.github-pinned ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.github-pinned li {
+  display: flex;
+}
+
+.repo-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--space-1);
+  padding: 10px var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.repo-card:hover {
+  color: var(--link);
+  border-color: var(--link);
+}
+
+.repo-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.repo-card:hover .repo-name {
+  color: var(--link);
+}
+
+.repo-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.repo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.repo-language,
+.repo-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.language-bar {
+  display: flex;
+  gap: 1px;
+  height: 6px;
+  margin: var(--space-1) 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+
+.language-bar > span {
+  background: var(--muted);
+}
+
+.language-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.github-more {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.github-more:hover {
+  color: var(--link);
+}
+
+/* 720px article plus a 220px sidebar and 32px gap on each side's room. */
+@media (min-width: 1240px) {
+  .github-pinned,
+  .toc {
+    left: calc(50% - 344px - 32px - 220px);
+    width: 220px;
+  }
+
+  .github-pinned {
+    position: fixed;
+    top: 24px;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.profile-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.profile-card > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-card h1 {
+  margin: 0;
+}
+
+.profile-card p {
+  margin: var(--space-1) 0 0;
+}
+
+@media (max-width: 480px) {
+  .profile-card {
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  list-style: none;
+  padding: 0;
+}
+
+.experience-list,
+.project-grid {
+  list-style: none;
+  padding: 0;
+}
+
+/* A timeline: a line down the left with a dot at each entry. */
+.experience-list li {
+  position: relative;
+  padding: 0 0 var(--space-5) var(--space-5);
+  overflow-wrap: anywhere;
+  /* Print the dots and the line, which are backgrounds. */
+  print-color-adjust: exact;
+}
+
+.experience-list li::before {
+  content: "";
+  position: absolute;
+  top: calc(0.85em - 5px);
+  left: 0;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+/* From below this dot to just above the next one. */
+.experience-list li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(0.85em + 9px);
+  bottom: calc(9px - 0.85em);
+  left: 4px;
+  width: 2px;
+  background: var(--border);
+}
+
+.experience-list li:last-child {
+  padding-bottom: 0;
+}
+
+.experience-list p {
+  margin: var(--space-1) 0 0;
+}
+
+/* The period drops below the title when the row runs out of room, and wraps only when it is wider than the row. */
+.experience-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+}
+
+.project-grid {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project-card {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* A cover sits above the text on phones and beside it on wider screens. */
+.project-cover {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-bottom: var(--space-3);
+  object-fit: cover;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+@media (min-width: 600px) {
+  .project-card:has(> .project-cover) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .project-cover {
+    order: 1;
+    margin: 0;
+  }
+}
+
+/* The whole card opens the project's page; its other links and the tag list stay on top of that. */
+.project-card:has(h3 a) {
+  position: relative;
+}
+
+.project-card h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.project-links a,
+.project-tags-more summary {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .project-card:has(h3 a):hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .project-card {
+      transition: 0.15s ease;
+      transition-property: transform, border-color, box-shadow;
+    }
+
+    .project-card:has(h3 a):hover {
+      transform: translateY(-2px);
+    }
+
+    /* Keep covering the 2px the card lifted from, or a pointer there would drop it and lift it again. */
+    .project-card:hover h3 a::after {
+      bottom: -3px;
+    }
+  }
+}
+
+.project-card h3 {
+  margin: 0;
+  font-size: 1.05em;
+}
+
+.project-card h3 a {
+  color: var(--link);
+}
+
+.project-card p {
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.project-links a {
+  color: var(--link);
+  font-weight: 600;
+}
+
+.project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.project-tags-more summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.project-tags-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.project-tags-more[open] .tags-show,
+.project-tags-more:not([open]) .tags-hide {
+  display: none;
+}
+
+.project-tags-more[open] > .project-tags {
+  margin-top: 6px;
+}
+
+.tag-more {
+  color: var(--link);
+}

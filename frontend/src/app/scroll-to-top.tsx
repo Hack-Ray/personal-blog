@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 /**
  * Starts a page opened from a link at its top. Next.js leaves the scroll position alone when the new page's
  * top is inside the window, but there it can be hidden under the sticky nav. Next.js would allow for
- * scroll-padding on html, which can't be used: see scroll-margin-top in globals.css.
+ * scroll-padding on html, which can't be used: see scroll-margin-top in styles/base.css.
  */
 export function ScrollToTop() {
   const pathname = usePathname();

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { siteCss as css } from "../../test-fixtures/site-css.ts";
 
-const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 const scale = new Map([...css.matchAll(/--space-(\d+): (\d+)px;/g)].map((m) => [m[2]!, m[1]!]));
 
 test("the spacing scale runs from 4px to 64px", () => {

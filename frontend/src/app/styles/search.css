@@ -1,0 +1,105 @@
+.search-preview {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  /* The sticky nav keeps it on screen, so a long list scrolls inside it. */
+  max-height: calc(100dvh - var(--nav-height) - var(--space-6) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+}
+
+.search-preview p {
+  margin: 0 0 var(--space-1);
+}
+
+.search-preview ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.search-preview li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.search-preview li .meta {
+  font-size: 0.8em;
+}
+
+.recent-searches .meta {
+  display: flex;
+  justify-content: space-between;
+}
+
+.recent-searches button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.recent-searches li button {
+  width: 100%;
+}
+
+/* The two buttons shown when the search data fails to load. */
+.search-retry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Each pair of bars stands for a result: its title and the line below it. */
+.skeleton > div {
+  padding: var(--space-2) 0;
+}
+
+.skeleton span {
+  display: block;
+  width: 60%;
+  height: 0.9em;
+  background: var(--border);
+  border: 1px solid transparent; /* forced colors drop the background and draw this */
+  border-radius: var(--radius);
+  opacity: 0.7;
+}
+
+.skeleton span + span {
+  width: 35%;
+  height: 0.7em;
+  margin-top: var(--space-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton span {
+    animation: skeleton 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes skeleton {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.search-preview li:has(a:focus-visible) {
+  background: var(--accent-soft);
+}
+
+/* Results arrive after the page: the footer starts below the screen, so they do not push it down in view. */
+.search-page {
+  min-height: 100dvh;
+}
