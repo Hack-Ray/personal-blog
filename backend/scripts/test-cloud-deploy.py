@@ -539,6 +539,27 @@ class PagesCodeHeadTest(unittest.TestCase):
                         self.assertEqual(output.read_text(), f"current={expected}\n")
                 self.assertNotIn("never-print-this", log.getvalue())
 
+    def test_live_check_finds_the_build_id_whatever_characters_it_starts_with(self):
+        source = (SCRIPT.parents[2] / ".github/workflows/deploy.yml").read_text()
+        block = source.split("      - name: Check the live site\n", 1)[1]
+        shell = textwrap.dedent(block.split("        run: |\n", 1)[1])
+        cases = [
+            ("plain", "abc-1_2", "abc-1_2", 0),
+            ("dashes", "--1-v8P_x", "--1-v8P_x", 0),
+            ("option", "-e", "-e", 0),
+            ("older build", "--1-v8P_x", "abc-1_2", 1),
+        ]
+        for name, build_id, served, expected in cases:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temp:
+                for command, body in (("curl", 'printf \'<script>{"b":"%s"}</script>\' "$SERVED"'), ("sleep", ":")):
+                    stub = Path(temp) / command
+                    stub.write_text(f"#!/bin/sh\n{body}\n")
+                    stub.chmod(0o755)
+                env = {"PATH": f"{temp}:{os.environ['PATH']}", "URL": "https://example.com/", "BUILD_ID": build_id, "SERVED": served, "GITHUB_RUN_ID": "1"}
+                result = subprocess.run(["bash", "-e", "-c", shell], env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+                self.assertEqual(result.stderr, "")
+
 
 if __name__ == "__main__":
     unittest.main()

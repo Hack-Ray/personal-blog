@@ -281,7 +281,7 @@ jobs:
           BUILD_ID: ${{ needs.build.outputs.build_id }}
         run: |
           for attempt in $(seq 60); do
-            if curl -fsSL --max-time 20 "${URL%/}/?deploy=${GITHUB_RUN_ID}-${attempt}" | grep -qF "$BUILD_ID"; then
+            if curl -fsSL --max-time 20 "${URL%/}/?deploy=${GITHUB_RUN_ID}-${attempt}" | grep -qF -e "$BUILD_ID"; then
               echo "The live site serves build $BUILD_ID."
               exit 0
             fi
