@@ -49,7 +49,7 @@ jobs:
       - name: Install a CJK font
         run: fc-list | grep -q 'Noto Sans CJK' || { sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk; }
       - run: npm ci
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run typecheck
       # The runner image already has the libraries Chromium needs, so there is
       # no `--with-deps`: its apt download added only fonts and upgrades, and on
@@ -132,7 +132,7 @@ jobs:
           cache: npm
           cache-dependency-path: cms/package-lock.json
       - run: npm ci
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
       # The browser tests drive the built CMS on the real backend (cms/e2e/serve.sh).
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0

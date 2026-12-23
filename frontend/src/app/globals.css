@@ -17,6 +17,8 @@
   /* Brand accent for decoration and state; links keep --link. Forks change these two. */
   --accent: #0f766e;
   --accent-soft: #e6f4f2;
+  /* CJK comes after monospace, because those faces have proportional Latin letters. */
+  --font-mono: ui-monospace, Menlo, "Cascadia Mono", "JetBrains Mono", Consolas, monospace, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei";
   /* Spacing scale: multiples of 4px. */
   --space-1: 4px;
   --space-2: 8px;
@@ -160,14 +162,24 @@ h3 {
 }
 
 /* Even out heading lines and keep a lone word off a paragraph's last line. */
-:is(h1, h2, h3) {
+:is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.3;
   text-wrap: balance;
 }
 
 /* Sized so a line never holds more than 40 full-width characters: 18px in the 720px column. */
 .article-body {
   font-size: clamp(1rem, 0.775rem + 0.75vw, 1.125rem);
+  line-height: 1.8;
   overflow-wrap: break-word;
+}
+
+.article-body li {
+  line-height: 1.7;
+}
+
+.article-body :is(.table-box, pre) {
+  line-height: 1.6;
 }
 
 .article-body h3 {
@@ -221,9 +233,15 @@ h3 {
   }
 }
 
-/* Browsers shrink monospace to 13/16 only while the size around it is their default. */
+/* No ligatures: code should show the characters it holds, "=>" and not an arrow. */
+pre,
+code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
 .article-body pre {
-  font-size: 0.8125em;
+  font-size: 0.875em;
 }
 
 .article-body :is(p, li) {
@@ -1214,7 +1232,6 @@ pre {
 .article-header h1 {
   margin: var(--space-3) 0 0;
   font-size: var(--step-5);
-  line-height: 1.3;
 }
 
 .topic-chip {
