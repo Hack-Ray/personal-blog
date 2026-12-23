@@ -1037,3 +1037,16 @@ test("a table too wide for a phone scrolls in its own box, by keyboard too, and 
   expect(printed.y + printed.height).toBeLessThanOrEqual(firstRow.y + 1);
   expect(await box.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
 });
+
+test("code that only articles need is not in the scripts of the home page", async ({ page }) => {
+  const scripts = async (path: string) => {
+    await page.goto(path);
+    const urls = await page.locator("script[src]").evaluateAll((all) => all.map((s) => (s as HTMLScriptElement).src).filter((src) => src.includes("/_next/")));
+    return (await Promise.all(urls.map(async (url) => (await page.request.get(url)).text()))).join("\n");
+  };
+  // Text from the comments, the copy buttons, the share buttons and the table of contents. Update it when those change.
+  const articleOnly = ["https://giscus.app/client.js", "copy-code", "分享這篇文章", "目錄"];
+  const [article, home] = [await scripts(FASTAPI_POST), await scripts("")];
+  expect(articleOnly.filter((text) => !article.includes(text)), "not found on an article").toEqual([]);
+  expect(articleOnly.filter((text) => home.includes(text)), "found on the home page").toEqual([]);
+});
