@@ -105,6 +105,8 @@ body {
   /* Latin from the system UI font; CJK from each platform's Traditional Chinese face, so Windows never falls back to a serif. */
   font-family: system-ui, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
   line-height: 1.7;
+  /* A thin gap between Chinese and Latin letters or digits, in browsers that support it. The text itself stays as written. */
+  text-autospace: normal;
 }
 
 /* No box of its own, so its nav can stick for the whole page while the site title scrolls away. */
@@ -253,6 +255,7 @@ pre,
 code {
   font-family: var(--font-mono);
   font-variant-ligatures: none;
+  text-autospace: no-autospace;
 }
 
 .article-body pre {
@@ -1100,6 +1103,7 @@ pre {
 }
 
 .footnote-ref {
+  text-autospace: no-autospace;
   line-height: 0;
 }
 
@@ -1126,6 +1130,8 @@ pre {
   margin: 1.5em 0;
   overflow-x: auto;
   text-align: center;
+  /* Its boxes were measured without the gaps. */
+  text-autospace: no-autospace;
 }
 
 .diagram-dark {

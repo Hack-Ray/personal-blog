@@ -175,12 +175,30 @@ test("paragraphs are set looser than lists, and lists looser than code and headi
 test("an article's headings have more room above than below", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   for (const level of ["h2", "h3"]) {
-    const [above, below] = await page.locator(`.article-body > p + ${level}`).first().evaluate((heading) => {
+    const [above, below] = await page.locator(`.article-body > :not(h2) + ${level}`).first().evaluate((heading) => {
       const box = heading.getBoundingClientRect();
       return [box.top - heading.previousElementSibling!.getBoundingClientRect().bottom, heading.nextElementSibling!.getBoundingClientRect().top - box.bottom];
     });
     expect(above, level).toBeGreaterThan(below! * 1.5);
   }
+});
+
+test("Chinese next to Latin letters or digits gets a gap, except in code, diagrams and footnote numbers", async ({ page }) => {
+  await page.goto(SYNTAX_POST);
+  const widened = (selector: string) =>
+    page.locator(selector).first().evaluate((parent) => {
+      const probe = parent.appendChild(Object.assign(document.createElement("span"), { textContent: "中a文1" }));
+      const width = () => probe.getBoundingClientRect().width;
+      const used = width();
+      probe.style.setProperty("text-autospace", "no-autospace");
+      const plain = width();
+      probe.remove();
+      return used > plain;
+    });
+  expect(await widened(".article-body > p")).toBe(true);
+  for (const selector of [".diagram", ".footnote-ref"]) expect(await widened(selector), selector).toBe(false);
+  await page.goto(FASTAPI_POST);
+  expect(await widened(".article-body pre code")).toBe(false);
 });
 
 test("a long identifier or URL in article text wraps instead of widening the page on phones", async ({ page }) => {
