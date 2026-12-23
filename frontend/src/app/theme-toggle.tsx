@@ -75,7 +75,7 @@ export function ThemeToggle() {
     >
       <button
         type="button"
-        className="theme-toggle"
+        className="icon-button theme-toggle"
         ref={toggle}
         aria-label={`色彩模式：${THEME_LABEL[theme]}`}
         aria-expanded={open}

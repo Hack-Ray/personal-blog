@@ -56,7 +56,7 @@ export function ArticleToc({ headings }: { headings: Heading[] }) {
       <nav className="toc" id="toc" aria-label="目錄" data-open={open || undefined} tabIndex={-1} ref={navRef}>
         <p className="toc-title">
           目錄
-          <button type="button" className="toc-close" aria-label="關閉目錄" onClick={() => setOpen(false)}>
+          <button type="button" className="icon-button toc-close" aria-label="關閉目錄" onClick={() => setOpen(false)}>
             ✕
           </button>
         </p>
@@ -77,7 +77,7 @@ export function ArticleToc({ headings }: { headings: Heading[] }) {
       </nav>
       <button
         type="button"
-        className="toc-toggle"
+        className="button toc-toggle"
         aria-controls="toc"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}

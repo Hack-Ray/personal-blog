@@ -29,7 +29,7 @@ export function ReadingProgress() {
       <button
         type="button"
         // Hidden by opacity, not display: hiding the focused button mid-scroll cancels Chrome's smooth scroll.
-        className={showTop ? "back-to-top shown" : "back-to-top"}
+        className={showTop ? "icon-button back-to-top shown" : "icon-button back-to-top"}
         tabIndex={showTop ? 0 : -1}
         aria-hidden={!showTop}
         aria-label="回到頂端"

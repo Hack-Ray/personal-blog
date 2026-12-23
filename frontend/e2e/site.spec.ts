@@ -379,18 +379,18 @@ test("the mobile browser bar colour follows the system scheme and a forced theme
   await expect(metas).toHaveCount(2);
   await expect.poll(bar).toBe("#ffffff");
   await pickTheme(page, "深色");
-  await expect.poll(bar).toBe("#0d1117");
+  await expect.poll(bar).toBe("#12181b");
   await page.getByRole("banner").getByRole("link", { name: "文章" }).click();
   await expect(page).toHaveURL(/\/posts\/$/);
-  await expect.poll(bar).toBe("#0d1117");
+  await expect.poll(bar).toBe("#12181b");
   await page.reload();
-  await expect.poll(bar).toBe("#0d1117");
+  await expect.poll(bar).toBe("#12181b");
   await expect(metas).toHaveCount(3);
   await pickTheme(page, "跟隨系統");
   await expect.poll(bar).toBe("#ffffff");
   await expect(metas).toHaveCount(2);
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(bar).toBe("#0d1117");
+  await expect.poll(bar).toBe("#12181b");
 });
 
 test("code blocks copy their code", async ({ page, context }) => {

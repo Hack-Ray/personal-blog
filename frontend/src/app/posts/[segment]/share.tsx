@@ -48,6 +48,7 @@ export function Share({ url, title }: { url: string; title: string }) {
       {shareLinks(url, title).map((l) => (
         <a
           key={l.name}
+          className="icon-button"
           href={l.href}
           target="_blank"
           rel="noopener noreferrer"
@@ -63,6 +64,7 @@ export function Share({ url, title }: { url: string; title: string }) {
       {extra === "sheet" && (
         <button
           type="button"
+          className="icon-button"
           onClick={() =>
             navigator.share({ url, title }).catch((err) => {
               if (err.name !== "AbortError" && navigator.clipboard) onCopy();
@@ -79,7 +81,7 @@ export function Share({ url, title }: { url: string; title: string }) {
         </button>
       )}
       {extra === "copy" && (
-        <button type="button" onClick={onCopy} aria-label={COPY_LABEL[copy]} title={COPY_LABEL[copy]}>
+        <button type="button" className="icon-button" onClick={onCopy} aria-label={COPY_LABEL[copy]} title={COPY_LABEL[copy]}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="stroke">
             {copy === "copied" ? (
               <path d="M20 6 9 17l-5-5" />
