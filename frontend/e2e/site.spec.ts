@@ -803,9 +803,18 @@ test("the comments script loads only when the reader gets near the comments", as
   expect(requests).toEqual([]);
   await page.locator(".post-nav").scrollIntoViewIfNeeded();
   await expect.poll(() => requests).toEqual(["https://giscus.app/client.js"]);
-  await page.evaluate(() => scrollTo(0, 0));
-  await page.locator(".post-nav").scrollIntoViewIfNeeded();
-  expect(requests).toHaveLength(1);
+  // An observer reports once a frame, so leave and come back a few frames apart.
+  await comments.evaluate(async (section) => {
+    const frames = async () => {
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+    };
+    section.querySelector("script")!.dataset.first = "";
+    scrollTo(0, 0);
+    await frames();
+    scrollTo(0, document.documentElement.scrollHeight);
+    await frames();
+  });
+  await expect(comments.locator("script[data-first]")).toHaveCount(1);
 });
 
 test("comments use the theme picked before their script loads", async ({ page }) => {
