@@ -284,7 +284,6 @@ td {
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  line-height: 1.7;
 }
 
 .preview img {
@@ -768,6 +767,19 @@ td {
 .article-body {
   --code-bg: var(--panel);
   --link: var(--accent);
+  line-height: 1.8;
+}
+
+.article-body li {
+  line-height: 1.7;
+}
+
+.article-body :is(.table-box, pre) {
+  line-height: 1.6;
+}
+
+.article-body :is(h1, h2, h3) {
+  line-height: 1.3;
 }
 
 .article-body h2 {

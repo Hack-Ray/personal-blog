@@ -156,6 +156,20 @@ test("article text holds at most 40 full-width characters a line, and is 16px wi
   expect(await size(page.locator(".article-body pre code").first())).toBe(14);
 });
 
+test("paragraphs are set looser than lists, and lists looser than code and headings", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  const lineHeight = (selector: string) =>
+    page.locator(selector).first().evaluate((e) => {
+      const { fontSize, lineHeight } = getComputedStyle(e);
+      return Math.round((parseFloat(lineHeight) / parseFloat(fontSize)) * 100) / 100;
+    });
+  expect(await lineHeight(".article-body > p")).toBe(1.8);
+  expect(await lineHeight(".article-body li")).toBe(1.7);
+  expect(await lineHeight(".article-body pre code")).toBe(1.6);
+  expect(await lineHeight(".article-body h2")).toBe(1.3);
+  expect(await lineHeight("h1")).toBe(1.3);
+});
+
 test("a long identifier or URL in article text wraps instead of widening the page on phones", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(FASTAPI_POST);
