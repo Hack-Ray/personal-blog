@@ -102,7 +102,7 @@ function NewArticle() {
         </select>
       </label>
       {error && <p className="banner">{error}</p>}
-      <button type="submit" disabled={!valid}>
+      <button type="submit" className="button-primary" disabled={!valid}>
         建立草稿
       </button>
       <a href="#/">取消</a>

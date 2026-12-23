@@ -309,7 +309,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
             e.target.value = "";
           }}
         />
-        <button type="button" onClick={publish} disabled={status.kind === "conflict" || !topicValid || badUrls.length > 0}>
+        <button type="button" className="button-primary" onClick={publish} disabled={status.kind === "conflict" || !topicValid || badUrls.length > 0}>
           發布
         </button>
       </div>
