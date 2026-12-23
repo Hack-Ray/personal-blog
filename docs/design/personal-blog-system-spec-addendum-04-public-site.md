@@ -184,7 +184,6 @@
   - 每個站不同的值都放在 Actions variables 與 secrets：`CONTENT_REPO`（預設 `<repo>-content`）、`GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID`、`FEEDBACK_REPO`、`GOOGLE_SITE_VERIFICATION`、`PINNED_GITHUB_USER`、`LEGACY_SITE_URLS`、`INDEXNOW`。程式碼與文件不寫作者的網域，文件用 `<網域>` 這類替代字。
   - build 產生 `robots.txt`，其中的 sitemap 網址來自這次 build 的 `SITE_ORIGIN`。網站在網域根路徑時，爬蟲才讀得到它。
   - build 也產生 `llms.txt`（<https://llmstxt.org> 的格式）：網站名稱、簡介、每篇已發布文章的標題、網址與摘要，以及關於頁、分類、RSS 與 sitemap 的連結，方便 AI 搜尋與助理引用。內容只來自 Snapshot 與 `SITE_ORIGIN`，網站同樣要在網域根路徑才會被找到。
-  - build 也產生 `humans.txt`（<https://humanstxt.org> 的格式）：作者名稱、關於頁、CMS 填寫的連結與網站名稱。
   - 部署後以 IndexNow 通知 Bing 等搜尋引擎哪些頁面變了（Google 不參加）。build 時比較這次與線上的 `sitemap.xml`，新增、`lastmod` 不同與消失的網址算有變；`deploy` job 確認新版上線後送到 `api.indexnow.org`，一次最多 500 個。金鑰由網站網址算出，寫成 `<金鑰>.txt` 供搜尋引擎核對；它本來就是公開的，所以不需要另外設定。取得線上 sitemap 或通知失敗都不影響部署。Actions variable `INDEXNOW` 設為 `off` 時不通知。
   - `LEGACY_SITE_URLS` 列出舊站的根網址。build 時，Markdown 連結中指向舊站的部分改成新站的相對網址，內容 repo 不改寫。
   - RSS 的 `<guid>` 是 `urn:ulid:<docId>`，換網域或 basePath 都不會變。

@@ -249,7 +249,7 @@ stateDiagram-v2
 3. `content/load.ts` 的 `loadSiteContent()` 讀檔並快取，交給 `content/parse.ts` 的 `parseSnapshot()`。
 4. `parseSnapshot` 是 Snapshot 格式的權威與驗證器：`schema_version` 必須是 1；`doc_id` 必須是大寫 ULID；每篇的 `doc_id`／`version` 必須與 manifest 一致；引用的圖必須存在；`blockedUrls` 必須為空；cover 必須在自己的引用中；`doc_id` 不能重複；`slug`／`redirect_from` 格式正確，且任一個 `/posts/<片段>/` 只屬於一篇文章；沒有 `profile.json` 時用 `DEFAULT_PROFILE`。任何錯誤丟 `ContentError`，建置失敗，什麼都不會部署。
 5. 產生 static params，server render 每一頁。
-6. route handler 產生 `feed.xml`、`sitemap.xml`、`llms.txt`、`humans.txt`、`latest-posts.json`、`search-metadata.json`、`search-data/<YYYY-hash>/chunk.json`，以及 `404.html`。
+6. route handler 產生 `feed.xml`、`sitemap.xml`、`llms.txt`、`latest-posts.json`、`search-metadata.json`、`search-data/<YYYY-hash>/chunk.json`，以及 `404.html`。
 7. `scripts/create-cdn-config.ts`（`next build` 之後）：在每個 HTML 的 charset 之後插入 `<meta http-equiv="Content-Security-Policy">`，script 只允許 `'self'`、giscus 與該頁 inline script 的 SHA-256（`content/cdn-headers.ts`），找不到插入點時建置失敗；再寫出 `out/cdn-headers.json`，列出每個檔案的快取標頭與 CDN 要加的固定安全標頭（`frame-ancestors 'none'` 等，meta 不支援）。見 Addendum 04 FE-018。
 
 `content/model.ts` 定義網站看到的模型：`PublishedArticle`（`state: "published"`）與 `ArchivedArticle`（只有 `docId`），兩者都可帶 `slug` 與 `redirectFrom`。文章連結一律用 `queries.ts` 的 `postPath`；client component 不能 import 它，所以 `search-metadata.json` 與 `latest-posts.json` 直接帶 `path`。RSS 的 `<guid>` 與 giscus 仍以 `docId` 為鍵，換網址不影響。草稿與待刪除文章不會出現在 Snapshot。
@@ -266,7 +266,7 @@ stateDiagram-v2
 | `/archive/` | 依台北時間分年。列表以純資料（新到舊）傳給 client component 一次，另一種排序在瀏覽器反轉，不再把兩棵樹都放進 RSC payload |
 | `/about/` | Profile |
 | `/search/` | 搜尋頁，`?q=` 同步 |
-| `/feed.xml`、`/sitemap.xml`、`/llms.txt`、`/humans.txt`、`/latest-posts.json` | RSS 2.0 最新 20 篇（摘要與全文）、sitemap、給 AI 助理的網站說明與文章清單、作者與網站資訊、404 頁用的清單 |
+| `/feed.xml`、`/sitemap.xml`、`/llms.txt`、`/latest-posts.json` | RSS 2.0 最新 20 篇（摘要與全文）、sitemap、給 AI 助理的網站說明與文章清單、404 頁用的清單 |
 
 文章頁包含 metadata（canonical、OG、Twitter）、閱讀進度、過時提示（2 年沒更新時）、系列導覽、目錄、內文、相關文章（同系列權重 3，同 Topic 權重 2，每個共同 Tag +1，取 3 篇）、上一篇／下一篇、分享按鈕、回報錯誤的連結（有 `FEEDBACK_REPO` 時）、giscus 留言。封存文章不出現在列表、sitemap、feed 與搜尋中；轉址頁也不進 sitemap。沒有任何文章時，`static-params.ts` 回傳 `"_"` 佔位，CI 也會用 `test-fixtures/empty-site-data` 建置一次確認空站可以建。
 
@@ -361,7 +361,10 @@ stateDiagram-v2
 | `token-expiry.yml` | 每週一 01:00 UTC | 只用於 personal token：設了 `APP_CLIENT_ID` 時整個 job 略過。讀 `CONTENT_REPO_TOKEN` 的 `github-authentication-token-expiration` header，30 天內到期或請求失敗時開 issue（已有未關閉的就不重開） |
 | `external-links.yml` | 每週一 02:00 UTC、`workflow_dispatch` | 讀內容 repo，用 `frontend/scripts/check-external-links.ts` 請求已發布文章與關於頁的每個外部連結。404、410、5xx 與連不上（重試兩次）算失效，寫進一個 issue；下次檢查會更新它，全部正常時關閉。401、403、429 等拒絕自動檢查的回應不算失效。不影響部署 |
 | `visual-diff.yml` | 改到 `frontend/` 的 PR | 用範例內容各建置一次修改前與修改後的網站，用同一個瀏覽器截圖（11 個頁面、手機與桌面、淺色與深色），在 run 的摘要列出外觀不同的頁面，對照圖放在 artifact。只給人判斷，有差異不會失敗；不存基準圖，所以改版面時沒有圖要更新 |
-| `cms-image.yml` | 改到 Dockerfile、backend、cms 的 PR 與 push 到 `main`；也被 `cms-deploy.yml` 呼叫 | 建 Docker image、跑 migration、測 backup／restore、探測 `/healthz` |
+| `cms-image.yml` | 改到 Dockerfile、backend、cms 的 PR 與 push 到 `main`；也被 `cms-deploy.yml` 呼叫 | 建 Docker image、跑 migration、測 backup／restore、探測 `/healthz`；把 image 的套件清單（SBOM）存成 artifact，再用 Grype 掃描，有已經能修正的 high 以上漏洞時失敗。`cms-v*` tag 上只回報，不擋部署 |
+| `dev-compose.yml` | 改到 Dockerfile、backend、cms 的 PR | 啟動 `backend/compose.dev.yaml`，設定密碼並登入 |
+| `sbom.yml` | 發布 release | 建 CMS 的 image，把套件清單（SPDX JSON）附在 release |
+| `scorecard.yml` | push 到 main、每週一 01:45 UTC | OpenSSF Scorecard 檢查 repo 自己的安全設定，結果在 Security 頁，不公開分數。private repo 與 fork 會略過 |
 | `codeql.yml` | pull_request、push 到 main、每週一 01:30 UTC | 用 CodeQL 掃描 TypeScript、Python 與 workflow，結果在 repo 的 Security 頁。不影響部署；private repo 會略過。 |
 | `cms-deploy.yml` | push `cms-v*` tag | repo variable `CMS_DEPLOY_ENABLED=true` 時才執行：先跑 `ci.yml` 與 `cms-image.yml`，兩者都通過才建置並發布 image，再依 `CMS_DEPLOY_VIA` 經 Tailscale SSH（預設）或 AWS SSM Run Command（OIDC 取得短期憑證，輪詢結果最多 35 分鐘）在主機執行 `deploy-cloud.sh`（`docs/cms-deployment.md`、`docs/cloud-ec2.md`、`docs/cloud-tailscale.md`）。預設停用；作者的 repo 已啟用並設 `CMS_DEPLOY_VIA=ssm` |
 
@@ -426,14 +429,14 @@ cms/src/
 frontend/
   next.config.ts    basePath、SITE_ORIGIN、GISCUS_*
   src/content/      parse.ts（Snapshot 契約）、model.ts、load.ts、queries.ts、markdown.ts、
-                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、sitemap.ts、llms.ts、humans.ts、index-now.ts、retired-taxa.ts、outdated.ts、
+                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、sitemap.ts、llms.ts、index-now.ts、retired-taxa.ts、outdated.ts、
                     cdn-headers.ts（CSP 與快取標頭）
   src/app/          路由與 client component
-  scripts/          copy-snapshot-images.ts、render-diagrams.ts、generate-share-images.ts、create-cdn-config.ts、check-snapshot.ts、check-links.ts、check-external-links.ts、check-budget.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
+  scripts/          copy-snapshot-images.ts、render-diagrams.ts、generate-share-images.ts、create-cdn-config.ts（CSP、`cdn-headers.json`、`security.txt`）、check-snapshot.ts、check-links.ts、check-external-links.ts、check-budget.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
   sample-site-data/ 本機與 CI 用的範例 Snapshot（3 篇已發布、1 篇封存、2 張圖）
   test-fixtures/    跨專案共用的測試資料
   e2e/              Playwright
-.github/workflows/  ci.yml、deploy.yml、token-expiry.yml、cms-image.yml、cms-deploy.yml、codeql.yml、external-links.yml
+.github/workflows/  ci.yml、deploy.yml、token-expiry.yml、cms-image.yml、cms-deploy.yml、codeql.yml、external-links.yml 等（第 3.7 節）
 Dockerfile          CMS image（後端與建置好的 CMS）
 ```
 

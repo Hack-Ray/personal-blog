@@ -21,6 +21,7 @@ const versions = [...blobs].map((blob) => taxaOf(parseArticleFile(JSON.parse(git
 
 const pages = retiredPages(loadSiteContent(), versions);
 const url = (path: string) => `${SITE_ORIGIN}${BASE_PATH}${path}`;
-for (const { path, target } of pages) console.log(`${url(path)},${url(target)},301`);
+// Cloudflare matches the source exactly, so each page has a row with and one without its last slash.
+for (const { path, target } of pages) for (const source of [path, path.slice(0, -1)]) console.log(`${url(source)},${url(target)},301`);
 for (const { path, target } of pages.filter((p) => p.guessed)) console.error(`no article shows where ${path} went; it leads to ${target}`);
 console.error(`${pages.length} retired pages from ${versions.length} article versions`);

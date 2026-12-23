@@ -45,7 +45,7 @@
 | Variable | `CONTENT_REPO` | 內容 repo 的 `owner/name` | 內容 repo 不叫 `<fork 名稱>-content` 時 |
 | Variable | `GISCUS_REPO_ID`、`GISCUS_CATEGORY_ID` | 從 <https://giscus.app> 取得，見下方 | 要留言功能時 |
 | Variable | `GISCUS_REPO`、`GISCUS_CATEGORY` | 預設是這個 fork 與 `Announcements` | 不同時 |
-| Variable | `FEEDBACK_REPO` | 文章底部「到 GitHub 回報」連結開 issue 的 repo（`owner/name`），預設是這個 fork；fork 是私人的或沒有開啟 Issues 時不顯示連結 | 要收在別的 repo 時 |
+| Variable | `FEEDBACK_REPO` | 文章底部「到 GitHub 回報」連結開 issue 的 repo（`owner/name`），預設是這個 fork；fork 是私人的或沒有開啟 Issues 時不顯示連結。`security.txt` 也用這個 repo（[`site-domain.md`](site-domain.md)） | 要收在別的 repo 時 |
 | Variable | `GOOGLE_SITE_VERIFICATION` | Search Console「HTML 標記」驗證方式給的 `<meta name="google-site-verification">` 標籤中 `content` 的值，見下方 | 要在 Google Search Console 登錄網站時 |
 | Variable | `PINNED_GITHUB_USER` | GitHub 帳號名稱（login）。文章頁以外的每一頁都會顯示這個帳號的釘選專案，每次部署時更新 | 選用；不設定就不顯示 |
 | Variable | `INDEXNOW` | 設為 `off` 時，部署後不以 IndexNow 通知 Bing 等搜尋引擎哪些頁面變了 | 不想主動通知時 |
@@ -57,6 +57,12 @@ Google Search Console（選用）：到 <https://search.google.com/search-consol
 建議同時開啟 workflow 失敗的 Email 通知：GitHub 頭像 → Settings → Notifications → System → Actions。
 
 預期結果：fork → Actions → `Deploy site` → Run workflow 會成功，你的 Pages 網址顯示一個沒有文章的網站。（這是唯一需要手動啟動部署的時候；之後由 CMS 啟動。）
+
+想一次檢查第 1 到第 3 步，在 fork 的 clone 裡執行下面的指令。它需要 Node 22 與已登入的 [GitHub CLI](https://cli.github.com/)，只讀取設定，列出缺少或不一致的項目；secret 只能看到有沒有設定，看不到內容。
+
+```sh
+node .github/scripts/check-fork.mjs <你的帳號>/personal-blog
+```
 
 失敗時：
 
