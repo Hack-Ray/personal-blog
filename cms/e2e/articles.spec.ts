@@ -78,6 +78,39 @@ test("an article is created, saved by itself, and published twice", async ({ pag
   await expect(page.getByLabel("搜尋標題")).toBeFocused();
 });
 
+test("copying an article opens one new draft with the same content, and a failure is reported", async ({ page, context }) => {
+  await signIn(context);
+  const original = await createDraft(page, "要複製的文章");
+  await markdown(page).fill("## 小節\n\n原文的內容");
+  await page.getByLabel("摘要").fill("原文的摘要");
+  await page.getByLabel("網址 slug").fill("copied-from");
+  await page.getByLabel("網址 slug").blur();
+  await expect(page.getByText("已儲存，公開網址：")).toBeVisible();
+  await expect(status(page)).toHaveText("已儲存");
+  page.on("dialog", (dialog) => dialog.accept());
+  await publish(page).click();
+  await expect(page.getByText("已發布第 1 版")).toBeVisible();
+  await page.getByRole("link", { name: "← 文章列表" }).click();
+  const row = page.getByRole("row").filter({ has: page.locator(`a[href="${new URL(original).hash}"]`) });
+
+  await page.route("**/api/articles", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 500, json: { detail: "建立失敗" } }) : route.fallback()));
+  await row.getByRole("button", { name: "複製" }).click();
+  await expect(page.locator(".banner")).toHaveText("建立失敗");
+  await page.unroute("**/api/articles");
+
+  await row.getByRole("button", { name: "複製" }).dblclick();
+  await expect(page).toHaveURL(/#\/edit\/[0-9A-Z]{26}$/);
+  expect(page.url()).not.toBe(original);
+  await expect(page.getByLabel("標題")).toHaveValue("要複製的文章（複本）");
+  await expect(markdown(page)).toHaveValue("## 小節\n\n原文的內容");
+  await expect(page.getByLabel("摘要")).toHaveValue("原文的摘要");
+  await expect(page.getByLabel("網址 slug")).toHaveValue("");
+  await expect(page.locator(".toolbar .state")).toHaveText("草稿");
+  await page.getByRole("link", { name: "← 文章列表" }).click();
+  await expect(page.getByRole("link", { name: "要複製的文章（複本）" })).toHaveCount(1);
+  await expect(row).toContainText("已發布");
+});
+
 test("a snapshot shows what restoring it would change", async ({ page, context }) => {
   await signIn(context);
   await createDraft(page, "快照差異");
