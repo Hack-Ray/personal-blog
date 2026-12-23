@@ -249,7 +249,7 @@ stateDiagram-v2
 3. `content/load.ts` 的 `loadSiteContent()` 讀檔並快取，交給 `content/parse.ts` 的 `parseSnapshot()`。
 4. `parseSnapshot` 是 Snapshot 格式的權威與驗證器：`schema_version` 必須是 1；`doc_id` 必須是大寫 ULID；每篇的 `doc_id`／`version` 必須與 manifest 一致；引用的圖必須存在；`blockedUrls` 必須為空；cover 必須在自己的引用中；`doc_id` 不能重複；`slug`／`redirect_from` 格式正確，且任一個 `/posts/<片段>/` 只屬於一篇文章；沒有 `profile.json` 時用 `DEFAULT_PROFILE`。任何錯誤丟 `ContentError`，建置失敗，什麼都不會部署。
 5. 產生 static params，server render 每一頁。
-6. route handler 產生 `feed.xml`、`sitemap.xml`、`llms.txt`、`latest-posts.json`、`search-metadata.json`、`search-data/<YYYY-hash>/chunk.json`，以及 `404.html`。
+6. route handler 產生 `feed.xml`、`sitemap.xml`、`llms.txt`、`humans.txt`、`latest-posts.json`、`search-metadata.json`、`search-data/<YYYY-hash>/chunk.json`，以及 `404.html`。
 7. `scripts/create-cdn-config.ts`（`next build` 之後）：在每個 HTML 的 charset 之後插入 `<meta http-equiv="Content-Security-Policy">`，script 只允許 `'self'`、giscus 與該頁 inline script 的 SHA-256（`content/cdn-headers.ts`），找不到插入點時建置失敗；再寫出 `out/cdn-headers.json`，列出每個檔案的快取標頭與 CDN 要加的固定安全標頭（`frame-ancestors 'none'` 等，meta 不支援）。見 Addendum 04 FE-018。
 
 `content/model.ts` 定義網站看到的模型：`PublishedArticle`（`state: "published"`）與 `ArchivedArticle`（只有 `docId`），兩者都可帶 `slug` 與 `redirectFrom`。文章連結一律用 `queries.ts` 的 `postPath`；client component 不能 import 它，所以 `search-metadata.json` 與 `latest-posts.json` 直接帶 `path`。RSS 的 `<guid>` 與 giscus 仍以 `docId` 為鍵，換網址不影響。草稿與待刪除文章不會出現在 Snapshot。
@@ -266,9 +266,9 @@ stateDiagram-v2
 | `/archive/` | 依台北時間分年。列表以純資料（新到舊）傳給 client component 一次，另一種排序在瀏覽器反轉，不再把兩棵樹都放進 RSC payload |
 | `/about/` | Profile |
 | `/search/` | 搜尋頁，`?q=` 同步 |
-| `/feed.xml`、`/sitemap.xml`、`/llms.txt`、`/latest-posts.json` | RSS 2.0 最新 20 篇（摘要與全文）、sitemap、給 AI 助理的網站說明與文章清單、404 頁用的清單 |
+| `/feed.xml`、`/sitemap.xml`、`/llms.txt`、`/humans.txt`、`/latest-posts.json` | RSS 2.0 最新 20 篇（摘要與全文）、sitemap、給 AI 助理的網站說明與文章清單、作者與網站資訊、404 頁用的清單 |
 
-文章頁包含 metadata（canonical、OG、Twitter）、閱讀進度、系列導覽、目錄、內文、相關文章（同系列權重 3，同 Topic 權重 2，每個共同 Tag +1，取 3 篇）、上一篇／下一篇、分享按鈕、回報錯誤的連結（有 `FEEDBACK_REPO` 時）、giscus 留言。封存文章不出現在列表、sitemap、feed 與搜尋中；轉址頁也不進 sitemap。沒有任何文章時，`static-params.ts` 回傳 `"_"` 佔位，CI 也會用 `test-fixtures/empty-site-data` 建置一次確認空站可以建。
+文章頁包含 metadata（canonical、OG、Twitter）、閱讀進度、過時提示（2 年沒更新時）、系列導覽、目錄、內文、相關文章（同系列權重 3，同 Topic 權重 2，每個共同 Tag +1，取 3 篇）、上一篇／下一篇、分享按鈕、回報錯誤的連結（有 `FEEDBACK_REPO` 時）、giscus 留言。封存文章不出現在列表、sitemap、feed 與搜尋中；轉址頁也不進 sitemap。沒有任何文章時，`static-params.ts` 回傳 `"_"` 佔位，CI 也會用 `test-fixtures/empty-site-data` 建置一次確認空站可以建。
 
 **Markdown 渲染**（`content/markdown.ts` 的 `renderMarkdown`）：Marked 加 Shiki（21 種語言，雙主題，模組頂層 await）。原始 HTML 一律跳脫；不允許的連結變純文字，不允許的圖片 src 為空；外部連結加 `target="_blank" rel="noopener noreferrer"`；段落中只有一張有 alt 的圖時輸出 `figure`；`images/` 改寫成 `${basePath}/images/`；h2／h3 的 id 來自 `headings.ts` 的 `slugger()`（保留中日韓字元，重複加 `-2`），目錄用同一套規則。網址政策在 `content/url-policy.ts`。註腳、提示框與 `mermaid` 區塊來自 `content/article-syntax.ts`（CMS 有逐字複本）；圖表從 `diagrams.json` 取 SVG，找不到就丟錯。
 
@@ -356,7 +356,7 @@ stateDiagram-v2
 | Workflow | 觸發 | 內容 |
 |---|---|---|
 | `ci.yml` | pull_request、`workflow_call`（push 到 main 時由 `deploy.yml` 呼叫） | **frontend**：單元測試與覆蓋率門檻、typecheck、build、`verify-site.sh`、`check-links`、`check-budget`（頁面位元組預算）、Playwright（含 axe 無障礙檢查）、Lighthouse（僅影響效能的異動或手動指定時執行；報告以 artifact 上傳）、空 Snapshot build。覆蓋率以外的門檻都在 `frontend/quality-budget.json`（FE-021）。覆蓋率門檻寫在兩個 `package.json` 的 `test:coverage`，比現況低一點；只算 `.ts` 模組，元件（`.tsx`）由瀏覽器測試檢查。`frontend/src/content` 與 `cms/src` 第一層沒有測試的新模組也算進去（`every-module.test.ts`）。**cms**：測試與覆蓋率門檻、build、Playwright（登入、建立、儲存、發布、409 衝突；`cms/e2e/serve.sh` 用拋棄式資料庫啟動真正的後端，沒有 GitHub 憑證）。**backend**：Postgres 16 service、`ruff check`、`ruff format --check`、pytest（也安裝 frontend，因為 `test_exporter` 用前端 parser 驗證匯出結果） |
-| `deploy.yml` | push 到 main、`workflow_dispatch`（`content_sha`） | **ci**：只在 push 時呼叫 `ci.yml`。**site-changes**：只在 push 時執行，比對 `github.event.before` 與這次 commit，有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 才輸出 `changed=true`；找不到前一個 commit 時也視為有改。**build**：push 時只在 site-changes 不是 `false` 時執行，`workflow_dispatch` 一律執行；checkout 程式於觸發的 ref、checkout 內容 repo 於 `content_sha`（沒給就用 HEAD）到 `site-data`、`configure-pages`、`npm ci && npm run build`、`check-links.ts`、上傳 `frontend/out`。**deploy**：build 成功且 ci 成功或被 skip 時執行；`ls-remote` 內容 HEAD，等於建置的 commit 才執行 `Deploy to GitHub Pages` |
+| `deploy.yml` | push 到 main、`workflow_dispatch`（`content_sha`） | **ci**：只在 push 時呼叫 `ci.yml`。**site-changes**：只在 push 時執行，比對 `github.event.before` 與這次 commit，有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 才輸出 `changed=true`；找不到前一個 commit 時也視為有改。**build**：push 時只在 site-changes 不是 `false` 時執行，`workflow_dispatch` 一律執行；checkout 程式於觸發的 ref、checkout 內容 repo 於 `content_sha`（沒給就用 HEAD）到 `site-data`、`configure-pages`、`npm ci && npm run build`、`check-links.ts`、`index-now.ts`（和線上的 sitemap 比較，找出有變的網址）、上傳 `frontend/out`。**deploy**：build 成功且 ci 成功或被 skip 時執行；`ls-remote` 內容 HEAD，等於建置的 commit 才執行 `Deploy to GitHub Pages`，上線後以 IndexNow 通知搜尋引擎有變的網址（FE-014） |
 | `deploy-alert.yml` | `Deploy site` 在 `main` 的 run 結束時（`workflow_run`） | 失敗時開一個「網站部署失敗」issue，附 run 連結與失敗的工作（這次 push 不需要部署網站時不開）；issue 還開著時改為留言；之後真的部署到 Pages 的 run 會關閉它。部署成功後另外看 `github-pages` artifact 的大小，超過 700 MB（Pages 上限是 1 GB）時開 issue 提醒，低於時關閉；並在這個 run 的摘要列出最近 10 次 build 的秒數，這次比平常慢很多時加上警告。獨立於 `deploy.yml`，所以不影響部署時間，也不改變 CMS 讀到的結果；不 checkout 程式碼 |
 | `token-expiry.yml` | 每週一 01:00 UTC | 只用於 personal token：設了 `APP_CLIENT_ID` 時整個 job 略過。讀 `CONTENT_REPO_TOKEN` 的 `github-authentication-token-expiration` header，30 天內到期或請求失敗時開 issue（已有未關閉的就不重開） |
 | `external-links.yml` | 每週一 02:00 UTC、`workflow_dispatch` | 讀內容 repo，用 `frontend/scripts/check-external-links.ts` 請求已發布文章與關於頁的每個外部連結。404、410、5xx 與連不上（重試兩次）算失效，寫進一個 issue；下次檢查會更新它，全部正常時關閉。401、403、429 等拒絕自動檢查的回應不算失效。不影響部署 |
@@ -426,7 +426,7 @@ cms/src/
 frontend/
   next.config.ts    basePath、SITE_ORIGIN、GISCUS_*
   src/content/      parse.ts（Snapshot 契約）、model.ts、load.ts、queries.ts、markdown.ts、
-                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、sitemap.ts、llms.ts、
+                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、sitemap.ts、llms.ts、humans.ts、index-now.ts、retired-taxa.ts、outdated.ts、
                     cdn-headers.ts（CSP 與快取標頭）
   src/app/          路由與 client component
   scripts/          copy-snapshot-images.ts、render-diagrams.ts、generate-share-images.ts、create-cdn-config.ts、check-snapshot.ts、check-links.ts、check-external-links.ts、check-budget.ts、lighthouse.ts、quality-budget.ts、verify-site.sh

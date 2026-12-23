@@ -77,6 +77,7 @@ jobs:
     outputs:
       content_sha: ${{ steps.content.outputs.sha }}
       build_id: ${{ steps.build-id.outputs.id }}
+      index_now: ${{ steps.index-now.outputs.request }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -175,6 +176,20 @@ jobs:
         working-directory: frontend
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      # Which pages differ from the live site, for the deploy job to tell search
+      # engines (FE-014). Search engines still have the sitemap, so a failure
+      # here must not stop the release.
+      - id: index-now
+        if: vars.INDEXNOW != 'off'
+        continue-on-error: true
+        working-directory: frontend
+        env:
+          SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          request=$(node scripts/index-now.ts)
+          echo "request=$request" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
@@ -291,3 +306,14 @@ jobs:
           done
           echo "::error::${URL} did not serve build $BUILD_ID within 10 minutes."
           exit 1
+
+      # Bing, Yandex, Naver and others share what api.indexnow.org receives;
+      # Google does not take part.
+      - name: Tell search engines which pages changed
+        if: steps.deployment.outcome == 'success' && needs.build.outputs.index_now != ''
+        continue-on-error: true
+        env:
+          REQUEST: ${{ needs.build.outputs.index_now }}
+        run: |
+          jq -r '.urlList[]' <<< "$REQUEST"
+          curl -sS --fail-with-body --max-time 30 -H 'Content-Type: application/json; charset=utf-8' --data "$REQUEST" https://api.indexnow.org/indexnow

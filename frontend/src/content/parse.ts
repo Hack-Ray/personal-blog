@@ -137,7 +137,7 @@ function optional<T>(o: Record<string, unknown>, key: string, path: string, pars
   return o[key] === undefined ? {} : { [key]: parse(o[key], `${path}.${key}`) };
 }
 
-function parseArticleFile(value: unknown, path: string): ArticleFile {
+export function parseArticleFile(value: unknown, path: string): ArticleFile {
   const o = record(value, path);
   const markdown = string(o.markdown, `${path}.markdown`);
   return {

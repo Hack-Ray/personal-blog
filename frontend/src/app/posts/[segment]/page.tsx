@@ -7,6 +7,7 @@ import { renderMarkdown } from "../../../content/markdown.ts";
 import type { PublishedArticle } from "../../../content/model.ts";
 import { findArticle, inSeries, neighbors, postPath, postSegments, related } from "../../../content/queries.ts";
 import { blogPosting, breadcrumbList } from "../../../content/structured-data.ts";
+import { isOutdated, OUTDATED_YEARS } from "../../../content/outdated.ts";
 import { feedbackUrl } from "../../../content/feedback.ts";
 import { readingMinutes } from "../../../content/reading.ts";
 import { excerptOf } from "../../../content/card.ts";
@@ -18,6 +19,7 @@ import { staticParams } from "../../static-params.ts";
 import { JsonLd } from "../../json-ld.tsx";
 import { ArticleBody } from "../../article-body.tsx";
 import { Thumbnail } from "../../article-list.tsx";
+import { PostDate } from "../../post-date.tsx";
 import { ArticleToc } from "./article-toc.tsx";
 import { Comments } from "./comments.tsx";
 import { ReadingProgress } from "./reading-progress.tsx";
@@ -115,6 +117,12 @@ export default async function PostPage({ params }: Props) {
       <JsonLd data={breadcrumbList(a, loadSiteContent().profile.site.title)} />
       <ReadingProgress />
       <ArticleHeader article={a} author={loadSiteContent().profile} readingMinutes={readingMinutes(a.markdown)} />
+      {/* Judged at build time, so the notice appears with the first deploy after the article gets that old. */}
+      {isOutdated(a, new Date()) && (
+        <p className="callout callout-warning" role="note">
+          這篇文章最後更新於 <PostDate date={a.updatedAt ?? a.publishedAt} />，已超過 {OUTDATED_YEARS} 年，部分內容可能已經過時。
+        </p>
+      )}
       {a.series && series && (
         <nav className="series" aria-label={`系列：${a.series.name}`}>
           <details>

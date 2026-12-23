@@ -53,6 +53,25 @@ RSS 的 GUID 使用 `urn:ulid:<docId>`，不再隨網域或 basePath 改變。�
 
 Cloudflare 預設只快取圖片、CSS、JS 等靜態副檔名，不快取 HTML 與 JSON，所以部署後不需要清除快取。安全標頭見下一節。
 
+### 轉址已經消失的主題、標籤與系列網址
+
+在 CMS 合併或移除主題、標籤或系列後，舊的分類頁會變成 404，Search Console 也會回報。GitHub Pages 不能回傳 301，但 Cloudflare 的 Bulk Redirects 可以，免費方案也能用。這是選用步驟；舊網址沒有流量或外部連結時，不處理也沒關係。
+
+1. 取得內容 repo 的完整歷史（不要用 `--depth`），再產生清單。這個指令只讀取，不修改內容 repo。
+
+   ```sh
+   git clone https://github.com/<帳號>/<內容 repo> /tmp/content
+   cd frontend && npm ci
+   SITE_DATA_DIR=/tmp/content SITE_ORIGIN=https://<網域> node scripts/retired-taxa.ts > /tmp/redirects.csv
+   ```
+
+   它找出曾經發布過、現在已經沒有的分類頁，並依文章後來改用的分類決定目的地。看不出去向時，會改用同名的其他分類頁或總覽頁，並在畫面上列出來。
+2. 打開 `redirects.csv` 檢查每一列的目的地，不合適的直接修改。欄位是舊網址、新網址與狀態碼，沒有標題列（[格式說明](https://developers.cloudflare.com/rules/url-forwarding/bulk-redirects/reference/csv-file-format/)）。
+3. 在 Cloudflare 帳號層級的 **Bulk Redirects** 建立一個 list，匯入這個 CSV，再建立一條使用這個 list 的 rule 並啟用。
+4. 用 `curl -sI <舊網址>` 確認回應是 `301`，`location` 是新網址。
+
+之後又合併分類時，重新產生清單並更新同一個 list。舊網址重新啟用時（例如又建立同名的標籤），新的清單不會有它，記得從 list 刪除那一列。
+
 ## 安全標頭與 CSP
 
 CSP 分成兩部分（Addendum 04 FE-018）。
