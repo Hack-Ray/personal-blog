@@ -367,6 +367,23 @@ test("related ranks a shared topic above one shared tag and skips unrelated arti
   assert.deepEqual(ids(E), []);
 });
 
+test("related puts an article of the same series before one that only shares the topic", () => {
+  const t = (slug: string) => ({ slug, name: slug });
+  const content = parseSnapshot(
+    snapshot({
+      files: {
+        [A]: articleFile(A, { series: t("cms") }),
+        [B]: articleFile(B, { topic: t("frontend"), series: t("cms"), published_at: "2026-09-01T00:00:00Z" }),
+        [C]: articleFile(C, { published_at: "2026-10-02T00:00:00Z" }),
+        [D]: articleFile(D, { topic: t("life"), series: t("other"), published_at: "2026-10-03T00:00:00Z" }),
+      },
+    }),
+  );
+  const ids = (docId: string) => related(content, docId as DocId).map((a) => a.docId);
+  assert.deepEqual(ids(A), [B, C]);
+  assert.deepEqual(ids(C), [A], "no series on either side is not a shared series");
+});
+
 const IMG = "images/cover.webp";
 
 test("optional article fields are read when present and left out when absent", () => {

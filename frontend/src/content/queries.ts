@@ -69,16 +69,20 @@ export function taxonCounts(content: SiteContent, of: (a: PublishedArticle) => T
   return [...counts.values()].sort((a, b) => b.count - a.count || a.taxon.name.localeCompare(b.taxon.name));
 }
 
+// One shared tag scores 1.
+const RELATED_SERIES_WEIGHT = 3;
 const RELATED_TOPIC_WEIGHT = 2;
 
-/** Up to `limit` other published articles sharing the topic or a tag, best match then newest first. */
+/** Up to `limit` other published articles sharing the series, the topic or a tag, best match then newest first. */
 export function related(content: SiteContent, docId: DocId, limit = 3): PublishedArticle[] {
   const list = published(content);
   const self = list.find((a) => a.docId === docId);
   if (!self) return [];
   const selfTags = new Set(self.tags.map((t) => t.slug));
   const score = (a: PublishedArticle) =>
-    (a.topic.slug === self.topic.slug ? RELATED_TOPIC_WEIGHT : 0) + a.tags.filter((t) => selfTags.has(t.slug)).length;
+    (self.series && a.series?.slug === self.series.slug ? RELATED_SERIES_WEIGHT : 0) +
+    (a.topic.slug === self.topic.slug ? RELATED_TOPIC_WEIGHT : 0) +
+    a.tags.filter((t) => selfTags.has(t.slug)).length;
   return list
     .filter((a) => a !== self)
     .map((a) => ({ a, s: score(a) }))
