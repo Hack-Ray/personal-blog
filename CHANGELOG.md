@@ -30,6 +30,10 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
 - 寬螢幕上註腳顯示在內文旁；選取文字可以複製那一段的連結；標題寫 `wide` 的圖片可以比內文寬。
   Footnotes beside the text on wide screens; links to a selected passage; images titled `wide` may be wider than the text.
 - 超過 2 年沒有更新的文章會提醒內容可能過時。
+
+- 換頁時淡入，文章卡片的圖片會移到文章封面；系統設定減少動態效果時直接換頁。
+
+- 專案可以在 CMS 設定封面圖，整張卡片都能點；展開的標籤可以再收合。
   Articles not updated for 2 years say that they may be out of date.
 - 圖片輸出多種寬度與 AVIF；RSS 有全文；`llms.txt`、`security.txt`。
   Images in several widths and AVIF; full-text RSS; `llms.txt` and `security.txt`.
