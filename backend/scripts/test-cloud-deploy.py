@@ -566,19 +566,22 @@ class IssueAlertTest(unittest.TestCase):
 
     def run_step(self, workflow, name, issues, env):
         source = (SCRIPT.parents[2] / f".github/workflows/{workflow}").read_text()
-        shell = textwrap.dedent(source.split(f"      - name: {name}\n", 1)[1].split("        run: |\n", 1)[1])
+        shell = textwrap.dedent(source.split(f"      - name: {name}\n", 1)[1].split("        run: |\n", 1)[1].split("\n\n      # ", 1)[0])
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "issues.json").write_text(json.dumps(issues))
             (root / "jobs.json").write_text(
                 json.dumps({"jobs": [{"name": "deploy", "conclusion": "success", "steps": [{"name": "Deploy to GitHub Pages", "conclusion": "success"}]}]})
             )
+            artifacts = [{"size_in_bytes": env.pop("bytes")}] if "bytes" in env else []
+            (root / "artifacts.json").write_text(json.dumps({"artifacts": artifacts}))
             (root / "report.md").write_text(env.pop("report", ""))
             stub = root / "gh"
             stub.write_text("""#!/bin/bash
 for last; do :; done
 case "$*" in
   *"/issues?state=open&creator=app/github-actions"*) jq -r "$last" "$ROOT/issues.json" ;;
+  *"/actions/runs/7/artifacts?name=github-pages"*) jq -r "$last" "$ROOT/artifacts.json" ;;
   *"/actions/runs/7/jobs"*) jq -c "$last" "$ROOT/jobs.json" ;;
   "issue list"*) ;;
   *) echo "$1 $2 $3" >> "$ROOT/writes" ;;
@@ -611,6 +614,20 @@ esac
             with self.subTest(conclusion=conclusion, issues=len(issues)):
                 env = {"TITLE": ours["title"], "CONCLUSION": conclusion}
                 self.assertEqual(self.run_step("deploy-alert.yml", "Open, comment on or close the issue", issues, env), expected)
+
+    def test_a_site_close_to_the_pages_limit_opens_one_issue_until_it_shrinks(self):
+        ours = {"number": 5, "title": "網站大小接近 GitHub Pages 的 1 GB 上限"}
+        big, small = {"bytes": 700_000_000}, {"bytes": 699_999_999}
+        for size, issues, expected in (
+            (big, [], ["issue create --title"]),
+            (big, [ours], []),
+            (small, [ours], ["issue close 5"]),
+            (small, [], []),
+            ({}, [ours], []),
+        ):
+            with self.subTest(size=size, issues=len(issues)):
+                env = {"TITLE": ours["title"], "LIMIT_MB": "700", **size}
+                self.assertEqual(self.run_step("deploy-alert.yml", "Warn before the site reaches the GitHub Pages limit", issues, env), expected)
 
     def test_the_external_link_check_updates_and_closes_its_own_issue(self):
         ours = {"number": 5, "title": "網站上有失效的外部連結"}

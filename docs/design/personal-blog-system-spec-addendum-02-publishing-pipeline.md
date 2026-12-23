@@ -82,7 +82,7 @@
   - 30 天到期永久刪除、舊 Published Version 清理與圖片 GC 都由 `python -m blog.maintenance` 執行。工作可重複執行並收斂到相同結果，以 advisory lock 避免同時執行。Baseline 8.3 與 7.3 的保留規則不變。
   - 本機 CMS 只在寫作時啟動，所以由 `start.sh` 在啟動時執行一次（使用者 2026-10-20 確認）。長時間不啟動 CMS 時，到期的工作延到下次啟動；這只延後刪除，不影響已部署的網站。
   - 雲端 CMS 常駐，由主機 cron 每小時執行（`cloud-maintenance.sh`）。
-  - 建置／部署失敗通知使用 GitHub 內建的 workflow 失敗 Email 通知，另由 `deploy-alert.yml` 開 issue。
+  - 建置／部署失敗通知使用 GitHub 內建的 workflow 失敗 Email 通知，另由 `deploy-alert.yml` 開 issue。它也在網站大小接近 GitHub Pages 的 1 GB 上限時開 issue。
   - 舊 Published Version 與圖片的清理，仍須等新網站部署成功後才可執行（Baseline 6.3、8.3）；CMS 以 GitHub API 查詢部署結果（BE-010）。
 
 ### PUB-006：備份責任
