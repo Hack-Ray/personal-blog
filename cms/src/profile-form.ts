@@ -8,6 +8,9 @@ const URL_SCHEME = /^(https:\/\/|mailto:)\S+$/;
 const MAX_ALIASES = 10;
 const MAX_ALIAS_LENGTH = 100;
 
+// Same limit as Now.text in backend/blog/profile.py.
+const MAX_NOW_LENGTH = 5000;
+
 export interface ProfileForm {
   name: string;
   headline: string;
@@ -15,6 +18,8 @@ export interface ProfileForm {
   /** The uploaded image's id, "" for none. */
   avatar: string;
   intro: string;
+  /** "" leaves the section out of the site. */
+  now: string;
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
   /** url, demo and source are "" for none; tags is the comma-separated input */
@@ -39,6 +44,7 @@ export function toForm(p: Profile): ProfileForm {
   return {
     avatar: "",
     ...p,
+    now: p.now?.text ?? "",
     links: p.links.map((l) => ({ ...l })),
     experience: p.experience.map((e) => ({ ...e })),
     projects: p.projects.map((j) => ({
@@ -62,6 +68,7 @@ export function fromForm(f: ProfileForm): Profile {
     location: t(f.location),
     ...(f.avatar ? { avatar: f.avatar } : {}),
     intro: t(f.intro),
+    ...(t(f.now) ? { now: { text: t(f.now) } } : {}),
     links: f.links.map((l) => ({ label: t(l.label), url: t(l.url) })),
     experience: f.experience.map((e) => ({
       role: t(e.role),
@@ -96,6 +103,9 @@ export function validate(f: ProfileForm): Record<string, string> {
   if (blank(f.name)) errors.name = "名字不可空白";
   const introUrls = urlProblems(f.intro);
   if (introUrls.length > 0) errors.intro = `${introUrls.join("、")}（${URL_POLICY}）`;
+  const nowUrls = urlProblems(f.now);
+  if (nowUrls.length > 0) errors.now = `${nowUrls.join("、")}（${URL_POLICY}）`;
+  else if ([...f.now.trim()].length > MAX_NOW_LENGTH) errors.now = `最多 ${MAX_NOW_LENGTH} 字`;
   f.links.forEach((l, i) => {
     if (blank(l.label)) errors[`links.${i}.label`] = `連結 ${i + 1}：名稱不可空白`;
     if (badUrl(l.url)) errors[`links.${i}.url`] = `連結 ${i + 1}：${URL_RULE}`;

@@ -218,6 +218,11 @@ export function ProfilePage() {
         <div className="preview article-body" onClick={scrollToAnchor} dangerouslySetInnerHTML={{ __html: preview }} />
       </div>
       {errors.intro && <p className="hint">{errors.intro}</p>}
+      <div className="profile-fields">
+        <Field label="最近在做的事或使用的工具（Markdown，留空就不顯示；網站會標出這段文字的更新日期）" error={errors.now}>
+          <textarea value={form.now} rows={5} onChange={(e) => setForm({ ...form, now: e.target.value })} aria-invalid={"now" in errors} />
+        </Field>
+      </div>
       <Rows
         title="連結（也顯示在頁尾）"
         list="links"

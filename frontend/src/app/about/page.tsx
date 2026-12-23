@@ -7,6 +7,7 @@ import { JsonLd } from "../json-ld.tsx";
 import { absoluteUrl, BASE_PATH } from "../../site.ts";
 import { ArticleBody } from "../article-body.tsx";
 import { LinkIcon } from "../link-icon.tsx";
+import { PostDate } from "../post-date.tsx";
 
 export function generateMetadata(): Metadata {
   return {
@@ -18,7 +19,7 @@ export function generateMetadata(): Metadata {
 
 export default function AboutPage() {
   const { profile } = loadSiteContent();
-  const { name, headline, location, intro, links, experience, projects } = profile;
+  const { name, headline, location, intro, now, links, experience, projects } = profile;
   // Profile entries may repeat, and these lists never reorder, so positions are the keys.
   return (
     <>
@@ -47,6 +48,15 @@ export default function AboutPage() {
         </div>
       </section>
       {intro && <ArticleBody html={renderMarkdown(intro, BASE_PATH)} />}
+      {now && (
+        <section id="now">
+          <h2>最近在做的事</h2>
+          <p className="meta">
+            更新於 <PostDate date={now.updatedAt} />
+          </p>
+          <ArticleBody html={renderMarkdown(now.text, BASE_PATH)} />
+        </section>
+      )}
       {experience.length > 0 && (
         <section>
           <h2>經歷</h2>
