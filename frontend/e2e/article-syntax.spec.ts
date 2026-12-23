@@ -76,7 +76,7 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
-test("a long code block is folded until the reader opens it, and copies whole either way", async ({ page, context }) => {
+test("a long code block scrolls in a lower box until the reader opens it, and copies whole either way", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(POST);
   const block = page.locator(".code-block.long");
@@ -90,10 +90,8 @@ test("a long code block is folded until the reader opens it, and copies whole ei
   await block.getByRole("button", { name: "收合" }).click();
   expect(await height()).toBeCloseTo(folded, 0);
   await expect(button).toHaveAttribute("aria-expanded", "false");
-  // As the browser's own find does to show a match.
   const last = block.locator(".line").last();
   await last.evaluate((line) => line.scrollIntoView({ block: "center", behavior: "instant" }));
-  await expect(block.getByRole("button", { name: "收合" })).toHaveCount(1);
   await expect(last).toBeInViewport();
 });
 

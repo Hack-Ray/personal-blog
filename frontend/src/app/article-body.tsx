@@ -51,7 +51,6 @@ function setFolded(block: Element | null, folded: boolean) {
   button.dataset.idle ??= button.textContent;
   button.setAttribute("aria-expanded", String(!folded));
   button.textContent = folded ? button.dataset.idle : "收合";
-  if (folded) block.querySelector("pre")!.scrollTop = 0;
 }
 
 /** Rendered article HTML with copy and unfold buttons on code blocks, copyable heading links and images and diagrams that enlarge. */
@@ -63,23 +62,6 @@ export function ArticleBody({ html }: { html: string }) {
   useEffect(() => {
     if (!navigator.clipboard) return;
     body.current?.querySelectorAll<HTMLButtonElement>(".copy-code").forEach((b) => (b.hidden = false));
-  }, [html]);
-
-  // Finding text on the page can scroll inside a folded block; it opens, so the match is not half hidden.
-  useEffect(() => {
-    const el = body.current;
-    const unfoldScrolled = (pre: HTMLElement) => {
-      const { scrollTop } = pre;
-      if (scrollTop === 0) return;
-      setFolded(pre.closest(".code-block.long"), false);
-      // What was scrolled to inside the block is now that much further down the page.
-      scrollBy({ top: scrollTop - pre.scrollTop, behavior: "instant" });
-    };
-    const onScroll = (e: Event) => unfoldScrolled(e.target as HTMLElement);
-    // A link to a piece of text has already scrolled before this runs.
-    el?.querySelectorAll<HTMLElement>(".code-block.long pre").forEach(unfoldScrolled);
-    el?.addEventListener("scroll", onScroll, true);
-    return () => el?.removeEventListener("scroll", onScroll, true);
   }, [html]);
 
   // Images and diagrams open from the keyboard as well as by clicking.

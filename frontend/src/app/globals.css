@@ -1933,9 +1933,9 @@ input[type="search"] {
     cursor: pointer;
   }
 
+  /* It scrolls inside, so that the browser's find and links to a piece of text reach the lines below too. */
   .code-block.long:has(> [aria-expanded="false"]) pre {
     max-height: 32rem;
-    overflow-y: hidden;
   }
 }
 
@@ -2068,6 +2068,11 @@ input[type="search"] {
   display: block;
   max-width: calc(95vw - env(safe-area-inset-left) - env(safe-area-inset-right));
   max-height: calc(95dvh - 2.5rem);
+}
+
+/* Results arrive after the page: the footer starts below the screen, so they do not push it down in view. */
+.search-page {
+  min-height: 100dvh;
 }
 
 .taxon-tabs {

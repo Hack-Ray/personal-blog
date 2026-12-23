@@ -224,3 +224,17 @@ test("the search page shows a snippet around the match, and the header dropdown 
   await expect(preview.locator("li a mark")).toHaveText("Needle");
   await expect(preview.locator(".snippet")).toHaveCount(0);
 });
+
+test("results that arrive after the page move nothing the reader sees", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 823 });
+  await page.addInitScript(() => {
+    (window as unknown as { shift: number }).shift = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) (window as unknown as { shift: number }).shift += (e as unknown as { value: number }).value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("search/?q=static");
+  await expect(page.locator(".article-list li").first()).toBeVisible();
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThan(0.02);
+});
