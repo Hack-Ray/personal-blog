@@ -12,7 +12,7 @@ const profile: Profile = {
   links: [{ label: "GitHub", url: "https://github.com/Hack-Ray" }],
   experience: [{ role: "Engineer", organization: "Acme", period: "2023", description: "" }],
   projects: [
-    { name: "Blog", url: "https://example.com", description: "This site", outcome: "Safe edits", demo: "https://demo.example", source: "https://git.example", tags: ["FastAPI", "Next.js"] },
+    { name: "Blog", url: "https://example.com", description: "This site", outcome: "Safe edits", demo: "https://demo.example", source: "https://git.example", cover: "shot.webp", tags: ["FastAPI", "Next.js"] },
     { name: "Notes", description: "", outcome: "", tags: [] },
   ],
   site: { title: "Ray's notes", description: "Backend and tooling", footer: "© Ray", aliases: ["Rays notes", "Ray notes"] },
@@ -68,6 +68,12 @@ test("removing the avatar leaves it out of the saved profile and makes the form 
   assert.equal("avatar" in fromForm(form), false);
   assert.ok(!sameForm(form, toForm(profile)));
   assert.ok(sameForm(toForm(fromForm(form)), form));
+});
+
+test("removing a project's cover leaves it out of the saved profile", () => {
+  const form = toForm(profile);
+  form.projects[0]!.cover = "";
+  assert.equal("cover" in fromForm(form).projects[0]!, false);
 });
 
 test("editing the site fields does not change the loaded profile and makes the form unsaved", () => {

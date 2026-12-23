@@ -248,6 +248,26 @@ test("the About page says what the author is doing now, and since when", async (
   await expect(now).toBeInViewport();
 });
 
+test("a project card shows its cover beside the text, or above it on a phone, and opens the project from anywhere", async ({ page }) => {
+  await page.goto("about/");
+  const card = page.locator(".project-card").first();
+  const [cover, title] = [card.locator(".project-cover"), card.getByRole("heading", { level: 3 })];
+  await cover.scrollIntoViewIfNeeded();
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const boxes = async () => [(await cover.boundingBox())!, (await title.boundingBox())!] as const;
+  const [wideCover, wideTitle] = await boxes();
+  expect(wideCover.x).toBeGreaterThan(wideTitle.x + wideTitle.width - 1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [phoneCover, phoneTitle] = await boxes();
+  expect(phoneCover.y + phoneCover.height).toBeLessThanOrEqual(phoneTitle.y);
+
+  await page.context().route("https://github.com/**", (route) => route.fulfill({ body: "" }));
+  const opened = page.context().waitForEvent("page");
+  const { x, y, width, height } = (await cover.boundingBox())!;
+  await page.mouse.click(x + width / 2, y + height / 2);
+  expect((await opened).url()).toBe(profile.projects[0].url);
+});
+
 test("the About page's experience is a timeline: a dot at each job and a line between them", async ({ page }) => {
   await page.goto("about/");
   const jobs = page.locator(".experience-list li");

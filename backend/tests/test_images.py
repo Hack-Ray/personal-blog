@@ -283,6 +283,29 @@ def test_the_avatar_must_be_a_stored_image(client):
     assert missing in r.json()["detail"]
 
 
+def put_project_cover(client, cover):
+    saved = client.get("/api/profile").json()
+    projects = [{"name": "Plain"}, {"name": "Blog", "cover": cover}]
+    return client.put("/api/profile", json={"revision": saved["revision"], "content": {**saved["content"], "projects": projects}})
+
+
+def test_image_kept_while_it_is_a_project_cover(client):
+    image_id = upload(client, PNG).json()["id"]
+    set_unreferenced_since(image_id, 30)
+    assert put_project_cover(client, image_id).json()["content"]["projects"][1]["cover"] == image_id
+    assert gc(days_from_now=30) == []
+    assert "cover" not in put_project_cover(client, None).json()["content"]["projects"][1]
+    assert gc() == []
+    assert gc(days_from_now=8) == [image_id]
+
+
+def test_a_project_cover_must_be_a_stored_image(client):
+    missing = f"{'0' * 64}.webp"
+    r = put_project_cover(client, missing)
+    assert r.status_code == 422
+    assert missing in r.json()["detail"]
+
+
 def test_pending_deletion_keeps_images_until_purge(client):
     ref = upload(client, PNG).json()
     doc_id = client.post("/api/articles", json=draft(ref["markdown"])).json()["doc_id"]
@@ -364,6 +387,20 @@ def test_export_includes_the_avatar_as_the_frontend_reads_it(client, content, tm
     result = subprocess.run(command, cwd=FRONTEND, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout.splitlines()[1])["avatar"] == f"images/{image_id}"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is needed to run the frontend snapshot parser")
+def test_export_includes_project_covers_as_the_frontend_reads_them(client, content, tmp_path):
+    image_id = upload(client, PNG).json()["id"]
+    assert put_project_cover(client, image_id).status_code == 200
+
+    content.release()
+
+    assert content.images() == [image_id]
+    command = ["node", "scripts/check-snapshot.ts", str(content.checkout(tmp_path / "snapshot")), "--profile"]
+    result = subprocess.run(command, cwd=FRONTEND, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert [p.get("cover") for p in json.loads(result.stdout.splitlines()[1])["projects"]] == [None, f"images/{image_id}"]
 
 
 def test_export_fails_without_writing_when_an_image_is_missing(client, content):
@@ -452,8 +489,9 @@ def test_list_says_when_the_profile_uses_an_image(client):
     save_profile(client, now={"text": ref["markdown"]})
     assert listing(client)[ref["id"]]["profile"] == ["intro", "now"]
     assert put_avatar(client, ref["id"]).status_code == 200
+    assert put_project_cover(client, ref["id"]).status_code == 200
     image = listing(client)[ref["id"]]
-    assert (image["profile"], image["articles"], image["delete_after"]) == (["intro", "now", "avatar"], [], None)
+    assert (image["profile"], image["articles"], image["delete_after"]) == (["intro", "now", "avatar", "project"], [], None)
 
 
 def test_list_gives_an_unused_image_its_deletion_date(client):

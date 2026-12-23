@@ -56,6 +56,7 @@ FULL = {
                 "outcome": "",
                 "demo": "https://example.com/demo",
                 "source": "https://example.com/source",
+                "cover": IMAGE,
                 "tags": ["Python"],
             }
         ],
