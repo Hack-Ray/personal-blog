@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
-import type { AnalyticsReport, DraftContent, Infrastructure, Release, ReleaseJob, SearchItem, SourceStatus } from "../src/api.ts";
+import type { AnalyticsReport, DraftContent, ImageUsage, Infrastructure, Release, ReleaseJob, SearchItem, SourceStatus } from "../src/api.ts";
 import { PASSWORD } from "./instance.ts";
 
 const SCHEMES = ["light", "dark"] as const;
@@ -47,6 +47,10 @@ const ANSWERS: Record<string, unknown> = {
     host: DAYS.map((day) => ({ day, cpu_average: 4, cpu_maximum: 30, network_in: 1e6, network_out: 2e6, status_check_failures: 0 })),
     bucket: "example-backups", bucket_bytes: 5e7, bucket_objects: 12, latest_backup: { key: "a.dump", size: 4e6, modified: AT },
   } satisfies Infrastructure,
+  "/api/images": [
+    { id: `${"a".repeat(64)}.webp`, byte_size: 90_000, created_at: AT, delete_after: null, articles: [{ doc_id: "01K7M4Y7P65BDCF8AHRTQY7ZQF", title: "文章", state: "published", places: ["snapshot"] }], profile: ["avatar"] },
+    { id: `${"b".repeat(64)}.webp`, byte_size: 40_000, created_at: AT, delete_after: AT, articles: [], profile: [] },
+  ] satisfies ImageUsage[],
   "/api/releases/refresh": (["building", "failed", "superseded", "deployed"] as const).map((status, i): Release => ({
     id: `release-${i}`, content_commit: `${i}`.repeat(40), status, detail: status === "failed" ? "建置失敗" : null,
     run_url: "https://example.com/run", created_at: AT, updated_at: AT, dispatched_at: AT,
@@ -107,6 +111,13 @@ const PAGES: { name: string; open: (page: Page, docId: string) => Promise<void> 
     open: async (page) => {
       await page.goto("/admin/#/taxa");
       await expect(page.getByText("checks", { exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: "images",
+    open: async (page) => {
+      await page.goto("/admin/#/images");
+      await expect(page.getByRole("link", { name: "頭像" })).toBeVisible();
     },
   },
   {
