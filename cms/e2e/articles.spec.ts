@@ -78,6 +78,34 @@ test("an article is created, saved by itself, and published twice", async ({ pag
   await expect(page.getByLabel("搜尋標題")).toBeFocused();
 });
 
+test("an answer about the published version from before a publish is ignored", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "回應順序");
+  page.on("dialog", (dialog) => dialog.accept());
+  await markdown(page).fill("第一版");
+  await publish(page).click();
+  await expect(page.getByText("已發布第 1 版")).toBeVisible();
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/published", async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  await page.reload();
+  await markdown(page).fill("第二版");
+  const reloaded = page.waitForResponse((r) => r.url().endsWith("/published"));
+  await publish(page).click();
+  await expect(page.getByText("已發布第 2 版")).toBeVisible();
+  await reloaded;
+  const late = page.waitForResponse((r) => r.url().endsWith("/published"));
+  release();
+  await (await late).finished();
+  await markdown(page).fill("第三版");
+  await expect(page.getByText("有還沒發布的修改（內文），目前發布的是第 2 版。")).toBeVisible();
+});
+
 test("an edit in a second tab is not overwritten: the first tab stops saving until it reloads", async ({ page, context }) => {
   await signIn(context);
   const url = await createDraft(page, "兩個分頁");

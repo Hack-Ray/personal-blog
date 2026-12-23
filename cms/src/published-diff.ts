@@ -22,7 +22,7 @@ export function changedFields(published: DraftContent, draft: DraftContent): str
 export type DiffLine = { kind: "same" | "added" | "removed"; text: string } | { kind: "gap"; lines: number };
 
 const CONTEXT = 2;
-// About a second of work at the limit; beyond it the changed part shows as replaced whole.
+// Keeps typing smooth and memory small; beyond it the changed part shows as replaced whole.
 const MAX_CELLS = 4_000_000;
 
 /** The lines that differ between two texts, with a little of what is around them. */

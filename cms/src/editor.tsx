@@ -140,7 +140,13 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   }, []);
 
   // Without it the editor only lacks the note about unpublished changes.
-  const loadPublished = useCallback(() => api.published(draft.doc_id).then(setPublished, () => setPublished(null)), [draft.doc_id]);
+  const publishedRequest = useRef(0);
+  const loadPublished = useCallback(async () => {
+    const request = ++publishedRequest.current;
+    setPublished(null);
+    const latest = await api.published(draft.doc_id).catch(() => null);
+    if (request === publishedRequest.current) setPublished(latest); // not an answer from before a publish
+  }, [draft.doc_id]);
   useEffect(() => void loadPublished(), [loadPublished]);
 
   useEffect(() => {
@@ -203,6 +209,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
     const result = await sync.current?.publish();
     if (!result) return;
     setState("published");
+    setShowDiff(false);
     void loadPublished();
     setNotice(`已發布第 ${result.version} 版。到「網站發布」更新網站後才會出現在網站上。`);
   };
