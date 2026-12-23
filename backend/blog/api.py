@@ -45,12 +45,12 @@ UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 def _signed_in(token: str | None) -> bool:
     with SessionLocal() as session:
-        return auth.is_signed_in(session, token)
+        return auth.session_expiry(session, token) is not None
 
 
 async def _is_admin(request: Request) -> bool:
     if config.settings.access:
-        return getattr(request.state, "access_email", None) is not None
+        return getattr(request.state, "access", None) is not None
     return await run_in_threadpool(_signed_in, request.cookies.get(config.settings.session_cookie))
 
 
@@ -102,7 +102,7 @@ async def require_cloudflare_access(request: Request, call_next):
     if config.settings.access is None or request.url.path == "/healthz":
         return await call_next(request)
     try:
-        request.state.access_email = await run_in_threadpool(cloudflare_access.verify, request.headers.get(cloudflare_access.HEADER))
+        request.state.access = await run_in_threadpool(cloudflare_access.verify, request.headers.get(cloudflare_access.HEADER))
     except cloudflare_access.KeysUnavailable as e:
         log.error("cannot fetch Cloudflare Access signing keys: %s", e)
         return JSONResponse({"detail": "cannot reach Cloudflare Access to check the sign-in; try again"}, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
@@ -122,7 +122,8 @@ async def security_headers(request: Request, call_next):
     # Every change, sign-in attempts included, leaves one line; bodies are not logged.
     if path.startswith("/api/") and request.method in UNSAFE_METHODS:
         client = request.client.host if request.client else "-"
-        user = f" user={getattr(request.state, 'access_email', '-')}" if config.settings.access else ""
+        access = getattr(request.state, "access", None)
+        user = f" user={access.email if access else '-'}" if config.settings.access else ""
         audit.info("method=%s path=%s status=%d client=%s%s", request.method, path, response.status_code, client, user)
     return response
 
@@ -281,13 +282,16 @@ class SignInBody(BaseModel):
 class SessionOut(BaseModel):
     signed_in: bool
     method: Literal["password", "cloudflare"]
+    # None when signed out.
+    expires_at: datetime | None
 
 
 @app.get("/api/session")
 def get_session_status(request: Request, session: SessionDep) -> SessionOut:
     if config.settings.access:
-        return SessionOut(signed_in=True, method="cloudflare")
-    return SessionOut(signed_in=auth.is_signed_in(session, request.cookies.get(config.settings.session_cookie)), method="password")
+        return SessionOut(signed_in=True, method="cloudflare", expires_at=request.state.access.expires_at)
+    expires_at = auth.session_expiry(session, request.cookies.get(config.settings.session_cookie))
+    return SessionOut(signed_in=expires_at is not None, method="password", expires_at=expires_at)
 
 
 def _password_sign_in_only(detail: str) -> None:

@@ -164,6 +164,19 @@ textarea {
   border-color: var(--ok);
 }
 
+/* Follows the page and sticks to the bottom of the screen, clear of the sticky toolbars at the top. */
+.session-notice {
+  position: sticky;
+  bottom: 12px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 0;
+  background: var(--bg);
+}
+
 .hint {
   color: var(--muted);
 }
@@ -513,6 +526,7 @@ td {
 .overlay {
   position: fixed;
   inset: 0;
+  z-index: 20; /* over the sticky toolbar */
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--bg) 85%, transparent);

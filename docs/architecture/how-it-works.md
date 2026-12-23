@@ -68,7 +68,7 @@ Starlette 依註冊順序的**反向**執行 middleware。`api.py` 依序註冊 
 
 1. **`trusted_host`**：`Host` 不在 `ALLOWED_HOSTS` 回 400。`/healthz` 例外。用來擋 DNS rebinding。
 2. **`security_headers`**：回應時對 `/admin*`、`/api/*`、`/` 加上 CSP（`script-src 'self'`、`frame-ancestors 'none'` 等）、`nosniff`、`Referrer-Policy: same-origin`，`COOKIE_SECURE` 時加 HSTS。也替不安全方法的 `/api` 呼叫寫一行 `blog.audit` log。
-3. **`require_admin`**：只管 `/api/*`。不安全方法（POST/PUT/PATCH/DELETE）帶了 `Origin` 而且不等於 `CMS_ORIGIN`（未設定時用請求本身的 scheme://netloc）回 403。除了 `/api/session`，其他路徑都要 `auth.is_signed_in()` 通過，否則回 401。這個檢查在 threadpool 裡用自己的 `SessionLocal` 跑。
+3. **`require_admin`**：只管 `/api/*`。不安全方法（POST/PUT/PATCH/DELETE）帶了 `Origin` 而且不等於 `CMS_ORIGIN`（未設定時用請求本身的 scheme://netloc）回 403。除了 `/api/session`，其他路徑都要 `auth.session_expiry()` 有回傳到期時間，否則回 401。這個檢查在 threadpool 裡用自己的 `SessionLocal` 跑。
 4. **路由函式**：拿到 `SessionDep` 與 Pydantic body。例如 `DraftBody.content()` 轉成 `articles.DraftContent`，再交給領域模組。
 
 驗證是 middleware 不是 `Depends`，新增路由不用另外加驗證，也無法對單一路由豁免（除非改 `PUBLIC_API`）。
@@ -92,7 +92,7 @@ Starlette 依註冊順序的**反向**執行 middleware。`api.py` 依序註冊 
 
 **登入**（`auth.py`）：密碼以 scrypt（N=2^15，約 32 MiB）存在 `admin_credentials` 唯一一列。`sign_in` 先依 `request.client.host` 計失敗次數，先加一再驗密碼。5 次以上失敗後鎖定 `min(15 分鐘, 30 秒 × 2^(n−5))`。scrypt 外面有每個 process 2 個名額的 semaphore，等 10 秒拿不到回 503。成功後刪掉失敗紀錄與過期 session，建立 `admin_sessions`（只存 token 的 sha256）。cookie 為 httponly、`SameSite=Strict`、3 天；`COOKIE_SECURE` 時名稱是 `__Host-cms_session`，否則 `cms_session`。閒置超過 1 天也失效，`last_seen_at` 最多每 5 分鐘寫一次。`set_password` 會登出所有 session。CLI：`python -m blog.auth`。
 
-**Cloudflare Access 登入**（`cloudflare_access.py`，BE-026）：三個 `CLOUDFLARE_ACCESS_*` 都設定時，上面的密碼登入整個關閉。`require_cloudflare_access` middleware 對 `/healthz` 以外的每個請求驗證 `Cf-Access-Jwt-Assertion`：只收 RS256，檢查 AUD、issuer、`exp`、`iat`（60 秒誤差），email 要在白名單。公鑰以 `PyJWKClient` 從 team domain 取得並依 kid 快取。驗證失敗回 403，取不到公鑰回 503。通過時 email 放在 `request.state.access_email`，`require_admin` 以它判斷已登入，忽略 cookie。
+**Cloudflare Access 登入**（`cloudflare_access.py`，BE-026）：三個 `CLOUDFLARE_ACCESS_*` 都設定時，上面的密碼登入整個關閉。`require_cloudflare_access` middleware 對 `/healthz` 以外的每個請求驗證 `Cf-Access-Jwt-Assertion`：只收 RS256，檢查 AUD、issuer、`exp`、`iat`（60 秒誤差），email 要在白名單。公鑰以 `PyJWKClient` 從 team domain 取得並依 kid 快取。驗證失敗回 403，取不到公鑰回 503。通過時 email 與到期時間放在 `request.state.access`，`require_admin` 以它判斷已登入，忽略 cookie。
 
 ### 3.2 文章的生命週期
 
@@ -294,8 +294,8 @@ stateDiagram-v2
 
 | 畫面（hash） | 呼叫的 endpoint |
 |---|---|
-| 啟動 | `GET /api/session` |
-| 登入覆蓋層 | `POST /api/session` |
+| 啟動；登入剩 30 分鐘以內時每分鐘（`session-expiry.ts`） | `GET /api/session` |
+| 登入覆蓋層（登入過期，或在到期提醒按「現在重新登入」） | `POST /api/session` |
 | 文章列表 `#/` | `GET /api/articles`（「待刪除」分頁加 `?state=pending_deletion`）、`PUT .../pinned`、`POST .../archive`、`DELETE /api/articles/{id}`、`POST .../restore`、`POST .../purge`、`GET .../draft` 與 `POST /api/articles`（複製文章）、`DELETE /api/session`、`DELETE /api/sessions` |
 | 新文章 `#/new` | `POST /api/articles`（內文是所選範本的骨架），成功後 `location.replace('#/edit/<doc_id>')` |
 | 編輯器 `#/edit/<doc_id>` | `GET .../draft`、`PUT .../draft`、`GET .../published`、`POST .../publish`、`PUT .../slug`、`POST /api/images`、`GET /api/images/{id}` |
@@ -419,6 +419,7 @@ infra/aws/cms-ec2.yaml  作者雲端 CMS 的 CloudFormation template（EC2、S3�
 cms/src/
   main.tsx          hash router、登入閘門
   api.ts            fetch 包裝與 wire type
+  session-expiry.ts 登入到期提醒的判斷與文字
   draft-sync.ts     自動儲存佇列
   editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、article-templates.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
   article-list.tsx、taxa-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx

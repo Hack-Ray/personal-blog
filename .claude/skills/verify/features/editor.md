@@ -5,6 +5,7 @@ Writing and publishing one article: title, topic, tags, series, cover, excerpt, 
 ## Sub-features
 
 - Autosave status (已儲存 / 未儲存 / 衝突), snapshots (快照), insert image (插入圖片), publish (發布).
+- Sign-in expiry notice at the bottom of the screen (every page has it) from 30 minutes before the session ends, with 現在重新登入 in password mode.
 - Taxon pickers for Topic, Tags and 系列 (`taxon-picker.tsx`).
 - Preview pane rendered from the Markdown textarea (`aria-label="Markdown"`), with a 手機寬度預覽 toggle (`aria-pressed`) that narrows its text to 358px, as on a 390px phone.
 
@@ -17,6 +18,7 @@ From the list, click an article title (`#/edit/<doc_id>`), or `新增文章` (`#
 - `node ../scripts/shots.mjs <out> edit new` for the layout.
 - Autosave: type into `getByRole('textbox', { name: 'Markdown' })`, wait for `已儲存`, reload, and expect the typed text to remain.
 - Template: create an article with a 範本 other than 空白, click `發布`, and expect the dialog to count the hint lines still in the text.
+- Expiry notice: set `expires_at` of the `admin_sessions` row to 20 minutes from now, reload, and expect `登入將在 HH:MM 過期`; sign in again through 現在重新登入 and expect it to go.
 
 ## Gotchas
 

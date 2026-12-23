@@ -176,6 +176,95 @@ test("the phone preview is as wide as an article on a 390px phone, and wide bloc
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });
 
+/** Answers GET /api/session as if the session ended in `minutes`; null for a session that has ended. */
+async function endSessionIn(page: Page, minutes: number | null, method = "password") {
+  await page.unroute("**/api/session");
+  await page.route("**/api/session", (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const expires_at = minutes === null ? null : new Date(Date.now() + minutes * 60_000).toISOString();
+    return route.fulfill({ json: { signed_in: minutes !== null, method, expires_at } });
+  });
+}
+
+test("the editor warns before the session ends, and signing in again there clears the warning", async ({ page, context }) => {
+  await signIn(context);
+  await page.clock.install();
+  await createDraft(page, "登入快過期");
+  await expect(page.getByText("登入將在")).toBeHidden(); // three days left
+  await markdown(page).fill("很長的內容\n\n".repeat(200));
+  await expect(status(page)).toHaveText("已儲存");
+
+  await endSessionIn(page, 32);
+  await page.reload();
+  await expect(markdown(page)).toBeVisible();
+  const notice = page.getByText(/^登入將在 \d\d:\d\d 過期/);
+  await expect(notice).toBeHidden();
+  await page.clock.fastForward("03:00");
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await expect(publish(page)).toBeInViewport({ ratio: 1 });
+
+  // Signed in again in another tab.
+  await endSessionIn(page, 4000);
+  await page.clock.fastForward("01:00");
+  await expect(notice).toBeHidden();
+
+  await endSessionIn(page, 20);
+  await page.reload();
+  const renew = page.getByRole("button", { name: "現在重新登入" });
+  await renew.click();
+  await page.getByRole("button", { name: "取消" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(renew).toBeFocused();
+  await markdown(page).fill("改到一半");
+  await renew.click();
+  await page.getByLabel("管理員密碼").fill(PASSWORD);
+  await endSessionIn(page, 4000);
+  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(notice).toBeHidden();
+  await expect(markdown(page)).toHaveValue("改到一半");
+  await expect(status(page)).toHaveText("已儲存");
+});
+
+test("a session that ends during the warning asks for the password and keeps the unsaved text", async ({ page, context }) => {
+  await signIn(context);
+  await page.clock.install();
+  await createDraft(page, "登入過期");
+  await endSessionIn(page, 1);
+  await page.reload();
+  await expect(page.getByText("登入將在")).toBeVisible();
+
+  await page.route("**/api/session", (route) => route.abort());
+  await page.clock.fastForward("01:00");
+  await expect(page.getByText("登入將在")).toBeVisible(); // offline is not signed out
+  await page.unroute("**/api/session");
+
+  await context.clearCookies();
+  await page.clock.fastForward("01:00");
+  await expect(page.getByRole("dialog", { name: "登入 CMS" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "取消" })).toBeHidden();
+  await page.getByLabel("管理員密碼").fill(PASSWORD);
+  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await context.clearCookies();
+  await markdown(page).fill("過期時還沒存的內容");
+  await expect(page.getByRole("dialog", { name: "登入 CMS" })).toBeVisible();
+  await page.getByLabel("管理員密碼").fill(PASSWORD);
+  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await expect(status(page)).toHaveText("已儲存");
+  await page.reload();
+  await expect(markdown(page)).toHaveValue("過期時還沒存的內容");
+});
+
+test("behind Cloudflare Access the warning says to reload and sign in again after the session ends", async ({ page, context }) => {
+  await signIn(context);
+  await endSessionIn(page, 10, "cloudflare");
+  await page.goto("/admin/");
+  await expect(page.getByText(/^登入將在 \d\d:\d\d 過期。已儲存的修改會保留，請在那之後重新載入頁面並再次登入。$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "現在重新登入" })).toBeHidden();
+});
+
 test("a snapshot shows what restoring it would change", async ({ page, context }) => {
   await signIn(context);
   await createDraft(page, "快照差異");

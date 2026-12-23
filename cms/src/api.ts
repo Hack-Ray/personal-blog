@@ -231,7 +231,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const api = {
-  session: () => request<{ signed_in: boolean; method: SignInMethod }>("GET", "/session"),
+  session: () => request<{ signed_in: boolean; method: SignInMethod; expires_at: string | null }>("GET", "/session"),
   signIn: (password: string) => request<void>("POST", "/session", { password }),
   signOut: () => request<void>("DELETE", "/session"),
   signOutEverywhere: () => request<void>("DELETE", "/sessions"),
