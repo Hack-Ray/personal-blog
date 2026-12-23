@@ -136,6 +136,7 @@
   - 縮圖：build 時以 sharp 為每張點陣圖產生寬 704px 的 WebP（首頁卡片約 350px 寬，高密度螢幕需要兩倍） 到 `thumbs/`，列表使用縮圖；SVG 直接使用原圖。sharp 是明確的 devDependency，固定版本。
   - 內文圖片：build 時另外產生 480、800、1120px 寬的 WebP 與 AVIF（含原寬度）到 `resized/`，以 `<picture>` 與 `srcset` 輸出，瀏覽器依螢幕選擇；`src` 仍是原圖，點開放大也用原圖。比原圖大的 WebP 不輸出；原寬度的 AVIF 沒有比較小，或圖片超過 1440×2880 像素（編碼太久）時，該圖不用 AVIF。SVG 與動畫不產生。
   - 更新日期：文章頁的 metadata 列在發布日期後顯示「更新於」；sitemap 的 `lastmod` 與 `article:modified_time` 使用更新時間。列表不顯示更新日期。
+  - 過時提示：文章最後一次發布或更新滿 2 年時，文章頁頂部下方顯示最後更新日期與「部分內容可能已經過時」。build 時判斷，所以滿 2 年後的第一次部署才出現；更新文章後消失。
   - 系列：文章頁標題下方顯示系列名稱、本篇是第幾篇與進度條，展開後是全部篇目（依發布時間由舊到新）與系列頁的連結，本篇不加連結。
   - 置頂：首頁先列出置頂文章（最近置頂的在前，標「置頂」），再列出最新 6 篇未置頂文章。置頂文章用加框的大卡片，封面橫跨整張卡片（build 時只為置頂文章的封面與文章頁頂部的封面產生寬 1440px 的 WebP 到 `banners/`）。`/posts/` 不受影響。
   - 從系列開始讀：首頁文章列表之後列出最多 3 個有 2 篇以上已發布文章的系列（最近更新的在前），各連到系列頁與第一篇，給第一次來的讀者。不需要在 CMS 設定；沒有這樣的系列時不顯示。
@@ -187,9 +188,10 @@
 - **Context**：網站的網址與 giscus ID 若寫在程式碼，別人 fork 後必須改程式才能部署，換成自訂網域也要改程式。這個 repo 是公開的，作者的網域與帳號資料不應該寫進程式碼。
 - **Decision**：
   - `deploy.yml` 從 `actions/configure-pages` 取得網站的 origin 與 basePath，傳給 build 的 `SITE_ORIGIN` 與 `BASE_PATH`。Pages 設定自訂網域後，下一次部署就使用新網域，不需要改程式。直接 build 時的預設是 `https://example.com` 與 `/personal-blog`。
-  - 每個站不同的值都放在 Actions variables 與 secrets：`CONTENT_REPO`（預設 `<repo>-content`）、`GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID`、`FEEDBACK_REPO`、`GOOGLE_SITE_VERIFICATION`、`PINNED_GITHUB_USER`、`LEGACY_SITE_URLS`。程式碼與文件不寫作者的網域，文件用 `<網域>` 這類替代字。
+  - 每個站不同的值都放在 Actions variables 與 secrets：`CONTENT_REPO`（預設 `<repo>-content`）、`GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID`、`FEEDBACK_REPO`、`GOOGLE_SITE_VERIFICATION`、`PINNED_GITHUB_USER`、`LEGACY_SITE_URLS`、`INDEXNOW`。程式碼與文件不寫作者的網域，文件用 `<網域>` 這類替代字。
   - build 產生 `robots.txt`，其中的 sitemap 網址來自這次 build 的 `SITE_ORIGIN`。網站在網域根路徑時，爬蟲才讀得到它。
   - build 也產生 `llms.txt`（<https://llmstxt.org> 的格式）：網站名稱、簡介、每篇已發布文章的標題、網址與摘要，以及關於頁、分類、RSS 與 sitemap 的連結，方便 AI 搜尋與助理引用。內容只來自 Snapshot 與 `SITE_ORIGIN`，網站同樣要在網域根路徑才會被找到。
+  - 部署後以 IndexNow 通知 Bing 等搜尋引擎哪些頁面變了（Google 不參加）。build 時比較這次與線上的 `sitemap.xml`，新增、`lastmod` 不同與消失的網址算有變；`deploy` job 確認新版上線後送到 `api.indexnow.org`，一次最多 500 個。金鑰由網站網址算出，寫成 `<金鑰>.txt` 供搜尋引擎核對；它本來就是公開的，所以不需要另外設定。取得線上 sitemap 或通知失敗都不影響部署。Actions variable `INDEXNOW` 設為 `off` 時不通知。
   - `LEGACY_SITE_URLS` 列出舊站的根網址。build 時，Markdown 連結中指向舊站的部分改成新站的相對網址，內容 repo 不改寫。
   - RSS 的 `<guid>` 是 `urn:ulid:<docId>`，換網域或 basePath 都不會變。
   - 自訂網域接 CDN 時，先讓 Pages 以自訂網域取得憑證並開啟 Enforce HTTPS，再開 CDN proxy，SSL 用 Full (strict)。CDN 不快取 HTML 與 JSON，所以部署後不需要清除快取；圖片沿用 Pages 的 10 分鐘快取，部署後最多 10 分鐘內可能看到舊圖。步驟在 `docs/site-domain.md`，以 Cloudflare 為例。
