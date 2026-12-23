@@ -32,6 +32,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Checks before publishing (site links, alt text, excerpt, headings) and a snapshot diff.
 - 字數、Ctrl+S、格式按鈕、文章篩選與未發布變更的提示；還原快照可以復原。
   Word count, Ctrl+S, format buttons, article filters and an unpublished-changes notice; restoring a snapshot can be undone.
+- 文章範本、複製文章、手機寬度預覽；登入到期前與太久沒發布新文章時會提醒。
+  Article templates, article copies and a phone-width preview; reminders before the sign-in expires and after a long gap between new articles.
 
 ### 維運 / Operations
 
