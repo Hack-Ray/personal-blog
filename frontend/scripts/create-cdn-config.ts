@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { cacheControl, MUTABLE_CACHE, SECURITY_HEADERS, withCspMeta } from "../src/content/cdn-headers.ts";
+import { securityTxt } from "../src/content/security-txt.ts";
 
 const out = process.argv[2] ?? join(import.meta.dirname, "..", "out");
 const basePath = process.env.BASE_PATH ?? "/personal-blog";
@@ -23,6 +24,11 @@ function visit(dir: string): void {
   }
 }
 
+const feedbackRepo = process.env.FEEDBACK_REPO;
+if (feedbackRepo) {
+  mkdirSync(join(out, ".well-known"), { recursive: true });
+  writeFileSync(join(out, ".well-known", "security.txt"), securityTxt(feedbackRepo, new Date()));
+}
 visit(out);
 if (!entries.some((e) => e.path.endsWith("/index.html"))) throw new Error("No built index.html; run the Next.js build first");
 writeFileSync(join(out, "cdn-headers.json"), JSON.stringify({
