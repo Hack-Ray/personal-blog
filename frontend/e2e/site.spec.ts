@@ -564,6 +564,8 @@ test("on a touch screen, share buttons, contents links, page links and tag chips
 
 /** Moves down and back up to the same position, as a phone's nav comes back only on the way up. */
 async function showNav(page: Page) {
+  // An earlier scroll's event may still be due; taken for the first one here, both moves would count as none.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const y = await page.evaluate(() => scrollY);
   for (const top of [y + 20, y]) {
     await page.evaluate((to) => new Promise((done) => {
@@ -571,6 +573,9 @@ async function showNav(page: Page) {
       scrollTo(0, to);
     }), top);
   }
+  // Playwright would scroll the page up to click a link in a nav that is still off the screen.
+  await expect.poll(async () => (await page.getByRole("banner").getByRole("navigation").boundingBox())!.y).toBe(0);
+  expect(await page.evaluate(() => scrollY)).toBe(y);
 }
 
 test("a phone's nav makes room while the reader moves down, and returns on the way up or for the keyboard", async ({ page }) => {
