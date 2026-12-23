@@ -1,8 +1,8 @@
 import { Marked, marked, type MarkedExtension, Renderer, type Token, type Tokens } from "marked";
 import type { ShikiTransformer } from "shiki/core";
 
-// Footnotes, callouts and Mermaid diagrams, the Markdown articles add to
-// CommonMark (FE-023). cms/src/article-syntax.ts is a copy, so the preview
+// Footnotes, callouts, Mermaid diagrams and code from GitHub, the Markdown articles add to
+// CommonMark (FE-023, FE-024). cms/src/article-syntax.ts is a copy, so the preview
 // renders them like the site.
 
 const escapeHtml = (s: string) =>
@@ -236,6 +236,32 @@ export function codeLines({ lang, marked, numbered }: CodeInfo): ShikiTransforme
       if (lines[n - 1]?.startsWith("-")) this.addClassToHast(node, "removed");
     },
   };
+}
+
+/** Lines of a file on GitHub, at a fixed commit, so the article shows the same code forever. */
+export interface CodeSnippet {
+  url: string;
+  repo: string;
+  commit: string;
+  /** Percent-encoded, as in the URL. */
+  path: string;
+  from: number;
+  to: number;
+}
+
+const SNIPPET_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/([^\s?#\\]+)(?:\?plain=1)?#L(\d+)(?:C\d+)?(?:-L(\d+)(?:C\d+)?)?$/;
+// "<commit>/../main/x" and "../repo" would lead to a branch.
+const DOT_SEGMENT = /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i;
+
+/** The lines a paragraph stands for: it has only the permalink that GitHub's "Copy permalink" gives, not linked from other words. */
+export function codeSnippet(paragraph: Token[]): CodeSnippet | undefined {
+  const [link] = paragraph;
+  if (paragraph.length !== 1 || link?.type !== "link" || link.text !== link.href) return undefined;
+  const match = SNIPPET_URL.exec(link.href);
+  if (!match || DOT_SEGMENT.test(`${match[1]}/${match[3]}`)) return undefined;
+  const [url, repo, commit, path, from, to = from] = match as unknown as [string, string, string, string, string, string?];
+  const lines = [Number(from), Number(to)].sort((a, b) => a - b) as [number, number];
+  return { url, repo, commit, path, from: lines[0], to: lines[1] };
 }
 
 export const isMermaid = (lang: string | undefined) => lang?.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";

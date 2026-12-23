@@ -1,5 +1,7 @@
 import type { PublishedArticle, SiteContent } from "./model.ts";
+import { TIME_ZONE } from "../site.ts";
 import { inSeries, inTopic, isThinTag, page, postPath, published, seriesList, tags, topics, withTag } from "./queries.ts";
+import { yearReviewPath, yearReviews } from "./year-review.ts";
 
 interface SitemapEntry {
   path: string;
@@ -23,6 +25,7 @@ export function sitemapEntries(content: SiteContent): SitemapEntry[] {
     // A new article moves the others along, so every page of the list changes with it.
     ...Array.from({ length: page(content, 1).pages - 1 }, (_, i) => ({ path: `/posts/page/${i + 2}/`, lastModified: latest })),
     { path: "/archive/", lastModified: latest },
+    ...yearReviews(content, TIME_ZONE).map((r) => ({ path: yearReviewPath(r.year), lastModified: lastChange(r.articles) })),
     { path: "/about/" },
     { path: "/topics/", lastModified: latest },
     { path: "/tags/", lastModified: lastChange(posts.filter((a) => a.tags.length > 0)) },

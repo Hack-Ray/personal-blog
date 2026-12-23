@@ -102,6 +102,8 @@ export interface Profile {
   /** The id of an uploaded image. */
   avatar?: string;
   intro: string;
+  /** The backend sets updated_at when the text changes. */
+  now?: { text: string; updated_at?: string };
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
   projects: { name: string; url?: string; description: string; outcome: string; demo?: string; source?: string; tags: string[] }[];
