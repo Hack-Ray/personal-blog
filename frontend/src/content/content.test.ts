@@ -5,7 +5,7 @@ import { loadSiteContent } from "./load.ts";
 import { renderMarkdown } from "./markdown.ts";
 import type { DocId, Slug, PublishedArticle, SiteContent } from "./model.ts";
 import { ContentError, DEFAULT_PROFILE, DEFAULT_SITE, parseSnapshot, type Snapshot } from "./parse.ts";
-import { archive, findArticle, inSeries, inTopic, neighbors, page, pageNumbers, PAGE_SIZE, pinned, postPath, postSegments, published, readingPaths, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
+import { archive, findArticle, inSeries, inTopic, isThinTag, neighbors, page, pageNumbers, PAGE_SIZE, pinned, postPath, postSegments, published, readingPaths, related, seriesList, tags, taxonCounts, topics, withTag } from "./queries.ts";
 import { authorImageOf, bannerImages, bannerOf, coverOf, excerptOf, headerCoverOf, hueOf, initialOf, thumbnailOf } from "./card.ts";
 import { sitemapEntries } from "./sitemap.ts";
 
@@ -197,7 +197,7 @@ test("rejects an unknown schema version", () => {
 });
 
 test("rejects docIds that are not uppercase ULIDs", () => {
-  for (const docId of [A.toLowerCase(), A.slice(1), `${A.slice(0, -1)}I`, `8${A.slice(1)}`]) {
+  for (const docId of [A.toLowerCase(), A.slice(1), `${A.slice(0, -1)}I`, `8${A.slice(1)}`, `${A}A`, `x${A}`]) {
     assert.throws(() => parseSnapshot(snapshot({ files: { [docId]: articleFile(docId) } })), /ULID/);
   }
 });
@@ -237,7 +237,42 @@ test("rejects an unparseable publish date", () => {
   assert.throws(() => parseSnapshot(snapshot({ files: { [A]: articleFile(A, { published_at: "yesterday" }) } })), /ISO 8601/);
   // Without Z or an offset, a build in Taipei and one in UTC would date the article 8 hours apart.
   assert.throws(() => parseSnapshot(snapshot({ files: { [A]: articleFile(A, { published_at: "2026-10-01T09:00:00" }) } })), /with Z or an offset/);
-  assert.doesNotThrow(() => parseSnapshot(snapshot({ files: { [A]: articleFile(A, { published_at: "2026-10-01T09:00:00.123456Z" }) } })));
+  for (const published_at of ["2026-10-01T09:00:00.123456Z", "2026-10-01T09:00Z", "2026-10-01T09:00:00+08:00"]) {
+    assert.doesNotThrow(() => parseSnapshot(snapshot({ files: { [A]: articleFile(A, { published_at }) } })), published_at);
+  }
+});
+
+test("an error starts with the file and field to correct", () => {
+  const starts = (path: string, parts: Parameters<typeof snapshot>[0]) =>
+    assert.throws(() => parseSnapshot(snapshot(parts)), (e) => e instanceof ContentError && e.message.startsWith(`${path}: `), path);
+
+  for (const field of ["release_id", "created_at", "articles", "archived_articles"]) starts(`manifest.${field}`, { manifest: { [field]: 5 } });
+  starts("manifest.articles[0].doc_id", { manifest: { articles: [{ version: 1 }] } });
+  for (const version of [0, 1.5, "1"]) starts("manifest.articles[0].version", { manifest: { articles: [{ doc_id: A, version }] } });
+  starts("manifest.articles[0].redirect_from", { manifest: { articles: [{ doc_id: A, version: 1, redirect_from: "x" }] } });
+  starts("manifest.archived_articles[0].doc_id", { manifest: { archived_articles: [{}] } });
+  starts("manifest", { files: { [A]: articleFile(A) }, manifest: { archived_articles: [{ doc_id: A }] } });
+
+  const article = (field: string, overrides: Record<string, unknown>) =>
+    starts(`articles/${A}.json.${field}`, { files: { [A]: articleFile(A, overrides) } });
+  for (const field of ["doc_id", "version", "title", "topic", "tags", "published_at", "markdown"]) article(field, { [field]: null });
+  article("topic.slug", { topic: { name: "Go" } });
+  article("topic.slug", { topic: { slug: "Go lang", name: "Go" } });
+  article("topic.name", { topic: { slug: "go", name: " " } });
+  article("tags[1]", { tags: [{ slug: "go", name: "Go" }, "ada"] });
+
+  const profile = (field: string, overrides: Record<string, unknown>) => starts(`profile.json.${field}`, { profile: profileFile(overrides) });
+  for (const field of ["name", "headline", "intro", "location", "links", "experience", "projects"]) profile(field, { [field]: 5 });
+  profile("links[0]", { links: ["https://example.com"] });
+  profile("links[0].label", { links: [{ url: "https://example.com" }] });
+  profile("links[0].url", { links: [{ label: "x", url: "see https://example.com" }] });
+  profile("links[0].url", { links: [{ label: "x", url: "https://example.com/a b" }] });
+  const experience = { role: "x", organization: "", period: "", description: "" };
+  for (const field of Object.keys(experience)) profile(`experience[0].${field}`, { experience: [{ ...experience, [field]: 5 }] });
+  const project = { name: "x", description: "", outcome: "", tags: [] };
+  for (const field of Object.keys(project)) profile(`projects[0].${field}`, { projects: [{ ...project, [field]: 5 }] });
+  profile("projects[0].tags[1]", { projects: [{ ...project, tags: ["x", ""] }] });
+  profile("site.aliases", { site: { title: "x", description: "", aliases: 5 } });
 });
 
 test("published lists newest first and leaves out archived articles", () => {
@@ -269,6 +304,28 @@ test("topics and tags come only from published articles", () => {
   assert.deepEqual(tags(content).map((t) => t.slug), ["python"]);
   assert.equal(inTopic(content, "frontend" as Slug).length, 1);
   assert.equal(withTag(content, "python" as Slug).length, 2);
+});
+
+test("a topic or tag lists only its own articles, and topics and tags are sorted by name", () => {
+  const t = (name: string) => ({ slug: name.toLowerCase(), name });
+  const content = parseSnapshot(
+    snapshot({
+      files: {
+        [A]: articleFile(A, { topic: t("Web"), tags: [t("Zig"), t("Go")] }),
+        [B]: articleFile(B, { topic: t("Data"), tags: [t("Go"), t("Ada")] }),
+        [C]: articleFile(C, { topic: t("Web"), tags: [] }),
+      },
+    }),
+  );
+  const ids = (articles: { docId: string }[]) => articles.map((a) => a.docId).sort();
+  assert.deepEqual(ids(inTopic(content, "web" as Slug)), [A, C]);
+  assert.deepEqual(ids(withTag(content, "go" as Slug)), [A, B]);
+  assert.deepEqual(ids(withTag(content, "zig" as Slug)), [A]);
+  assert.deepEqual(topics(content).map((x) => x.name), ["Data", "Web"]);
+  assert.deepEqual(tags(content).map((x) => x.name), ["Ada", "Go", "Zig"]);
+  assert.deepEqual(seriesList(content), []);
+  assert.deepEqual(["go", "zig"].map((slug) => isThinTag(content, slug as Slug)), [false, true]);
+  assert.deepEqual(taxonCounts(content, (a) => a.tags).map((c) => c.taxon.name), ["Go", "Ada", "Zig"]);
 });
 
 test("snapshot image references resolve under the basePath", () => {
@@ -406,6 +463,7 @@ test("related ranks a shared topic above one shared tag and skips unrelated arti
   assert.deepEqual(ids(A), [D, C, B]);
   assert.deepEqual(ids(A, 1), [D]);
   assert.deepEqual(ids(E), []);
+  assert.deepEqual(ids(ulid(0)), []);
 });
 
 test("related puts an article of the same series before one that only shares the topic", () => {
@@ -663,7 +721,11 @@ test("rejects a malformed or reserved slug and a URL two articles claim", () => 
     parseSnapshot(snapshot({ files: { [A]: articleFile(A), [B]: articleFile(B) }, manifest: { articles, archived_articles: archived } }));
   const b = { doc_id: B, version: 1 };
   assert.throws(bad([{ doc_id: A, version: 1, slug: "Hello" }, b]), /manifest\.articles\[0\]\.slug: "Hello" is not a lowercase kebab-case slug/);
+  for (const slug of ["hello world", "hello-", "-hello", "hello--world"]) {
+    assert.throws(bad([{ doc_id: A, version: 1, slug }, b]), /\.slug: ".*" is not a lowercase kebab-case slug/, slug);
+  }
   assert.throws(bad([{ doc_id: A, version: 1, slug: "a".repeat(81) }, b]), /\.slug: .* up to 80 characters/);
+  assert.doesNotThrow(bad([{ doc_id: A, version: 1, slug: "a".repeat(80) }, b]));
   assert.throws(bad([{ doc_id: A, version: 1, slug: "page" }, b]), /\.slug: "page" is reserved/);
   assert.throws(bad([{ doc_id: A, version: 1, redirect_from: ["Not A Slug"] }, b]), /\.redirect_from\[0\]/);
   assert.throws(bad([{ doc_id: A, version: 1, slug: "x" }, { ...b, slug: "x" }]), /\/posts\/x\/ is claimed by both/);

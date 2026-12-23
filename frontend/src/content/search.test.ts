@@ -94,10 +94,30 @@ test("a snippet falls back to the start of the body when no term hits it", () =>
 });
 
 test("a snippet never cuts a surrogate pair", () => {
-  for (const text of ["😀".repeat(40) + "xneedle" + "😀".repeat(100), "y" + "😀".repeat(100), "😀".repeat(40) + "needle" + "😀".repeat(100), "x😀".repeat(100), "😀x".repeat(100), "😀".repeat(100)]) {
-    const cut = plain(snippet(prepared(text), ["needle", "x"])).replace(/^…|…$/g, "");
-    assert.doesNotMatch(cut, /^[\udc00-\udfff]|[\ud800-\udbff]$/, text.slice(0, 4));
+  // The first and last pairs there are, and one in between.
+  for (const pair of ["\u{10000}", "😀", "\u{10FFFF}"]) {
+    for (const lead of ["", "y"]) {
+      const text = lead + pair.repeat(40) + "xneedle" + pair.repeat(100);
+      for (const wanted of [["needle"], ["xneedle"], ["not in the body"]]) {
+        const cut = plain(snippet(prepared(text), wanted)).replace(/^…|…$/g, "");
+        assert.ok(cut.isWellFormed(), `${pair.codePointAt(0)!.toString(16)} ${lead} ${wanted}`);
+        assert.ok(cut.length <= 120);
+      }
+    }
   }
+});
+
+test("a snippet is about the first hit of any term, and a term only the title has does not move it", () => {
+  const text = "a".repeat(200) + " first " + "b".repeat(200) + " second";
+  for (const wanted of [["second", "first"], ["title", "first"]]) {
+    assert.equal(plain(snippet(prepared(text), wanted)).indexOf("first"), 1 + 30, wanted.join());
+  }
+});
+
+test("the topic and each tag are separate words", () => {
+  const index = [doc("a", { topic: "Web", tags: ["Go", "Zig"] })];
+  assert.deepEqual(ids(index, "go"), ["a"]);
+  assert.deepEqual([...ids(index, "webgo"), ...ids(index, "gozig")], []);
 });
 
 test("a snippet is built from the lowercase text when lowercasing changes the length", () => {

@@ -117,7 +117,6 @@
 
 - 留言／反應：giscus，底層使用 GitHub Discussions，以 `doc_id` 對應討論串（FE-006）。
 - 網站流量分析：公開網站不放分析或追蹤程式。CMS 在伺服器端讀 Cloudflare 與 Google Search Console 的 API，只給管理員看（BE-024）。
-- 廣告：未來可能放置 Google AdSense，原則上靠頁面下方、不干擾閱讀；目前沒有實作。
 
 ## 4. Article Identity 與分類規則
 
@@ -345,17 +344,16 @@ Article (stable doc_id)
 
 ## 12. Open Questions（尚未確認）
 
-| 領域 | 待決事項 |
-|---|---|
-| Taxonomy | Topic／Tag 的別名策略（BE-019 沒有提供）。 |
-| 廣告 | 是否放置 Google AdSense、放在哪裡（第 3.3 節）。 |
-| 圖片 | 圖片 Bytes 移到 Object Storage 的時機（第 8.1 節）。建議的門檻（尚未確認）：`SELECT pg_size_pretty(pg_total_relation_size('image_data'))` 超過 1 GB，或一次備份超過 10 分鐘。公開網站也包含同一批圖片，而 GitHub Pages 的網站上限是 1 GB，所以 `deploy-alert.yml` 在網站超過 700 MB 時開的 issue 會先提醒。 |
-| 建置 | Incremental Build 與 GitHub Pages 全站部署的協作方式。2026-12-23 以 1,000 篇產生的文章量測（4 核心的雲端開發機，文章共用範例圖片）：`npm run build` 共 19 秒，產生 1,195 頁、183 MB。以這個規模不需要 Incremental Build；真實文章的圖片與分享圖較多，會更慢、更大，先碰到的會是 Pages 的 1 GB 上限。`deploy-alert.yml` 會在每次部署的摘要列出 build 秒數。 |
-| 字型 | 是否改用網站自己提供的中文字型。目前依序用各系統內建的字型，不下載。2026-12-23 量測 Google Fonts 分片的 Noto Sans TC：範例首頁用到 156 個中文字，一種字重要多下載 9 個檔案、約 590 KB，粗體再加一份。用 Lighthouse 手機模擬比較（本機伺服器，gzip 壓縮，取中位數），首頁與文章頁的 LCP 都從約 0.98 秒變成約 1.28 秒。增加的時間幾乎都來自擋住繪製的 `@font-face` 規則（249 KB，壓縮後約 70 KB）；字型檔用 `font-display: swap`，不影響 LCP，代價是流量與載入後文字換字型。建議維持系統字型（尚未確認）。 |
+每個待決事項在 GitHub 有一個 issue（label `question`），量測、建議與討論都寫在那裡。決定後把結論寫進對應的 Addendum，再關閉 issue 並刪除這裡的一行。
+
+- [#214](https://github.com/Hack-Ray/personal-blog/issues/214)：Topic 與 Tag 的別名策略（BE-019 沒有提供）。
+- [#215](https://github.com/Hack-Ray/personal-blog/issues/215)：圖片 Bytes 移到 Object Storage 的時機（第 8.1 節）。
+- [#216](https://github.com/Hack-Ray/personal-blog/issues/216)：Incremental Build 與 GitHub Pages 全站部署的協作方式。
+- [#217](https://github.com/Hack-Ray/personal-blog/issues/217)：是否改用網站自己提供的中文字型。
 
 ## 13. 文件維護規則
 
 - Baseline 與 Addendum 01–04 都描述目前的系統。決策被推翻或不再成立時，直接把該處改寫成目前的決策。被取代的內容、更新註記、「已被取代」標記與 Supersedes 鏈都不保留；舊的版本留在 git 歷史。
 - 決策 ID 保持不變，其他文件與程式註解以 ID 引用。刪除一條決策時，同時修正所有引用它的地方。
 - 新的決策寫進對應的 Addendum，取下一個 ID。
-- 使用者沒有確認的設計選項只列在 Open Questions，不寫成決策。標為 Accepted (delegated) 的決策是作者授權採用的設計建議，作者可隨時推翻。
+- 使用者沒有確認的設計選項開一個 issue 並列在 Open Questions，不寫成決策。標為 Accepted (delegated) 的決策是作者授權採用的設計建議，作者可隨時推翻。

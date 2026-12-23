@@ -246,7 +246,7 @@
 - **Consequences**：
   - 合併後來源的公開網址（例如 `/tags/js/`）在下次部署後消失；GitHub Pages 無法轉址，CMS 在合併前提示。
   - 仍開著、填著來源 slug 的編輯器下次自動儲存會重新建立它（BE-013 的 get-or-create），CMS 頁面上有說明。
-  - 別名策略沒有提供（Baseline 12 Open Questions）。
+  - 別名策略沒有提供（[#214](https://github.com/Hack-Ray/personal-blog/issues/214)）。
 
 ### BE-020：Tailscale 做法的雲端 CMS 只透過 Tailscale 存取
 

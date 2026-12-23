@@ -16,5 +16,6 @@ def test_a_long_character_reference_is_read_like_a_short_one():
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_blocked_urls_match_the_shared_fixture(case):
-    # marked keeps character references raw and markdown-it decodes them.
-    assert url_policy.blocked(case["markdown"]) == [html.unescape(u) for u in case["blocked"]]
+    # marked keeps character references raw and markdown-it decodes those that CommonMark defines.
+    found = [html.unescape(u) for u in url_policy.blocked(case["markdown"])]
+    assert found == [html.unescape(u) for u in case["blocked"]]

@@ -125,7 +125,7 @@ export function page(content: SiteContent, n: number): { articles: PublishedArti
 
 /** The page numbers to link from page `n`: the first, the last and its neighbours; "gap" stands for two or more left out. */
 export function pageNumbers(n: number, pages: number): (number | "gap")[] {
-  const shown = [...new Set([1, n - 1, n, n + 1, pages])].filter((p) => p >= 1 && p <= pages).sort((a, b) => a - b);
+  const shown = [...new Set([1, n - 1, n, n + 1, pages])].filter((p) => p >= 1 && p <= pages);
   return shown.flatMap((p, i) => {
     const skipped = p - (shown[i - 1] ?? 0) - 1;
     if (skipped === 0) return [p];

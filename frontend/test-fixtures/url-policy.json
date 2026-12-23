@@ -91,5 +91,66 @@
     "name": "ampersand in a relative link",
     "markdown": "[x](/search?a=1&amp;b=2)",
     "blocked": []
+  },
+  {
+    "name": "scheme written with hexadecimal references, with and without the semicolon",
+    "markdown": "[a](&#x6A;&#x61;vascript:x) [b](j&#x61vascript:x)",
+    "blocked": [
+      "&#x6A;&#x61;vascript:x",
+      "j&#x61vascript:x"
+    ]
+  },
+  {
+    "name": "scheme written with a decimal reference without the semicolon",
+    "markdown": "[x](&#106avascript:x)",
+    "blocked": [
+      "&#106avascript:x"
+    ]
+  },
+  {
+    "name": "tab and newline written with named entities inside a scheme",
+    "markdown": "[a](java&Tab;script:x) [b](java&NewLine;script:x)",
+    "blocked": [
+      "java&Tab;script:x",
+      "java&NewLine;script:x"
+    ]
+  },
+  {
+    "name": "control characters before a scheme",
+    "markdown": "[x](&#1;&#32;javascript:x)",
+    "blocked": [
+      "&#1;&#32;javascript:x"
+    ]
+  },
+  {
+    "name": "slashes and backslashes written with named entities",
+    "markdown": "[a](&sol;&sol;evil.example/) [b](&bsol;&bsol;evil.example/)",
+    "blocked": [
+      "&sol;&sol;evil.example/",
+      "&bsol;&bsol;evil.example/"
+    ]
+  },
+  {
+    "name": "a colon after a character that no scheme has is part of a relative link",
+    "markdown": "[0](&num;a:b) [1](&quest;a:b) [2](&period;a:b) [3](&plus;a:b) [4](a&percnt;:b) [5](a&lowbar;:b) [6](a&commat;:b) [7](a&equals;:b) [8](a&semi;:b) [9](a&amp;:b) [10](/posts/a:b/) [11](<my notes:b>)",
+    "blocked": []
+  },
+  {
+    "name": "an allowed scheme or image host later in the URL does not count",
+    "markdown": "[x](javascript:https://x.dev) ![y](data:https://x.dev/a.png)",
+    "blocked": [
+      "javascript:https://x.dev",
+      "data:https://x.dev/a.png"
+    ]
+  },
+  {
+    "name": "double slash inside a relative link",
+    "markdown": "[x](/posts//a/)",
+    "blocked": []
+  },
+  {
+    "name": "a relative link that starts with a character reference",
+    "markdown": "[a](&#47;a:b) [b](&#x2F;a:b)",
+    "blocked": []
   }
 ]

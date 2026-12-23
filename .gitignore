@@ -35,6 +35,8 @@ frontend/public/resized/
 frontend/public/og/
 frontend/.generated/
 frontend/lighthouse-reports/
+frontend/reports/
+frontend/.stryker-tmp/
 frontend/test-results/
 frontend/playwright-report/
 cms/test-results/
