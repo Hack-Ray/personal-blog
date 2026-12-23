@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 // The sample post that uses footnotes, callouts and a Mermaid diagram.
@@ -23,7 +24,7 @@ test("a callout shows its label", async ({ page }) => {
   await expect(note).toHaveAttribute("role", "note");
   await expect(note.locator(".callout-title")).toHaveText("注意");
   await expect(note).toContainText("靜態匯出不支援需要伺服器的功能");
-  await expect(page.locator(".callout-warning .callout-title")).toHaveText("警告");
+  await expect(page.locator(".callout-warning > .callout-title")).toHaveText("警告");
 });
 
 test("a Mermaid diagram is an inline SVG image and the page loads no Mermaid script", async ({ page }) => {
@@ -66,3 +67,13 @@ test("the diagram follows the theme toggle over the system theme", async ({ page
   await expect(page.locator(".diagram-light svg")).toBeVisible();
   await expect(page.locator(".diagram-dark svg")).toBeHidden();
 });
+
+for (const theme of ["light", "dark"]) {
+  test(`text in callouts, also nested ones, has enough contrast in the ${theme} theme`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    await page.goto(POST);
+    await expect(page.locator(".callout .callout a")).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).include(".callout").withRules(["color-contrast"]).analyze();
+    expect(violations.flatMap((v) => v.nodes.map((n) => n.failureSummary))).toEqual([]);
+  });
+}
