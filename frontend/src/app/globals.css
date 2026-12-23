@@ -275,7 +275,7 @@ header nav form {
 }
 
 /* Where there is likely a keyboard, and room beside the placeholder. */
-@media (hover: hover) and (pointer: fine) and (min-width: 600px) {
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
   header form:not(:focus-within) .search-shortcut {
     display: block;
   }

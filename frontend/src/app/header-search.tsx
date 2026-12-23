@@ -20,7 +20,7 @@ export function HeaderSearch() {
   const [open, setOpen] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const box = useRef<HTMLInputElement>(null);
-  const [shortcut, setShortcut] = useState("");
+  const [shortcut, setShortcut] = useState<"⌘K" | "Ctrl K">();
 
   useEffect(() => {
     if (!onSearchPage) return setQuery("");
@@ -43,9 +43,13 @@ export function HeaderSearch() {
   }, [open]);
 
   useEffect(() => {
-    setShortcut(/Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K");
+    // On Apple devices Ctrl+K deletes to the end of the line in a text field, so only ⌘+K is taken.
+    const apple = /Mac|iPhone|iPad/.test(navigator.platform);
+    setShortcut(apple ? "⌘K" : "Ctrl K");
     const onShortcut = (e: globalThis.KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      // Autofill can send a keydown without a key.
+      if (e.key?.toLowerCase() !== "k" || e.shiftKey || e.altKey) return;
+      if (apple ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) return;
       if (document.querySelector("dialog[open]")) return; // a zoomed image covers the page
       e.preventDefault(); // the browser's own shortcut
       box.current?.focus();
@@ -97,7 +101,7 @@ export function HeaderSearch() {
       <input
         ref={box}
         type="search"
-        aria-keyshortcuts="Control+K Meta+K"
+        aria-keyshortcuts={shortcut && (shortcut === "⌘K" ? "Meta+K" : "Control+K")}
         name="q"
         aria-label="搜尋文章"
         placeholder="搜尋文章"

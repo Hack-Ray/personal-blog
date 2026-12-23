@@ -76,6 +76,17 @@ test("Ctrl+K moves to the search box from anywhere on the page, which shows the 
   await expect(hint).toBeHidden();
 });
 
+test("on a Mac ⌘+K moves to the search box, and Ctrl+K keeps its own meaning", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "platform", { value: "MacIntel" }));
+  await page.goto(FASTAPI_POST);
+  const box = page.getByRole("searchbox", { name: "搜尋文章" });
+  await expect(page.locator(".search-shortcut")).toHaveText("⌘K");
+  await page.keyboard.press("Control+k");
+  await expect(box).not.toBeFocused();
+  await page.keyboard.press("Meta+k");
+  await expect(box).toBeFocused();
+});
+
 test("an article shows the author's excerpt under its title", async ({ page }) => {
   await page.goto("posts/01K7R6F2M8KD4S9V1YCX3BNQWE/");
   await expect(page.locator("h1 + .article-subtitle")).toHaveText("自建 CMS 系列的第一篇：先決定什麼不做。");
