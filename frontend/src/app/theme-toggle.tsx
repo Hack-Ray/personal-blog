@@ -59,7 +59,8 @@ export function ThemeToggle() {
     setOpen(false);
     toggle.current?.focus();
     const fades = "startViewTransition" in document && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (fades) document.startViewTransition(() => setTheme(next));
+    // A second pick skips the first one's fade, which rejects "ready"; the theme is set either way.
+    if (fades) document.startViewTransition(() => setTheme(next)).ready.catch(() => {});
     else setTheme(next);
   };
 

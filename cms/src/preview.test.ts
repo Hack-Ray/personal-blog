@@ -49,3 +49,9 @@ test("a Mermaid block is code until its diagram is rendered", () => {
   const diagram = (source: string) => (source === "graph TD\n  A --> <b>" ? "<div>svg</div>" : undefined);
   assert.equal(renderPreview(md, undefined, diagram), "<div>svg</div>");
 });
+
+test("the preview shows a code block's title and marked lines like the site", async () => {
+  const html = renderPreview('```ts title="a&b.ts" {1} showLineNumbers\nx\n```', await loadHighlighter());
+  assert.match(html, /^<p class="code-title">a&amp;b\.ts<\/p><pre class="shiki [^"]*numbered"/);
+  assert.match(html, /class="line marked"/);
+});

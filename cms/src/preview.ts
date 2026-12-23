@@ -2,10 +2,14 @@ import { Marked, type Tokens } from "marked";
 import type { MouseEvent } from "react";
 import {
   articleSyntax,
+  type CodeInfo,
+  codeInfo,
+  codeLines,
   type DiagramTheme,
   diagramHtml,
   diagramSvg,
   diagramTitle,
+  hasLineStyles,
   isMermaid,
   mermaidConfig,
 } from "./article-syntax.ts";
@@ -28,7 +32,7 @@ const LANGS = () => [
 ];
 
 /** Highlighted HTML for a fenced block, or undefined for a language the site does not highlight. */
-export type Highlight = (code: string, lang: string) => string | undefined;
+export type Highlight = (code: string, info: CodeInfo) => string | undefined;
 
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -45,10 +49,16 @@ export async function loadHighlighter(): Promise<Highlight> {
     engine: createJavaScriptRegexEngine(),
   });
   const loaded = new Set(highlighter.getLoadedLanguages());
-  return (code, lang) =>
-    loaded.has(lang)
-      ? highlighter.codeToHtml(code, { lang, themes: { light: "github-light-high-contrast", dark: "github-dark-default" }, defaultColor: false })
-      : undefined;
+  return (code, info) => {
+    const known = loaded.has(info.lang.toLowerCase());
+    if (!known && !hasLineStyles(info)) return undefined;
+    return highlighter.codeToHtml(code, {
+      lang: known ? info.lang.toLowerCase() : "text",
+      themes: { light: "github-light-high-contrast", dark: "github-dark-default" },
+      defaultColor: false,
+      transformers: [codeLines(info)],
+    });
+  };
 }
 
 /** Diagram HTML for a Mermaid source, or undefined while it is not rendered yet. */
@@ -86,8 +96,9 @@ export function renderPreview(markdown: string, highlight?: Highlight, diagram?:
     renderer: {
       code({ text, lang }) {
         if (isMermaid(lang)) return diagram?.(text) ?? `<pre><code>${escapeHtml(text)}</code></pre>\n`;
-        const name = lang?.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-        return `${highlight?.(text, name) ?? `<pre><code>${escapeHtml(text)}</code></pre>`}\n`;
+        const info = codeInfo(lang);
+        const title = info.title && `<p class="code-title">${escapeHtml(info.title)}</p>`;
+        return `${title}${highlight?.(text, info) ?? `<pre><code>${escapeHtml(text)}</code></pre>`}\n`;
       },
       html: ({ text, block }) => (block ? `<p>${escapeHtml(text.trim())}</p>\n` : escapeHtml(text)),
       link({ href, title, tokens }) {

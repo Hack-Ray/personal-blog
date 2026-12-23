@@ -11,11 +11,11 @@ export const metadata: Metadata = {
 
 export default function SearchPage() {
   return (
-    <>
+    <div className="search-page">
       <h1>搜尋</h1>
       <SearchResults>
         <Suggestions />
       </SearchResults>
-    </>
+    </div>
   );
 }

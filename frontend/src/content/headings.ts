@@ -1,4 +1,5 @@
-import { type Token, type Tokens, Lexer, marked } from "marked";
+import { Marked, type Token, type Tokens } from "marked";
+import { articleSyntax } from "./article-syntax.ts";
 
 export interface Heading {
   depth: 2 | 3;
@@ -43,7 +44,9 @@ export function inlineText(tokens: Token[]): string {
  * gives them: walkTokens visits them in the order they are rendered. */
 export function headings(markdown: string): Heading[] {
   const next = slugger();
-  const tokens = new Lexer().lex(markdown);
+  // The article's own syntax can be in a heading too, and changes what its text is.
+  const marked = new Marked(articleSyntax());
+  const tokens = marked.lexer(markdown);
   const topLevel = new Set<Token>(tokens);
   const found: Heading[] = [];
   marked.walkTokens(tokens, (t) => {
