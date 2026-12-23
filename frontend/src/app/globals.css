@@ -966,8 +966,11 @@ pre {
 
 .callout {
   margin: 1em 0;
-  padding: 0.5em 1em;
+  padding: 0.75em 1em;
   border-left: 4px solid var(--callout);
+  border-radius: var(--radius);
+  /* A stronger tint would leave the title and links in the light theme short of a 4.5:1 contrast. */
+  background: color-mix(in srgb, var(--callout) 6%, transparent);
 }
 
 .callout > :last-child {
