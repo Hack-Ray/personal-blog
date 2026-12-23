@@ -2379,10 +2379,6 @@ input[type="search"] {
   white-space: nowrap;
 }
 
-.topic-filter button {
-  scroll-margin-inline: 6px;
-}
-
 .taxon-index button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);

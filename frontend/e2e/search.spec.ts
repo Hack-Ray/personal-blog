@@ -325,6 +325,21 @@ test("topics found in older years join the filter without a second row, and thei
       });
       expect(clear).toBeGreaterThanOrEqual(0);
     }
+
+    // A press on a chip cut off by the row's edge, or near the top of the scrolled page, still picks it, and the page stays.
+    await page.setViewportSize({ width: 390, height: 300 });
+    await filter.locator("ul").evaluate((ul) => ul.scrollTo(0, 0));
+    await filter.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 60));
+    const cut = await filter.locator("ul").evaluate((ul) => {
+      const edge = ul.getBoundingClientRect().right;
+      const button = [...ul.querySelectorAll("button")].find((b) => b.getBoundingClientRect().right > edge)!;
+      const { left, top, height } = button.getBoundingClientRect();
+      return { name: button.firstChild!.textContent!, x: Math.max(left + 2, edge - 3), y: top + height / 2 };
+    });
+    const y = await page.evaluate(() => scrollY);
+    await page.mouse.click(cut.x, cut.y);
+    await expect(filter.getByRole("button", { pressed: true })).toHaveText(new RegExp(cut.name));
+    expect(await page.evaluate(() => scrollY)).toBe(y);
   } finally {
     older.release();
   }

@@ -38,11 +38,18 @@ export function SearchResults({ children }: { children: ReactNode }) {
     <>
       {loadedQuery?.trim() === "" && <p className="meta">在上方搜尋列輸入關鍵字。</p>}
       <SearchStatus snapshot={snapshot} count={loadedQuery?.trim() ? shown.length : undefined} />
-      {/* Also for one topic: older years may add another, and a filter that came later would push the results down.
-          Browsers do not scroll to a focused button that is partly in view. */}
+      {/* Also for one topic: older years may add another, and a filter that came later would push the results down. */}
       {topics.length > 0 && (
         <div role="group" aria-label="依主題篩選結果">
-          <ul className="taxon-index topic-filter" onFocus={(e) => e.target.scrollIntoView({ block: "nearest", inline: "nearest" })}>
+          <ul
+            className="taxon-index topic-filter"
+            // Not for a press: the chip would move from under the pointer before the click.
+            onFocus={(e) => e.target.matches(":focus-visible") && reveal(e.target)}
+            onClick={(e) => {
+              const chip = (e.target as Element).closest("button");
+              if (chip) reveal(chip);
+            }}
+          >
             <li>
               <button type="button" aria-pressed={topic === undefined} onClick={() => setPicked(undefined)}>
                 全部<span className="meta">{hits.length}</span>
@@ -81,6 +88,16 @@ export function SearchResults({ children }: { children: ReactNode }) {
       )}
     </>
   );
+}
+
+/** Scrolls the filter row, and never the page, until the chip and its focus ring are in view; browsers leave a partly visible one. */
+function reveal(chip: Element) {
+  const row = chip.closest("ul")!;
+  const RING = 6;
+  const { left, right } = row.getBoundingClientRect();
+  const box = chip.getBoundingClientRect();
+  if (box.left - RING < left) row.scrollLeft += box.left - RING - left;
+  else if (box.right + RING > right) row.scrollLeft += box.right + RING - right;
 }
 
 /** Each topic with its number of results, most first. */
