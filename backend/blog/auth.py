@@ -133,18 +133,19 @@ def sign_in(session: Session, password: str, client: str) -> str | None:
     return token
 
 
-def is_signed_in(session: Session, token: str | None) -> bool:
-    """A session ends SESSION_TTL after sign-in, or after IDLE_TIMEOUT unused."""
+def session_expiry(session: Session, token: str | None) -> datetime | None:
+    """When the session ends, SESSION_TTL after sign-in; None when it has ended, also after IDLE_TIMEOUT unused."""
     if not token:
-        return False
+        return None
     found = session.scalars(select(AdminSession).where(AdminSession.token_hash == _token_hash(token))).one_or_none()
     now = datetime.now(UTC)
     if found is None or found.expires_at <= now or found.last_seen_at <= now - IDLE_TIMEOUT:
-        return False
+        return None
+    expires_at = found.expires_at
     if found.last_seen_at <= now - SEEN_RESOLUTION:
         session.execute(update(AdminSession).where(AdminSession.token_hash == found.token_hash).values(last_seen_at=now))
         session.commit()
-    return True
+    return expires_at
 
 
 def sign_out(session: Session, token: str | None) -> None:

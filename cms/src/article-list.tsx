@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ACCESS_LOGOUT, api, type ArticleState, type ArticleSummary, type SignInMethod, type Taxon } from "./api.ts";
+import { copyOf } from "./article-copy.ts";
 import { type ArticleFilter, NO_FILTER, distinctTaxa, filterArticles, isFiltering } from "./article-filter.ts";
 import { STATE_LABEL } from "./labels.ts";
+import { writingReminder } from "./writing-reminder.ts";
 
 type Tab = "live" | "pending_deletion";
 
@@ -30,6 +32,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
   const [filter, setFilter] = useState(lastFilter);
   const [items, setItems] = useState<ArticleSummary[]>([]);
   const [error, setError] = useState("");
+  const [copying, setCopying] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const toolbar = useRef<HTMLDivElement>(null);
   const titleBox = useRef<HTMLInputElement>(null);
@@ -69,6 +72,8 @@ export function ArticleList({ method }: { method: SignInMethod }) {
   // The deleted list has no filters of its own.
   const shown = tab === "live" ? filterArticles(items, filter) : items;
 
+  const reminder = tab === "live" ? writingReminder(items, Date.now()) : "";
+
   const act = async (run: (docId: string) => Promise<unknown>, docId: string, confirmText?: string) => {
     if (confirmText && !window.confirm(confirmText)) return;
     setError("");
@@ -77,6 +82,18 @@ export function ArticleList({ method }: { method: SignInMethod }) {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const duplicate = async (docId: string) => {
+    setCopying(true); // disables the buttons, so a second click cannot make a second copy
+    setError("");
+    try {
+      const created = await api.create(copyOf(await api.draft(docId)));
+      location.hash = `#/edit/${created.doc_id}`;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setCopying(false);
     }
   };
 
@@ -145,6 +162,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
         </button>
       </div>
       {error && <p className="banner">{error}</p>}
+      {reminder && <p className="hint">{reminder}</p>}
       {tab === "live" && (
         <div className="article-filter" role="search" aria-label="篩選文章">
           <input
@@ -205,6 +223,16 @@ export function ArticleList({ method }: { method: SignInMethod }) {
                 {a.state === "published" && (
                   <button type="button" onClick={() => act((id) => api.setPinned(id, !a.pinned), a.doc_id)}>
                     {a.pinned ? "取消置頂" : "置頂"}
+                  </button>
+                )}
+                {a.state !== "pending_deletion" && (
+                  <button
+                    type="button"
+                    title="用目前的草稿內容建立一篇新草稿，不含網址 slug、置頂與已發布的版本"
+                    disabled={copying}
+                    onClick={() => duplicate(a.doc_id)}
+                  >
+                    複製
                   </button>
                 )}
                 {ACTIONS[a.state].map(({ label, run, confirm }) => (

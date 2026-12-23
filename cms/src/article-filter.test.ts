@@ -12,6 +12,7 @@ const article = (title: string, over: Partial<ArticleSummary> = {}): ArticleSumm
   series: null,
   pinned: false,
   slug: null,
+  first_published_at: null,
   deleted_at: null,
   purge_after: null,
   ...over,

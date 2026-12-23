@@ -220,7 +220,7 @@ sudo bash <repo>/backend/scripts/cloud-restore.sh --url '<presign 產生的網�
 ## 10. 登出、撤銷與裝置遺失
 
 - **登出**。CMS 的「登出」按鈕會開啟 `https://cms.<網域>/cdn-cgi/access/logout`，結束這個瀏覽器的 Access session。這個模式沒有「登出所有裝置」。
-- **Session 中途過期**。CMS 會顯示「登入已過期」，請作者重新載入頁面，再登入一次 Access。
+- **Session 中途過期**。過期前 30 分鐘開始，CMS 會提醒幾點過期。過期後，CMS 會顯示「登入已過期」，請作者重新載入頁面，再登入一次 Access。
 - **撤銷所有 session**。在 Zero Trust 的 My Team → Users 找到作者，選 **Revoke session**。所有裝置都要重新登入 Access。
 - **裝置遺失**。先撤銷所有 session，再到 GitHub 登出所有 session 並更換密碼。遺失裝置上的 Access cookie 被撤銷後，Cloudflare 不再放行它。主機只透過 tunnel 對外，沒有其他入口能直接用那個 JWT 連到 CMS。
 

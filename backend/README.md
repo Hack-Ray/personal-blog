@@ -55,7 +55,7 @@ CI also runs `uv run ruff check` and `uv run ruff format --check`; `uv run ruff 
 ## Sign-in
 
 - One administrator. The password is stored as a salted scrypt hash; `python -m blog.auth` sets or changes it and signs out every session.
-- `POST /api/session` with `{"password": …}` (at most 1024 characters) sets an `HttpOnly`, `SameSite=Strict` session cookie. A session ends 3 days after sign-in, or after 1 day unused. Only the SHA-256 of the token is stored. `DELETE /api/session` signs out; `DELETE /api/sessions` signs out every browser.
+- `POST /api/session` with `{"password": …}` (at most 1024 characters) sets an `HttpOnly`, `SameSite=Strict` session cookie. A session ends 3 days after sign-in, or after 1 day unused. Only the SHA-256 of the token is stored. `GET /api/session` returns when the session ends as `expires_at` (behind Cloudflare Access, the token's `exp`), null when signed out. `DELETE /api/session` signs out; `DELETE /api/sessions` signs out every browser.
 - Failed sign-ins are counted per client address in the database, before the password is checked. After 5, that address waits 30 seconds, doubling with each further failure up to 15 minutes; it starts again from zero an hour after the last counted attempt. Behind a proxy, uvicorn takes the address from `X-Forwarded-For` only when the proxy's address is in `FORWARDED_ALLOW_IPS` (default `127.0.0.1,::1`); otherwise every browser counts as the proxy and shares one limit. To clear a wait by hand, run `DELETE FROM sign_in_attempts`. At most 2 password checks (about 32 MiB each) run at once; others wait up to 10 seconds, then get 503.
 - 更新網站 refuses a new release within 30 seconds of the previous one. Limit request size and rate per address at the proxy as well.
 - Requests that change data are refused when their `Origin` header names another site.
@@ -111,7 +111,7 @@ Garbage collection runs in `blog.maintenance`: once at start-up through `scripts
 
 | Request | Allowed from | Result |
 |---|---|---|
-| `GET /api/articles?state=…` | | list, e.g. the Pending Deletion area with `purge_after` |
+| `GET /api/articles?state=…` | | list with `first_published_at`, e.g. the Pending Deletion area with `purge_after` |
 | `POST /api/articles/{doc_id}/archive` | published | archived; the public URL shows the archive notice |
 | `POST /api/articles/{doc_id}/publish` | draft, published, archived | publishing an archived article republishes it under the same `doc_id` |
 | `DELETE /api/articles/{doc_id}` | draft, published, archived | Pending Deletion for 30 days; editing and publishing return 409 |

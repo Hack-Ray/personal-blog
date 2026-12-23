@@ -31,9 +31,10 @@ def test_api_requires_sign_in(anon, method, path):
 
 
 def test_session_status_and_sign_in_are_public(anon):
-    assert anon.get("/api/session").json() == {"signed_in": False, "method": "password"}
+    assert anon.get("/api/session").json() == {"signed_in": False, "method": "password", "expires_at": None}
     assert anon.post("/api/session", json={"password": ADMIN_PASSWORD}).status_code == 204
-    assert anon.get("/api/session").json() == {"signed_in": True, "method": "password"}
+    body = anon.get("/api/session").json()
+    assert (body["signed_in"], body["method"]) == (True, "password")
     assert anon.post("/api/articles", json=ARTICLE).status_code == 201
 
 
@@ -141,6 +142,21 @@ def test_use_keeps_a_session_alive(client):
     with SessionLocal() as s:
         seen = s.scalars(select(AdminSession.last_seen_at)).one()
     assert seen > datetime.now(UTC) - timedelta(minutes=1)
+
+
+def test_session_status_says_when_the_session_ends_and_use_does_not_move_it(client):
+    ends = datetime.fromisoformat(client.get("/api/session").json()["expires_at"])
+    assert abs(ends - datetime.now(UTC) - auth.SESSION_TTL) < timedelta(minutes=1)
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE admin_sessions SET last_seen_at = now() - :t"), {"t": auth.IDLE_TIMEOUT / 2})
+    assert datetime.fromisoformat(client.get("/api/session").json()["expires_at"]) == ends
+
+
+@pytest.mark.parametrize("column", ["expires_at", "last_seen_at"])
+def test_an_ended_session_has_no_expiry(client, column):
+    with engine.begin() as conn:
+        conn.execute(text(f"UPDATE admin_sessions SET {column} = now() - :t"), {"t": auth.IDLE_TIMEOUT})
+    assert client.get("/api/session").json() == {"signed_in": False, "method": "password", "expires_at": None}
 
 
 def test_signing_out_everywhere_ends_every_session(client, anon):
