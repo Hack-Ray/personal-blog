@@ -132,6 +132,29 @@ sudo bash backend/scripts/cloud-restore.sh --dump /srv/blog/backups/<檔名>.dum
 
 先在獨立的測試資料庫演練。還原使用目前 CMS 容器的 image，它要能讀取備份的 schema。不要只換成舊 image 就假設資料庫 schema 也已經回復。
 
+### 更新後要退回舊版
+
+資料庫只往前升級，不用 `alembic downgrade` 退版：`downgrade` 會刪掉新欄位與新資料表裡的資料，而且沒有測試過。退路是部署前自動做的備份。先看新版本有沒有新增 migration：
+
+```sh
+git diff --name-only <舊 tag> <新 tag> -- backend/migrations/versions
+```
+
+- **Migration 中途失敗。** 所有還沒套用的 migration 在同一個交易裡執行，失敗時資料庫維持原狀。原本的容器還在，只是停著。在主機執行 `sudo docker start blog-cms` 就回到舊版。
+- **沒有新增 migration。** 推送指向舊 commit 的新 `cms-v*` tag。
+- **有新增 migration，而且已經套用。** 舊 image 不認得新的 schema 版本，直接部署會停在 `Can't locate revision`。這時 CMS 已經停止。先用**舊 image** 還原部署前的備份，再推送指向舊 commit 的新 tag：
+
+  ```sh
+  sudo docker stop blog-cms
+  sudo docker run --rm --network host --env-file /srv/blog/cms.env \
+    -e BACKUP_TARGET=/backup -v /srv/blog/backups:/backup -v /srv/blog/secrets:/run/secrets:ro \
+    <舊 image> scripts/restore.sh /backup/<部署前的備份>.dump --env --yes
+  ```
+
+  要選**升級那次**部署做的備份：之後每次部署（包括失敗的）也會備份，那些已經是新的 schema。部署之後寫的內容不在這份備份裡，會消失。`restore.sh` 會先把目前的資料另外備份，之後仍可以從那份備份取回。`cloud-restore.sh` 用的是目前容器的 image，還原後會再套用新的 migration，所以不能用在這裡。
+
+以上行為以本機的 PostgreSQL 確認過（失敗時的交易、舊程式遇到新 schema 的錯誤），整個流程還沒有在主機上演練。本機的 CMS 見 [`local-setup.md`](local-setup.md) 第 11 節。
+
 ## 6. 驗證部署腳本
 
 在 repo 根目錄執行。

@@ -60,6 +60,13 @@ CMS 不發自己的 session，也不存任何登入狀態。設定了 Cloudflare
 - Login methods 只留 GitHub，關掉 One-time PIN 等其他方式。
 - 新增一條 policy，Action 選 **Allow**，Include 選 **Emails**，只填作者的 email。
 
+（選用）想再縮小誰能連到登入頁之後的 CMS，可以在同一條 policy 加上 **Require** 規則。Include 決定誰可以進來，Require 是另外必須符合的條件：
+
+- **國家**：Selector 選 **Country**，只選平常所在的國家。要允許多個國家時，先建立一個包含這些國家的 rule group 再 Require 它，因為多個 Require 要同時成立，而一個請求只會來自一個國家。出國前記得先改規則，否則自己也進不去。
+- **裝置**：先在 Zero Trust 建立 device posture check（例如 **Require WARP**），再到 policy 選它。每台寫作用的裝置都要安裝並登入 Cloudflare One Client，手機也一樣。
+
+CMS 不需要跟著改設定，它只檢查 Access 簽發的 JWT。選單名稱以 [Cloudflare 文件](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/)為準，作者的 CMS 沒有使用這兩種規則。
+
 應用程式建好後，在它的 Overview 分頁複製 **Application Audience (AUD) Tag**。AUD tag 是 64 個十六進位字元。
 
 ### 2.3 Tunnel
@@ -223,7 +230,7 @@ CMS 從 `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` 取得驗證�
 
 ## 11. 回到原本的做法
 
-- **回到上一版 CMS。** 推送指向舊 commit 的新 tag，例如 `git tag cms-v1.0.1 <舊 commit>`。Migration 不會倒退，舊程式要能使用新的 schema。不確定時，先用部署前的備份還原，見第 8 節。
+- **回到上一版 CMS。** 推送指向舊 commit 的新 tag，例如 `git tag cms-v1.0.1 <舊 commit>`。只有兩版之間沒有新增 migration 時才能直接這樣做；有新增時，照 [`cms-deployment.md`](cms-deployment.md) 第 5 節的「更新後要退回舊版」先還原資料庫。
 - **改用 Tailscale。** 把 `CMS_DEPLOY_VIA` 刪掉或設成 `tailscale`，並照 [`cloud-tailscale.md`](cloud-tailscale.md) 設定主機與 Tailscale variables。
 - **回到本機。** 在主機執行 `sudo bash /srv/blog/cloud-maintenance.sh backup blog-cms /srv/blog/backups <BackupTarget>`，再停止主機上的 CMS（`sudo docker stop blog-cms`）。用作者自己的帳號從 `<BackupTarget>` 下載這份備份，用本機的 `restore.sh` 還原（[`local-setup.md`](local-setup.md) 第 11 節）。
 - **刪除 stack。** 刪除後主機與資料庫一起消失，S3 bucket 與裡面的備份會保留，要自己刪除。

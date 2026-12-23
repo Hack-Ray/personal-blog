@@ -39,4 +39,4 @@
 
 ## 安全問題
 
-不要開公開 issue。請用 repo 的 **Security → Report a vulnerability** 私下回報；沒有這個按鈕時，開一個不含細節的 issue，請維護者提供聯絡方式。
+不要在公開的 issue 寫漏洞細節。回報方式見 [`SECURITY.md`](SECURITY.md)。
