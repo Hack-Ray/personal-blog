@@ -39,7 +39,7 @@ export function SignIn({ onSignedIn, onClose }: { onSignedIn: () => void; onClos
           <input type="password" autoComplete="current-password" maxLength={1024} value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
         </label>
         {error && <p className="banner">{error}</p>}
-        <button type="submit" disabled={busy || password === ""}>
+        <button type="submit" className="button-primary" disabled={busy || password === ""}>
           登入
         </button>
         {onClose && (

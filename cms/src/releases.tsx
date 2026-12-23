@@ -70,6 +70,7 @@ export function Releases() {
         <h1>網站發布</h1>
         <button
           type="button"
+          className="button-primary"
           disabled={busy}
           onClick={() => void submit()}
         >
