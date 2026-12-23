@@ -78,6 +78,221 @@ test("an article is created, saved by itself, and published twice", async ({ pag
   await expect(page.getByLabel("搜尋標題")).toBeFocused();
 });
 
+test("copying an article opens one new draft with the same content, and a failure is reported", async ({ page, context }) => {
+  await signIn(context);
+  const original = await createDraft(page, "要複製的文章");
+  await markdown(page).fill("## 小節\n\n原文的內容");
+  await page.getByLabel("摘要").fill("原文的摘要");
+  await page.getByLabel("網址 slug").fill("copied-from");
+  await page.getByLabel("網址 slug").blur();
+  await expect(page.getByText("已儲存，公開網址：")).toBeVisible();
+  await expect(status(page)).toHaveText("已儲存");
+  page.on("dialog", (dialog) => dialog.accept());
+  await publish(page).click();
+  await expect(page.getByText("已發布第 1 版")).toBeVisible();
+  await page.getByRole("link", { name: "← 文章列表" }).click();
+  const row = page.getByRole("row").filter({ has: page.locator(`a[href="${new URL(original).hash}"]`) });
+
+  await page.route("**/api/articles", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 500, json: { detail: "建立失敗" } }) : route.fallback()));
+  await row.getByRole("button", { name: "複製" }).click();
+  await expect(page.locator(".banner")).toHaveText("建立失敗");
+  await page.unroute("**/api/articles");
+
+  await page.reload(); // without the banner, whose removal would move the row between the two clicks
+  await row.getByRole("button", { name: "複製" }).dblclick();
+  await expect(page).toHaveURL(/#\/edit\/[0-9A-Z]{26}$/);
+  expect(page.url()).not.toBe(original);
+  await expect(page.getByLabel("標題")).toHaveValue("要複製的文章（複本）");
+  await expect(markdown(page)).toHaveValue("## 小節\n\n原文的內容");
+  await expect(page.getByLabel("摘要")).toHaveValue("原文的摘要");
+  await expect(page.getByLabel("網址 slug")).toHaveValue("");
+  await expect(page.locator(".toolbar .state")).toHaveText("草稿");
+  await page.getByRole("link", { name: "← 文章列表" }).click();
+  await expect(page.getByRole("link", { name: "要複製的文章（複本）" })).toHaveCount(1);
+  await expect(row).toContainText("已發布");
+});
+
+test("a template fills the new draft, and publishing warns while its hints are still there", async ({ page, context }) => {
+  await signIn(context);
+  await page.goto("/admin/#/new");
+  await expect(page.getByLabel("範本").locator("option:checked")).toHaveText("空白");
+  await page.getByLabel("標題").fill("用範本寫的文章");
+  await page.getByLabel("Topic slug").fill("testing");
+  await page.getByLabel("Topic 名稱").fill("Testing");
+  await page.getByLabel("範本").selectOption("踩坑紀錄");
+  await page.getByRole("button", { name: "建立草稿" }).click();
+  await expect(page.locator(".preview").getByRole("heading")).toHaveText(["狀況", "環境", "原因", "解法", "學到的事"]);
+
+  const messages: string[] = [];
+  page.on("dialog", (dialog) => {
+    messages.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await publish(page).click();
+  await expect.poll(() => messages.at(-1)).toContain("內文還有 5 行範本的提示文字");
+  await markdown(page).fill("## 狀況\n\n部署後連線逾時。");
+  await publish(page).click();
+  await expect.poll(() => messages.length).toBe(2);
+  expect(messages[1]).not.toContain("範本");
+});
+
+test("the phone preview is as wide as an article on a 390px phone, and wide blocks scroll inside it", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "手機寬度");
+  const wide = "很寬的內容".repeat(30);
+  await markdown(page).fill(
+    `一段文字 https://example.com/${"a".repeat(200)}\n\n\`\`\`\n${wide}\n\`\`\`\n\n| ${"欄位名稱 |".repeat(12)}\n|${"---|".repeat(12)}\n|${"資料 |".repeat(12)}\n\n\`\`\`mermaid\nflowchart LR\n  ${"ABCDEFGHIJ".split("").map((n) => `${n}[${n} 很長的節點名稱]`).join(" --> ")}\n\`\`\``,
+  );
+  const preview = page.locator(".preview");
+  const paragraph = preview.locator("p").first();
+  const width = () => paragraph.evaluate((el) => el.getBoundingClientRect().width);
+  const toggle = page.getByRole("button", { name: "手機寬度預覽" });
+  await expect(preview.locator(".diagram-light svg")).toBeVisible({ timeout: 20_000 });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  expect(await width()).toBeGreaterThan(500);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  for (const viewport of [1280, 801, 420]) {
+    await page.setViewportSize({ width: viewport, height: 800 });
+    expect(await width(), `at ${viewport}px`).toBe(358);
+    expect(await preview.evaluate((el) => el.scrollWidth - el.clientWidth), `at ${viewport}px`).toBe(0);
+  }
+  for (const block of ["pre", ".table-box"]) {
+    const box = preview.locator(block).first();
+    expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth), block).toBeGreaterThan(0);
+  }
+
+  // The preview is phone sized without it.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(toggle).toBeHidden();
+  expect(await preview.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(status(page)).toHaveText("已儲存");
+  await page.getByRole("link", { name: "← 文章列表" }).click();
+  await page.getByRole("link", { name: "手機寬度" }).click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
+/** Answers GET /api/session as if the session ended in `minutes`; null for a session that has ended. */
+async function endSessionIn(page: Page, minutes: number | null, method = "password") {
+  await page.unroute("**/api/session");
+  await page.route("**/api/session", (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const expires_at = minutes === null ? null : new Date(Date.now() + minutes * 60_000).toISOString();
+    return route.fulfill({ json: { signed_in: minutes !== null, method, expires_at } });
+  });
+}
+
+test("the editor warns before the session ends, and signing in again there clears the warning", async ({ page, context }) => {
+  await signIn(context);
+  await page.clock.install();
+  await createDraft(page, "登入快過期");
+  await expect(page.getByText("登入將在")).toBeHidden(); // three days left
+  await markdown(page).fill("很長的內容\n\n".repeat(200));
+  await expect(status(page)).toHaveText("已儲存");
+
+  await endSessionIn(page, 32);
+  await page.reload();
+  await expect(markdown(page)).toBeVisible();
+  const notice = page.getByText(/^登入將在 \d\d:\d\d 過期/);
+  await expect(notice).toBeHidden();
+  await page.clock.fastForward("03:00");
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await expect(publish(page)).toBeInViewport({ ratio: 1 });
+
+  // Signed in again in another tab.
+  await endSessionIn(page, 4000);
+  await page.clock.fastForward("01:00");
+  await expect(notice).toBeHidden();
+
+  await endSessionIn(page, 20);
+  await page.reload();
+  const renew = page.getByRole("button", { name: "現在重新登入" });
+  await renew.click();
+  await page.getByRole("button", { name: "取消" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(renew).toBeFocused();
+  await markdown(page).fill("改到一半");
+  await renew.click();
+  await page.getByLabel("管理員密碼").fill(PASSWORD);
+  await endSessionIn(page, 4000);
+  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(notice).toBeHidden();
+  await expect(markdown(page)).toHaveValue("改到一半");
+  await expect(status(page)).toHaveText("已儲存");
+});
+
+test("a session that ends during the warning asks for the password and keeps the unsaved text", async ({ page, context }) => {
+  await signIn(context);
+  await page.clock.install();
+  await createDraft(page, "登入過期");
+  await endSessionIn(page, 1);
+  await page.reload();
+  await expect(page.getByText("登入將在")).toBeVisible();
+
+  await page.route("**/api/session", (route) => route.abort());
+  await page.clock.fastForward("01:00");
+  await expect(page.getByText("登入將在")).toBeVisible(); // offline is not signed out
+  await page.unroute("**/api/session");
+
+  await context.clearCookies();
+  await page.clock.fastForward("01:00");
+  await expect(page.getByRole("dialog", { name: "登入 CMS" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "取消" })).toBeHidden();
+  await page.getByLabel("管理員密碼").fill(PASSWORD);
+  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await context.clearCookies();
+  await markdown(page).fill("過期時還沒存的內容");
+  await expect(page.getByRole("dialog", { name: "登入 CMS" })).toBeVisible();
+  await page.getByLabel("管理員密碼").fill(PASSWORD);
+  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await expect(status(page)).toHaveText("已儲存");
+  await page.reload();
+  await expect(markdown(page)).toHaveValue("過期時還沒存的內容");
+});
+
+test("behind Cloudflare Access the warning says to reload and sign in again after the session ends", async ({ page, context }) => {
+  await signIn(context);
+  await endSessionIn(page, 10, "cloudflare");
+  await page.goto("/admin/");
+  await expect(page.getByText(/^登入將在 \d\d:\d\d 過期。已儲存的修改會保留，請在那之後重新載入頁面並再次登入。$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "現在重新登入" })).toBeHidden();
+});
+
+test("the list says how long ago the last new article came out, once that is 30 days", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "列表裡的草稿");
+  let days = 29.5;
+  await page.route("**/api/articles", async (route) => {
+    const [article] = await (await route.fetch()).json();
+    const first_published_at = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    await route.fulfill({
+      json: [
+        { ...article, doc_id: "1", title: "上一篇", state: "published", first_published_at },
+        { ...article, doc_id: "2", title: "寫到一半", state: "draft", first_published_at: null },
+      ],
+    });
+  });
+  await page.goto("/admin/#/");
+  const reminder = page.getByText("距離上次發布新文章已");
+  await expect(page.getByRole("link", { name: "上一篇" })).toBeVisible();
+  await expect(reminder).toBeHidden();
+  days = 41.5;
+  await page.reload();
+  await expect(reminder).toHaveText("距離上次發布新文章已 41 天，還有 1 篇草稿等著完成。");
+  await page.getByLabel("狀態").selectOption("已發布"); // a filter does not change it
+  await expect(reminder).toContainText("1 篇草稿");
+  await page.getByRole("tab", { name: "待刪除區" }).click();
+  await expect(reminder).toBeHidden();
+});
+
 test("a snapshot shows what restoring it would change", async ({ page, context }) => {
   await signIn(context);
   await createDraft(page, "快照差異");

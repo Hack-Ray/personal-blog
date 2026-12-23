@@ -23,6 +23,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Series index and pages, breadcrumbs, related article cards and series progress.
 - 程式碼區塊支援檔名、行號、標示行與 diff，長的會收合；圖表可以放大；列印樣式。
   Code blocks with file names, line numbers, marked lines and diffs, folded when long; zoomable diagrams; print styles.
+- 寬螢幕上註腳顯示在內文旁；選取文字可以複製那一段的連結；標題寫 `wide` 的圖片可以比內文寬。
+  Footnotes beside the text on wide screens; links to a selected passage; images titled `wide` may be wider than the text.
 - 圖片輸出多種寬度與 AVIF；RSS 有全文；`llms.txt`、`security.txt`。
   Images in several widths and AVIF; full-text RSS; `llms.txt` and `security.txt`.
 
@@ -32,6 +34,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Checks before publishing (site links, alt text, excerpt, headings) and a snapshot diff.
 - 字數、Ctrl+S、格式按鈕、文章篩選與未發布變更的提示；還原快照可以復原。
   Word count, Ctrl+S, format buttons, article filters and an unpublished-changes notice; restoring a snapshot can be undone.
+- 文章範本、複製文章、手機寬度預覽；登入到期前與太久沒發布新文章時會提醒。
+  Article templates, article copies and a phone-width preview; reminders before the sign-in expires and after a long gap between new articles.
 
 ### 維運 / Operations
 

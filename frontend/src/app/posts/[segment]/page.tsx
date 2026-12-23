@@ -21,7 +21,9 @@ import { Thumbnail } from "../../article-list.tsx";
 import { ArticleToc } from "./article-toc.tsx";
 import { Comments } from "./comments.tsx";
 import { ReadingProgress } from "./reading-progress.tsx";
+import { QuoteLink } from "./quote-link.tsx";
 import { Share } from "./share.tsx";
+import { Sidenotes } from "./sidenotes.tsx";
 
 // next.config.ts inlines it at build time.
 const FEEDBACK_REPO = process.env.FEEDBACK_REPO ?? "";
@@ -104,6 +106,7 @@ export default async function PostPage({ params }: Props) {
       </>
     );
   }
+  const html = renderMarkdown(a.markdown, BASE_PATH);
   const toc = tocHeadings(a.markdown);
   const { newer, older } = neighbors(loadSiteContent(), a.docId);
   const relatedArticles = related(loadSiteContent(), a.docId);
@@ -143,7 +146,9 @@ export default async function PostPage({ params }: Props) {
         </nav>
       )}
       {toc.length > 0 && <ArticleToc headings={toc} />}
-      <ArticleBody html={renderMarkdown(a.markdown, BASE_PATH)} />
+      <ArticleBody html={html} />
+      <Sidenotes html={html} />
+      <QuoteLink />
       <AuthorCard author={loadSiteContent().profile} />
       {relatedArticles.length > 0 && (
         <section className="related" aria-labelledby="related-title">
