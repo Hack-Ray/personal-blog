@@ -128,6 +128,7 @@ test("a diagram SVG that could run code or embed HTML is refused", () => {
 
 test("plain text leaves out footnote and callout markers", () => {
   assert.equal(plainText("> [!NOTE]\n> 先讀這段[^1]。\n\n[^1]: 來源"), "先讀這段。 來源");
+  assert.equal(plainText("> [!NOTE]\n> 外層\n>\n> > [!TIP]\n> > 內層"), "外層 內層");
 });
 
 test("a table sits in a box that scrolls and can take the focus, with alignment and inline Markdown kept", () => {
