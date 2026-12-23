@@ -744,8 +744,9 @@ a:hover {
   outline: none;
 }
 
-/* An outer ring would be cut off by the scrolling sidebars, or cover the language name beside the button. */
+/* An outer ring would be cut off by the boxes that scroll, or cover the language name beside the button. */
 .toc a:focus-visible,
+.topic-row a:focus-visible,
 .repo-card:focus-visible,
 .copy-code:focus-visible {
   outline-offset: -2px;
