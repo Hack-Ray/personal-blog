@@ -22,6 +22,8 @@
    | `cms/` | `npm test && npm run build` |
    | `backend/` | `uv run ruff check && uv run ruff format --check && uv run pytest -n auto`（需要 PostgreSQL，見 `README.md`） |
 
+   CI 用 `npm run test:coverage` 跑前兩者的單元測試，另外檢查覆蓋率門檻；低於門檻時補上測試，不要調低門檻。
+
 4. CI 全部通過才會合併。合併到 `main` 後，有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 時會自動部署網站。
 
 ## 規則
