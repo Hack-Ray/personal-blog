@@ -5,7 +5,7 @@ import { loadSiteContent } from "./load.ts";
 import { renderMarkdown } from "./markdown.ts";
 import type { DocId, Slug, PublishedArticle, SiteContent } from "./model.ts";
 import { ContentError, DEFAULT_PROFILE, DEFAULT_SITE, parseSnapshot, type Snapshot } from "./parse.ts";
-import { archive, findArticle, inSeries, inTopic, neighbors, page, PAGE_SIZE, pinned, postPath, postSegments, published, readingPaths, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
+import { archive, findArticle, inSeries, inTopic, neighbors, page, pageNumbers, PAGE_SIZE, pinned, postPath, postSegments, published, readingPaths, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
 import { authorImageOf, bannerImages, bannerOf, coverOf, excerptOf, headerCoverOf, thumbnailOf } from "./card.ts";
 import { sitemapEntries } from "./sitemap.ts";
 
@@ -471,6 +471,16 @@ test("inSeries lists the series oldest first and leaves out other articles", () 
     }),
   );
   assert.deepEqual(inSeries(content, "s" as Slug).map((a) => a.docId), [B, A]);
+});
+
+test("pageNumbers shows the ends and the pages around the current one", () => {
+  assert.deepEqual(pageNumbers(1, 1), [1]);
+  assert.deepEqual(pageNumbers(1, 3), [1, 2, 3]);
+  assert.deepEqual(pageNumbers(1, 10), [1, 2, "gap", 10]);
+  assert.deepEqual(pageNumbers(5, 10), [1, "gap", 4, 5, 6, "gap", 10]);
+  assert.deepEqual(pageNumbers(10, 10), [1, "gap", 9, 10]);
+  // A single page left out takes no more room than the gap would.
+  assert.deepEqual(pageNumbers(4, 7), [1, 2, 3, 4, 5, 6, 7]);
 });
 
 test("readingPaths lists series with several articles, the most recently continued first", () => {
