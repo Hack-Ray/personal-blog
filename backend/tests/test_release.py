@@ -607,6 +607,8 @@ def test_a_new_release_waits_for_the_cooldown(client, configure, monkeypatch, re
     second = update_site(client)
     assert second["status"] == "failed"
     assert second["detail"].startswith("a release was just started; try again in ")
+    # The update before it is fine, so the front page has nothing to warn about.
+    assert client.get("/api/system-status").json()["deploy"]["job_failed"] is False
 
 
 def test_api_dispatch_includes_nondefault_content_branch(github):

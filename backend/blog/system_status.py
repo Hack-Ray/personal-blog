@@ -68,15 +68,22 @@ def _backup(now: datetime) -> BackupStatus:
     return BackupStatus(known=True, at=at, late=at is None or now - at > late)
 
 
+def _job_failed(session: Session, latest: Release | None) -> bool:
+    job = next(iter(release_jobs.recent(session)), None)
+    # A second click right after an update is turned away; the update itself is not affected.
+    if job is None or job.status != "failed" or (job.detail or "").startswith(release.JUST_STARTED):
+        return False
+    # Ids sort by time: a release newer than the job came from somewhere else, such as `adopt` after a restore.
+    return latest is None or latest.id <= max(job.id, job.release_id or "")
+
+
 def _deploy(session: Session) -> DeployStatus:
     # A deployed release that was never dispatched only records the content repository's HEAD after a restore.
     live_from = session.scalar(
         select(Release.dispatched_at).where(Release.status == ReleaseStatus.DEPLOYED, Release.dispatched_at.is_not(None)).order_by(Release.id.desc()).limit(1)
     )
     latest = release.latest(session)
-    return DeployStatus(
-        live_from=live_from, latest=latest.status if latest else None, job_failed=any(j.status == "failed" for j in release_jobs.recent(session)[:1])
-    )
+    return DeployStatus(live_from=live_from, latest=latest.status if latest else None, job_failed=_job_failed(session, latest))
 
 
 def report(session: Session, now: datetime) -> SystemStatus:

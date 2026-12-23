@@ -86,6 +86,18 @@ def test_an_update_that_stopped_before_making_a_release_shows_until_the_next_one
         assert report().deploy.job_failed is failed
 
 
+def add_failed_job(id_):
+    with SessionLocal() as s:
+        s.add(ReleaseJob(id=id_, action="create", status="failed"))
+        s.commit()
+
+
+def test_a_release_newer_than_the_failed_job_ends_the_warning(folder):
+    add_failed_job("1")
+    add_release("2", ReleaseStatus.DEPLOYED, None)
+    assert report().deploy.job_failed is False
+
+
 def test_the_head_recorded_after_a_restore_is_not_a_website_update(folder):
     add_release("1", ReleaseStatus.DEPLOYED, None)
     assert report().deploy.live_from is None

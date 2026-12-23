@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import time
+from datetime import UTC, datetime
 
 import jwt
 import pytest
@@ -77,8 +78,11 @@ def test_healthz_needs_no_token(behind_access):
 
 
 def test_a_valid_token_signs_in_without_any_cookie(behind_access):
-    c = as_author()
-    assert c.get("/api/session").json() == {"signed_in": True, "method": "cloudflare"}
+    exp = int(time.time()) + 1200
+    c = as_author(token(exp=exp))
+    body = c.get("/api/session").json()
+    assert datetime.fromisoformat(body.pop("expires_at")) == datetime.fromtimestamp(exp, UTC)
+    assert body == {"signed_in": True, "method": "cloudflare"}
     assert c.post("/api/articles", json=ARTICLE).status_code == 201
     assert c.get("/api/articles").status_code == 200
     assert not c.cookies

@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
-from blog import articles, audit
+from blog import articles, audit, auth, config
 from blog.api import app
 from tests.conftest import ADMIN_PASSWORD, BASE_URL
 
@@ -14,9 +14,9 @@ def requests(client):
     return [(e["method"], e["path"], e["status"], e["count"]) for e in client.get("/api/audit").json()["entries"]]
 
 
-def entry(path="/api/articles", status=200, second=0):
+def entry(path="/api/articles", status=200, second=0, signed_in=True):
     at = NOW + timedelta(seconds=second)
-    return audit.Entry("POST", path, status, "127.0.0.1", None, at, at)
+    return audit.Entry("POST", path, status, "127.0.0.1", None, at, at, signed_in)
 
 
 def test_changes_are_listed_newest_first_and_reads_are_not(client):
@@ -60,7 +60,7 @@ def test_refused_requests_are_listed_but_cannot_push_out_changes():
     trail = audit.Trail(keep=3)
     trail.add(entry())
     for n in range(10):
-        trail.add(entry(path=f"/api/x{n}", status=401, second=n + 1))
+        trail.add(entry(path=f"/api/x{n}", status=401, second=n + 1, signed_in=False))
     assert [e.path for e in trail.newest_first()] == ["/api/x9", "/api/x8", "/api/x7", "/api/articles"]
 
 
@@ -70,6 +70,20 @@ def test_what_anyone_can_send_to_the_session_cannot_push_out_changes(client):
     for _ in range(audit.KEEP):
         anyone.post("/api/session", json={})
         anyone.delete("/api/session")
+    assert ("POST", "/api/articles", 201, 1) in requests(client)
+
+
+def test_what_anyone_can_send_while_the_sign_in_check_is_broken_cannot_push_out_changes(client, monkeypatch):
+    client.post("/api/articles", json=ARTICLE)
+
+    def crash(*args):
+        raise RuntimeError("database is down")
+
+    anyone = TestClient(app, base_url=BASE_URL, cookies={config.settings.session_cookie: "junk"}, raise_server_exceptions=False)
+    with monkeypatch.context() as m:
+        m.setattr(auth, "session_expiry", crash)
+        for n in range(audit.KEEP):
+            assert anyone.post(f"/api/x{n}").status_code == 500
     assert ("POST", "/api/articles", 201, 1) in requests(client)
 
 
