@@ -78,6 +78,28 @@ test("an article is created, saved by itself, and published twice", async ({ pag
   await expect(page.getByLabel("搜尋標題")).toBeFocused();
 });
 
+test("a snapshot shows what restoring it would change", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "快照差異");
+  await markdown(page).fill("第一段\n\n原本的句子");
+  await expect(status(page)).toHaveText("已儲存");
+  await markdown(page).fill("第一段\n\n改過的句子");
+  await expect(status(page)).toHaveText("尚未儲存");
+  await expect(status(page)).toHaveText("已儲存");
+  await page.getByRole("button", { name: "快照", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "草稿快照" });
+  await panel.getByRole("listitem").first().getByRole("button").click();
+  await expect(panel.locator("del")).toHaveText("- 改過的句子");
+  await expect(panel.locator("ins")).toHaveText("+ 原本的句子");
+  await markdown(page).fill("第一段\n\n原本的句子");
+  await expect(panel.getByText("和目前的內容相同。")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "還原這個快照" })).toBeDisabled();
+  await markdown(page).fill("第一段\n\n又改了");
+  page.on("dialog", (dialog) => dialog.accept());
+  await panel.getByRole("button", { name: "還原這個快照" }).click();
+  await expect(markdown(page)).toHaveValue("第一段\n\n原本的句子");
+});
+
 test("an answer about the published version from before a publish is ignored", async ({ page, context }) => {
   await signIn(context);
   await createDraft(page, "回應順序");

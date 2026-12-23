@@ -1,10 +1,19 @@
 import { useEffect, useState } from "react";
 import { api, type Snapshot } from "./api.ts";
+import { DiffView } from "./diff-view.tsx";
 
 const time = new Intl.DateTimeFormat("zh-TW", { dateStyle: "short", timeStyle: "short" });
 
-/** `blocked` says why the current text cannot be saved; restoring then would lose it, so the button is off. */
-export function SnapshotPanel({ docId, blocked, onRestore }: { docId: string; blocked?: string; onRestore: (id: number) => void }) {
+type Props = {
+  docId: string;
+  /** The Markdown in the editor, which a restore replaces. */
+  current: string;
+  /** Why the current text cannot be saved; restoring then would lose it, so the button is off. */
+  blocked?: string;
+  onRestore: (id: number) => void;
+};
+
+export function SnapshotPanel({ docId, current, blocked, onRestore }: Props) {
   const [snapshots, setSnapshots] = useState<Snapshot[]>();
   const [selected, setSelected] = useState<Snapshot>();
 
@@ -28,10 +37,21 @@ export function SnapshotPanel({ docId, blocked, onRestore }: { docId: string; bl
       </ul>
       {selected && (
         <>
-          <pre className="snapshot-text">{selected.markdown}</pre>
+          {selected.markdown === current ? (
+            <p className="hint">和目前的內容相同。</p>
+          ) : (
+            <>
+              <p className="hint">還原後，內文會少了「-」的行，多出「+」的行：</p>
+              <DiffView label="還原這個快照會改變的內文" before={current} after={selected.markdown} />
+            </>
+          )}
+          <details>
+            <summary>快照全文</summary>
+            <pre className="snapshot-text">{selected.markdown}</pre>
+          </details>
           <button
             type="button"
-            disabled={blocked !== undefined}
+            disabled={blocked !== undefined || selected.markdown === current}
             onClick={() => {
               if (window.confirm("用這個快照取代目前的 Markdown？目前內容會先存成快照。")) onRestore(selected.id);
             }}

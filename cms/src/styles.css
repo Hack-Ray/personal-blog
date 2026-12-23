@@ -351,6 +351,10 @@ td {
   border-color: var(--accent);
 }
 
+.snapshots details {
+  margin-bottom: 8px;
+}
+
 .snapshot-text {
   max-height: 200px;
   overflow: auto;
