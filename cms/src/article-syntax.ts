@@ -245,7 +245,7 @@ export interface CodeSnippet {
   to: number;
 }
 
-const SNIPPET_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/([^\s?#]+)(?:\?plain=1)?#L(\d+)(?:C\d+)?(?:-L(\d+)(?:C\d+)?)?$/;
+const SNIPPET_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/([^\s?#\\]+)(?:\?plain=1)?#L(\d+)(?:C\d+)?(?:-L(\d+)(?:C\d+)?)?$/;
 // "<commit>/../main/x" would lead to a branch.
 const DOT_SEGMENT = /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i;
 
