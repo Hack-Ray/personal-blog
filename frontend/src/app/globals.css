@@ -186,6 +186,21 @@ h3 {
   font-size: 1.1em;
 }
 
+/* More room above than below, so a heading reads as part of the text that follows it. */
+.article-body h2 {
+  margin: 1.8em 0 0.7em;
+}
+
+.article-body :is(h3, h4, h5, h6) {
+  margin: 1.6em 0 0.6em;
+}
+
+/* At the top of the text, or right under another heading, there is nothing to set apart. */
+.article-body > :is(h2, h3, h4, h5, h6):first-child,
+.article-body :is(h2, h3, h4, h5) + :is(h3, h4, h5, h6) {
+  margin-top: 1em;
+}
+
 /* Shows where a link to a section landed, then fades. The shadow pads the colour without moving the text. */
 .article-body :is(h2, h3):target {
   border-radius: var(--radius-sm);
@@ -1099,6 +1114,7 @@ pre {
 }
 
 .footnotes h2 {
+  margin: 1em 0;
   font-size: 1em;
 }
 
@@ -1232,6 +1248,7 @@ pre {
 .article-header h1 {
   margin: var(--space-3) 0 0;
   font-size: var(--step-5);
+  letter-spacing: -0.01em;
 }
 
 .topic-chip {

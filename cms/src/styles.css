@@ -790,6 +790,21 @@ td {
   font-size: 1.1em;
 }
 
+/* More room above than below, so a heading reads as part of the text that follows it. */
+.article-body h2 {
+  margin: 1.8em 0 0.7em;
+}
+
+.article-body :is(h3, h4, h5, h6) {
+  margin: 1.6em 0 0.6em;
+}
+
+/* At the top of the text, or right under another heading, there is nothing to set apart. */
+.article-body > :is(h2, h3, h4, h5, h6):first-child,
+.article-body :is(h2, h3, h4, h5) + :is(h3, h4, h5, h6) {
+  margin-top: 1em;
+}
+
 .article-body a {
   color: var(--link);
   text-decoration: underline 1px color-mix(in srgb, currentColor 80%, transparent);
@@ -929,6 +944,7 @@ td {
 }
 
 .footnotes h2 {
+  margin: 1em 0;
   font-size: 1em;
 }
 

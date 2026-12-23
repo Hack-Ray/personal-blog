@@ -172,6 +172,17 @@ test("paragraphs are set looser than lists, and lists looser than code and headi
   expect(await lineHeight(".article-body h4")).toBe(1.3);
 });
 
+test("an article's headings have more room above than below", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  for (const level of ["h2", "h3"]) {
+    const [above, below] = await page.locator(`.article-body > p + ${level}`).first().evaluate((heading) => {
+      const box = heading.getBoundingClientRect();
+      return [box.top - heading.previousElementSibling!.getBoundingClientRect().bottom, heading.nextElementSibling!.getBoundingClientRect().top - box.bottom];
+    });
+    expect(above, level).toBeGreaterThan(below! * 1.5);
+  }
+});
+
 test("a long identifier or URL in article text wraps instead of widening the page on phones", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(FASTAPI_POST);
