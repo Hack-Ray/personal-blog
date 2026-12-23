@@ -47,7 +47,8 @@ def _code_point(value: int) -> str:
 
 def _decode(url: str) -> str:
     url = re.sub(r"&#x([0-9a-f]+);?", lambda m: _code_point(int(m[1], 16)), url, flags=re.IGNORECASE)
-    url = re.sub(r"&#([0-9]+);?", lambda m: _code_point(int(m[1])), url)
+    # Eight digits are past the last code point, and int() refuses thousands of them.
+    url = re.sub(r"&#([0-9]+);?", lambda m: _code_point(int(m[1].lstrip("0")[:8] or "0")), url)
     return re.sub(r"&([a-z]+);", lambda m: _NAMED.get(m[1].lower(), m[0]), url, flags=re.IGNORECASE)
 
 
