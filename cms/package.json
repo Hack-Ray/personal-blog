@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "lint": "biome lint --error-on-warnings . && knip",
     "test": "node --test \"src/**/*.test.ts\"",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/**/*.test.ts\" --test-coverage-lines=95 --test-coverage-branches=92 --test-coverage-functions=78 \"src/**/*.test.ts\"",
     "test:e2e": "playwright test"
@@ -17,11 +18,14 @@
     "shiki": "4.6.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
     "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "knip": "6.57.0",
     "typescript": "7.0.2",
     "vite": "8.4.1"
   }

@@ -4,7 +4,7 @@ import type { ShikiTransformer } from "shiki/core";
 // Copy of frontend/src/content/article-syntax.ts (FE-023, FE-024), so the preview
 // renders footnotes, callouts and diagrams like the site.
 
-export const escapeHtml = (s: string) =>
+const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // GitHub alert kinds, with Octicons (MIT) icon paths; globals.css colours each callout-<kind>.

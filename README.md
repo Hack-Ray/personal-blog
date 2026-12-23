@@ -135,7 +135,7 @@ npx playwright install chromium && npm run test:e2e   # 瀏覽器測試；需要
 cd frontend && npm ci && npm test && npm run typecheck && npm run build
 ```
 
-frontend 建置後，CI 還會檢查連結、頁面大小、無障礙（axe）與瀏覽器測試；跟效能有關的變更另外跑 Lighthouse。門檻在 `frontend/quality-budget.json`，本機執行方式見 [`frontend/README.md`](frontend/README.md)。
+frontend 建置後，CI 還會檢查連結、頁面與圖片大小、無障礙（axe）與瀏覽器測試；跟效能有關的變更另外跑 Lighthouse。門檻在 `frontend/quality-budget.json`，本機執行方式見 [`frontend/README.md`](frontend/README.md)。
 
 開發 CMS 介面時，可以在 `cms/` 執行 `npm run dev`，Vite 會把 `/api` 轉給 `127.0.0.1:8000` 的後端。
 
@@ -295,7 +295,7 @@ npx playwright install chromium && npm run test:e2e   # browser tests; need Post
 cd frontend && npm ci && npm test && npm run typecheck && npm run build
 ```
 
-After the frontend build, CI also checks links, page weight, accessibility (axe) and browser tests, and runs Lighthouse for performance-related changes. The thresholds are in `frontend/quality-budget.json`; [`frontend/README.md`](frontend/README.md) shows how to run them locally.
+After the frontend build, CI also checks links, page and image weight, accessibility (axe) and browser tests, and runs Lighthouse for performance-related changes. The thresholds are in `frontend/quality-budget.json`; [`frontend/README.md`](frontend/README.md) shows how to run them locally.
 
 While working on the CMS UI, run `npm run dev` in `cms/`. Vite forwards `/api` to the backend on `127.0.0.1:8000`.
 

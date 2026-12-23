@@ -4,7 +4,7 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const isSlug = (s: string) => SLUG.test(s);
 
-export const SUGGESTION_LIMIT = 8;
+const SUGGESTION_LIMIT = 8;
 
 export type Entry = { kind: "existing"; taxon: Taxon } | { kind: "new"; taxon: Taxon } | { kind: "invalid" };
 

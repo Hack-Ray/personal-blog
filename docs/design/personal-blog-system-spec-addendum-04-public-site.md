@@ -272,7 +272,7 @@
 - **Status**：Confirmed（使用者 2026-10-28 指定）
 - **Context**：無障礙與效能退步只有人工看才會發現。
 - **Decision**：
-  - `frontend/quality-budget.json` 是唯一來源：要檢查的頁面（首頁、文章、文章列表、搜尋、關於、標籤）、每頁的 HTML＋JS＋CSS 位元組預算（原始與 gzip），以及 Lighthouse 的次數與各類別最低分。頁面可用 `minScores` 覆寫最低分。
+  - `frontend/quality-budget.json` 是唯一來源：要檢查的頁面（首頁、文章、文章列表、搜尋、關於、標籤）、每頁的 HTML＋JS＋CSS 位元組預算（原始與 gzip）、每頁的圖片總量、搜尋索引的大小，以及 Lighthouse 的次數與各類別最低分。頁面可用 `minScores` 覆寫最低分。
   - `e2e/a11y.spec.ts` 用 `@axe-core/playwright`（固定版本）對每頁以 WCAG 2 A/AA 規則檢查，淺色與深色主題各跑手機（390px）與電腦（1280px）寬度，違規數必須為 0，沒有停用任何規則。主題以 localStorage 的 `theme` 設定。
   - 深色模式的底色是帶一點藍綠的深灰，分三層：頁面（`--bg`）、卡片、選單、輸入框與按鈕（`--surface`）、程式碼與強調的卡片（`--code-bg`），越上層越亮，因為深色背景上幾乎看不出陰影。淺色模式的 `--surface` 與頁面同為白色。文字在每一層上至少 4.5:1，由 `src/app/accent.test.ts` 檢查。
   - 按鈕只有一套：`.button`（次要，外框）、`.button-primary`（頁面的主要動作，填滿）、`.icon-button`（只有圖示，40px；放在 36px 高的列裡時縮小，`.icon-button-plain` 去掉外框）。選單選項、分頁數字與程式碼的「展開全部」是清單或區塊的一部分，不套用。
@@ -280,7 +280,7 @@
   - `npm run dev` 時 `/styleguide/` 並排列出主要元件的淺色與深色樣子，可切換手機與桌面寬度。檔名是 `page.dev.tsx`，`next.config.ts` 只在開發時把它當成頁面，正式網站沒有這一頁。
   - 鍵盤焦點外框全站只有一種：`globals.css` 的 `:focus-visible`（強調色、2px、外移 2px）；外框會被裁切或蓋到文字的元件改為內移。`e2e/site.spec.ts` 逐一按 Tab 檢查外框樣式與是否被裁切。
   - 觸控螢幕（`pointer: coarse`）上，分享按鈕、目錄、分頁、分類與標籤 chip 的可點範圍至少 44×44px，由 e2e 檢查；滑鼠操作時維持較緊湊的尺寸。
-  - `scripts/check-budget.ts` 讀 `out/`，加總每頁 HTML 與它引用的 JS、CSS 的位元組，超過預算就失敗並印出表格。預算是 2026-10-28 實測值加約 15%（進位到 KB）。首頁的 JavaScript 超過 95% 是 React 與 Next.js，網站自己的部分只有頁首搜尋、導覽、色彩模式、換頁時的捲動位置與 404 的最新文章。首頁不需要的留言、分享、複製與目錄不在首頁 HTML 引用的程式裡，由瀏覽器測試檢查；首頁載入後，Next.js 會為連到文章的連結預先下載它們。
+  - `scripts/check-budget.ts` 讀 `out/`，加總每頁 HTML 與它引用的 JS、CSS 的位元組，超過預算就失敗並印出表格。圖片每張只算一個檔案：有 `srcset` 時算其中最大的（瀏覽器優先選的 AVIF），否則算 `src`；延遲載入的也算。搜尋索引是 `search-metadata.json` 加所有年份 chunk。這些都用範例內容量，所以擋的是程式造成的變大，不會因為作者放了大圖或文章變多而擋下發布。頁面預算是 2026-10-28 實測值加約 15%（進位到 KB），圖片與搜尋索引是 2026-12-23 實測值加約 15%。首頁的 JavaScript 超過 95% 是 React 與 Next.js，網站自己的部分只有頁首搜尋、導覽、色彩模式、換頁時的捲動位置與 404 的最新文章。首頁不需要的留言、分享、複製與目錄不在首頁 HTML 引用的程式裡，由瀏覽器測試檢查；首頁載入後，Next.js 會為連到文章的連結預先下載它們。
   - `scripts/lighthouse.ts` 啟動 `serve-out.sh`，用 Playwright 的 Chromium 對每頁以 Lighthouse 預設的手機設定跑 3 次，取各類別中位數，低於最低分就失敗；中位數那次的 HTML／JSON 報告寫到 `frontend/lighthouse-reports/`，CI 以 artifact 上傳。accessibility、best-practices、seo 要求 100，performance 要求 85。
   - 兩者在 `ci.yml` 中接在第一次 build（範例資料）之後，空 Snapshot 重建之前。
   - 為了通過 axe，程式碼高亮用 `github-light-high-contrast`／`github-dark-default`：`github-light` 的關鍵字、字串、參數顏色與 `github-dark` 的註解顏色在 `--code-bg` 上低於 4.5:1。`src/content/code-contrast.test.ts` 檢查各語言範例的所有 token 顏色。CMS 預覽（`cms/src/preview.ts`）用同一組主題。
