@@ -297,7 +297,7 @@ stateDiagram-v2
 | 啟動 | `GET /api/session` |
 | 登入覆蓋層 | `POST /api/session` |
 | 文章列表 `#/` | `GET /api/articles`（「待刪除」分頁加 `?state=pending_deletion`）、`PUT .../pinned`、`POST .../archive`、`DELETE /api/articles/{id}`、`POST .../restore`、`POST .../purge`、`GET .../draft` 與 `POST /api/articles`（複製文章）、`DELETE /api/session`、`DELETE /api/sessions` |
-| 新文章 `#/new` | `POST /api/articles`，成功後 `location.replace('#/edit/<doc_id>')` |
+| 新文章 `#/new` | `POST /api/articles`（內文是所選範本的骨架），成功後 `location.replace('#/edit/<doc_id>')` |
 | 編輯器 `#/edit/<doc_id>` | `GET .../draft`、`PUT .../draft`、`GET .../published`、`POST .../publish`、`PUT .../slug`、`POST /api/images`、`GET /api/images/{id}` |
 | 快照面板 | `GET .../snapshots`、`POST .../snapshots/{id}/restore` |
 | 分類 `#/taxa` | `GET /api/taxa`、`PUT /api/taxa/{kind}/{slug}`、`POST .../merge`、`DELETE ...` |
@@ -321,7 +321,7 @@ stateDiagram-v2
 
 **格式工具列**：內文上方的「粗體、連結、程式碼、提示框」按鈕，前三個也有快捷鍵 Ctrl+B、K、E（Mac 是 ⌘）。`markdown-format.ts` 算出要替換的範圍與新的選取，`editor.tsx` 用 `document.execCommand` 套用，所以瀏覽器的復原可以取消它。
 
-**發布按鈕**：`publish-checks.ts` 的警告（沒有 tag、圖片缺 alt、標題超過 60 字、`http://` 連結、原始 HTML、TODO、cover 不在文中）只要求確認，不擋發布。`urlProblems` 有問題時停用按鈕。發布走同一個 DraftSync 佇列，成功顯示「已發布第 N 版」並提醒到「網站發布」頁更新網站。
+**發布按鈕**：`publish-checks.ts` 的警告（沒有 tag、圖片缺 alt、標題超過 60 字、`http://` 連結、原始 HTML、TODO、範本的提示文字、cover 不在文中）只要求確認，不擋發布。`urlProblems` 有問題時停用按鈕。發布走同一個 DraftSync 佇列，成功顯示「已發布第 N 版」並提醒到「網站發布」頁更新網站。
 
 **未發布的修改**：已發布的文章載入時讀一次最新的已發布版本（`GET .../published`），發布後再讀一次。`published-diff.ts` 比較它和編輯器裡的內容，不同時列出改了哪些欄位，並可展開內文的逐行差異（`line-diff.ts`、`diff-view.tsx`）。
 
@@ -420,7 +420,7 @@ cms/src/
   main.tsx          hash router、登入閘門
   api.ts            fetch 包裝與 wire type
   draft-sync.ts     自動儲存佇列
-  editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
+  editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、article-templates.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
   article-list.tsx、taxa-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx
   url-policy.ts     frontend 的逐字複本
 frontend/

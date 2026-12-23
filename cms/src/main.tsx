@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { AnalyticsPage } from "./analytics-page.tsx";
 import { EMPTY_METADATA, SIGNED_IN, SIGNED_OUT, api, isAccessError, type Draft, type SignInMethod } from "./api.ts";
 import { ArticleList } from "./article-list.tsx";
+import { TEMPLATES, templateMarkdown } from "./article-templates.ts";
 import { Editor } from "./editor.tsx";
 import { confirmLeave } from "./leave-guard.ts";
 import { ProfilePage } from "./profile-page.tsx";
@@ -52,12 +53,13 @@ function useRoute(): Route {
 function NewArticle() {
   const [title, setTitle] = useState("");
   const [topic, setTopic] = useState({ slug: "", name: "" });
+  const [template, setTemplate] = useState(TEMPLATES[0]!.id);
   const [error, setError] = useState("");
   const valid = isSlug(topic.slug) && topic.name.trim() !== "";
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const d = await api.create({ title, topic, tags: [], markdown: "", ...EMPTY_METADATA });
+      const d = await api.create({ title, topic, tags: [], markdown: templateMarkdown(template), ...EMPTY_METADATA });
       location.replace(`#/edit/${d.doc_id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -77,6 +79,16 @@ function NewArticle() {
       <label className="field">
         <span>Topic 名稱</span>
         <input value={topic.name} onChange={(e) => setTopic({ ...topic, name: e.target.value })} placeholder="Backend" />
+      </label>
+      <label className="field">
+        <span>範本</span>
+        <select value={template} onChange={(e) => setTemplate(e.target.value)}>
+          {TEMPLATES.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </select>
       </label>
       {error && <p className="banner">{error}</p>}
       <button type="submit" disabled={!valid}>

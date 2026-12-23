@@ -1,5 +1,6 @@
 import { Marked } from "marked";
 import type { DraftContent } from "./api.ts";
+import { leftoverHints } from "./article-templates.ts";
 import { imageIds } from "./cover.ts";
 import { emptyAltCount } from "./image-alt.ts";
 import { wordCount } from "./reading.ts";
@@ -25,6 +26,7 @@ export function prePublishWarnings(content: DraftContent): string[] {
     if (token.type === "heading" && token.depth > 1) subheadings++;
   });
   const noAlt = emptyAltCount(content.markdown);
+  const hints = leftoverHints(content.markdown);
   const warnings: string[] = [];
   if (content.tags.length === 0) warnings.push("沒有任何 Tag");
   if (noAlt > 0) warnings.push(`${noAlt} 張圖片沒有替代文字（![這裡](…)），圖片也就沒有圖說`);
@@ -36,6 +38,7 @@ export function prePublishWarnings(content: DraftContent): string[] {
   if (insecure > 0) warnings.push(`${insecure} 個連結使用不安全的 http://`);
   if (html > 0) warnings.push("這篇文章含有原始 HTML，發布後會顯示成純文字");
   if (/\bTODO\b/.test(content.markdown)) warnings.push("內文還有 TODO");
+  if (hints > 0) warnings.push(`內文還有 ${hints} 行範本的提示文字`);
   if (content.cover && !imageIds(content.markdown).includes(content.cover)) warnings.push("封面圖已不在文章中，發布會失敗");
   return warnings;
 }

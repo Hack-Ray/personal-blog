@@ -10,12 +10,13 @@ Writing and publishing one article: title, topic, tags, series, cover, excerpt, 
 
 ## How to get to it (user POV)
 
-From the list, click an article title (`#/edit/<doc_id>`), or `新增文章` (`#/new`).
+From the list, click an article title (`#/edit/<doc_id>`), or `新增文章` (`#/new`), whose 範本 select fills the new draft with headings and hint lines.
 
 ## Driving it with Playwright
 
 - `node ../scripts/shots.mjs <out> edit new` for the layout.
 - Autosave: type into `getByRole('textbox', { name: 'Markdown' })`, wait for `已儲存`, reload, and expect the typed text to remain.
+- Template: create an article with a 範本 other than 空白, click `發布`, and expect the dialog to count the hint lines still in the text.
 
 ## Gotchas
 

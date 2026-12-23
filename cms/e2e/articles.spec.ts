@@ -111,6 +111,30 @@ test("copying an article opens one new draft with the same content, and a failur
   await expect(row).toContainText("已發布");
 });
 
+test("a template fills the new draft, and publishing warns while its hints are still there", async ({ page, context }) => {
+  await signIn(context);
+  await page.goto("/admin/#/new");
+  await expect(page.getByLabel("範本").locator("option:checked")).toHaveText("空白");
+  await page.getByLabel("標題").fill("用範本寫的文章");
+  await page.getByLabel("Topic slug").fill("testing");
+  await page.getByLabel("Topic 名稱").fill("Testing");
+  await page.getByLabel("範本").selectOption("踩坑紀錄");
+  await page.getByRole("button", { name: "建立草稿" }).click();
+  await expect(page.locator(".preview").getByRole("heading")).toHaveText(["狀況", "環境", "原因", "解法", "學到的事"]);
+
+  const messages: string[] = [];
+  page.on("dialog", (dialog) => {
+    messages.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await publish(page).click();
+  await expect.poll(() => messages.at(-1)).toContain("內文還有 5 行範本的提示文字");
+  await markdown(page).fill("## 狀況\n\n部署後連線逾時。");
+  await publish(page).click();
+  await expect.poll(() => messages.length).toBe(2);
+  expect(messages[1]).not.toContain("範本");
+});
+
 test("a snapshot shows what restoring it would change", async ({ page, context }) => {
   await signIn(context);
   await createDraft(page, "快照差異");
