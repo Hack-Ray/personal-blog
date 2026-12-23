@@ -1,22 +1,23 @@
 :root {
-  /* Native controls and scrollbars follow the theme too. */
+  /* light-dark() below picks its first or second colour by this, as do native controls and scrollbars. The build
+     rewrites it for browsers without it (Lightning CSS). */
   color-scheme: light dark;
-  --fg: #1f2328;
-  --muted: #59636e;
-  --bg: #ffffff;
-  --border: #d1d9e0;
-  --code-bg: #f6f8fa;
-  --link: #0969da;
+  --fg: light-dark(#1f2328, #e6edf3);
+  --muted: light-dark(#59636e, #9198a1);
+  --bg: light-dark(#ffffff, #0d1117);
+  --border: light-dark(#d1d9e0, #3d444d);
+  --code-bg: light-dark(#f6f8fa, #151b23);
+  --link: light-dark(#0969da, #4493f8);
   /* GitHub's alert colours; each is at least 4.5:1 on --bg. */
-  --callout-note: #0969da;
-  --callout-tip: #1a7f37;
-  --callout-important: #8250df;
-  --callout-warning: #9a6700;
-  --callout-caution: #d1242f;
-  --mark: #fff1a8;
+  --callout-note: light-dark(#0969da, #4493f8);
+  --callout-tip: light-dark(#1a7f37, #3fb950);
+  --callout-important: light-dark(#8250df, #ab7df8);
+  --callout-warning: light-dark(#9a6700, #d29922);
+  --callout-caution: light-dark(#d1242f, #f85149);
+  --mark: light-dark(#fff1a8, #5c4a00);
   /* Brand accent for decoration and state; links keep --link. Forks change these two. */
-  --accent: #0f766e;
-  --accent-soft: #e6f4f2;
+  --accent: light-dark(#0f766e, #2dd4bf);
+  --accent-soft: light-dark(#e6f4f2, #0f2a2a);
   /* CJK comes after monospace, because those faces have proportional Latin letters. */
   --font-mono: ui-monospace, Menlo, "Cascadia Mono", "JetBrains Mono", Consolas, monospace, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei";
   /* Spacing scale: multiples of 4px. */
@@ -51,48 +52,20 @@ main * {
   scroll-margin-top: calc(var(--nav-height) + var(--space-4));
 }
 
-/* Dark applies to the system preference unless light is forced, or when dark is forced. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --fg: #e6edf3;
-    --muted: #9198a1;
-    --bg: #0d1117;
-    --border: #3d444d;
-    --code-bg: #151b23;
-    --link: #4493f8;
-    --callout-note: #4493f8;
-    --callout-tip: #3fb950;
-    --callout-important: #ab7df8;
-    --callout-warning: #d29922;
-    --callout-caution: #f85149;
-    --mark: #5c4a00;
-    --accent: #2dd4bf;
-    --accent-soft: #0f2a2a;
-    --image-filter: brightness(0.9);
-  }
-}
-
+/* A choice in the theme menu overrides the system's. */
 :root[data-theme="light"] {
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --fg: #e6edf3;
-  --muted: #9198a1;
-  --bg: #0d1117;
-  --border: #3d444d;
-  --code-bg: #151b23;
-  --link: #4493f8;
-  --callout-note: #4493f8;
-  --callout-tip: #3fb950;
-  --callout-important: #ab7df8;
-  --callout-warning: #d29922;
-  --callout-caution: #f85149;
-  --mark: #5c4a00;
-  --accent: #2dd4bf;
-  --accent-soft: #0f2a2a;
-  --image-filter: brightness(0.9);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --muted: light-dark(#3d444d, #c9d1d9);
+    --border: light-dark(#59636e, #9198a1);
+  }
 }
 
 /* The page runs to the screen's edges (viewport-fit=cover in layout.tsx), so the env() insets here and on
@@ -280,10 +253,27 @@ header nav {
   backdrop-filter: blur(8px);
 }
 
-header nav a[aria-current] {
+/* The line under the current page's link; on the others it grows from the left while the pointer is on them.
+   Placed from the middle, because links are taller on touch screens. */
+header nav > a {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(50% + 0.75em) / 0 2px;
+}
+
+header nav > a[aria-current] {
   color: var(--accent);
-  text-decoration: underline 2px;
-  text-underline-offset: 6px;
+  background-size: 100% 2px;
+}
+
+@media (hover: hover) {
+  header nav > a:hover {
+    background-size: 100% 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    header nav > a {
+      transition: background-size 0.2s ease;
+    }
+  }
 }
 
 header nav form {
@@ -504,6 +494,11 @@ a {
 
 a:hover {
   color: var(--link);
+}
+
+::selection {
+  color: var(--bg);
+  background: var(--accent);
 }
 
 :focus-visible {
@@ -1011,19 +1006,7 @@ pre {
 
 .shiki,
 .shiki span {
-  color: var(--shiki-light);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .shiki,
-  :root:not([data-theme="light"]) .shiki span {
-    color: var(--shiki-dark);
-  }
-}
-
-:root[data-theme="dark"] .shiki,
-:root[data-theme="dark"] .shiki span {
-  color: var(--shiki-dark);
+  color: light-dark(var(--shiki-light), var(--shiki-dark));
 }
 
 .article-body :not(pre) > code {
@@ -1138,7 +1121,7 @@ pre {
   display: none;
 }
 
-/* Switched like .shiki: dark for the system preference unless light is forced, or when dark is forced. */
+/* light-dark() is for colours only, so this repeats: dark for the system preference unless light is forced, or when dark is forced. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .diagram-light {
     display: none;
@@ -1146,6 +1129,10 @@ pre {
 
   :root:not([data-theme="light"]) .diagram-dark {
     display: block;
+  }
+
+  :root:not([data-theme="light"]) {
+    --image-filter: brightness(0.9);
   }
 }
 
@@ -1155,6 +1142,10 @@ pre {
 
 :root[data-theme="dark"] .diagram-dark {
   display: block;
+}
+
+:root[data-theme="dark"] {
+  --image-filter: brightness(0.9);
 }
 
 /* Scrolls sideways when the table is too wide, and down when it is taller than the screen, under a fixed header row. */
@@ -1684,6 +1675,7 @@ input[type="search"] {
 
 .code-block {
   margin: 1em 0;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--code-bg);
 }
@@ -2183,5 +2175,26 @@ input[type="search"] {
   .project-tags-more summary {
     align-content: center;
     min-height: 44px;
+  }
+}
+
+/* Windows high contrast drops backgrounds; these are marks that only a background draws. */
+@media (forced-colors: active) {
+  header nav > a[aria-current] {
+    text-decoration: underline 2px;
+    text-underline-offset: 6px;
+  }
+
+  .reading-progress,
+  .experience-list li::before {
+    background: Highlight;
+  }
+
+  .experience-list li:not(:last-child)::after {
+    background: CanvasText;
+  }
+
+  .topic-chip {
+    border: 1px solid;
   }
 }

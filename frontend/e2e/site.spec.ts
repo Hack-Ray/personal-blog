@@ -1080,3 +1080,26 @@ test("the home page's HTML does not ask for code that only articles need", async
   expect(articleOnly.filter((text) => !article.includes(text)), "not found on an article").toEqual([]);
   expect(articleOnly.filter((text) => home.includes(text)), "found on the home page").toEqual([]);
 });
+
+test("Windows high contrast keeps the current page's mark, the timeline dots and the reading progress", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const background = (selector: string, pseudo?: string) => page.locator(selector).first().evaluate((e, pseudo) => getComputedStyle(e, pseudo).backgroundColor, pseudo);
+  await page.goto("about/");
+  await expect(page.locator("header nav a[aria-current]")).toHaveCSS("text-decoration-line", "underline");
+  expect(await background(".experience-list li", "::before")).not.toBe(await background("body"));
+  await page.goto(FASTAPI_POST);
+  expect(await background(".reading-progress")).not.toBe(await background("body"));
+});
+
+test("a reader who asks for more contrast gets darker muted text and borders in each theme", async ({ page }) => {
+  const color = (name: string) => page.evaluate((name) => getComputedStyle(document.body.appendChild(Object.assign(document.createElement("i"), { style: `color: var(--${name})` }))).color, name);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, contrast: "no-preference" });
+    await page.goto("");
+    const normal = [await color("muted"), await color("border")];
+    await page.emulateMedia({ colorScheme, contrast: "more" });
+    const more = [await color("muted"), await color("border")];
+    expect(more[0]).not.toBe(normal[0]);
+    expect(more[1]).not.toBe(normal[1]);
+  }
+});

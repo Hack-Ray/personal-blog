@@ -838,6 +838,7 @@ td {
 
 .article-body pre {
   padding: 12px;
+  border: 1px solid var(--border);
   font-size: 0.875em;
   overflow-x: auto;
   border-radius: 6px;
