@@ -6,6 +6,8 @@ Every `/api/*` route except `/api/session` needs a signed-in admin. Keep binding
 
 ## Run locally
 
+To try the CMS or work on it without installing uv or Node: `docker compose -f backend/compose.dev.yaml up --build --wait` from the repo root, on its own database (section 15 of the guide below).
+
 Step-by-step guide (Docker, first run, daily use, backup and restore): [`docs/local-setup.md`](../docs/local-setup.md).
 
 ```sh
