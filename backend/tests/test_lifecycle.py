@@ -52,6 +52,19 @@ def test_archive_and_republish_keep_the_doc_id(client):
     assert state(client, doc_id) == "published"
 
 
+def test_the_list_says_when_an_article_was_first_published(client):
+    def listed(doc_id):
+        [article] = [a for a in client.get("/api/articles").json() if a["doc_id"] == doc_id]
+        return article["first_published_at"]
+
+    never, doc_id = create(client), published(client)
+    first = listed(doc_id)
+    assert listed(never) is None
+    assert abs(datetime.now(UTC) - datetime.fromisoformat(first)) < timedelta(minutes=1)
+    client.post(f"/api/articles/{doc_id}/publish", json=draft(markdown="second", base_revision=2))
+    assert listed(doc_id) == first
+
+
 @pytest.mark.parametrize("make", [create, lambda c: c.post(f"/api/articles/{published(c)}/archive").json()["doc_id"]])
 def test_only_published_articles_can_be_archived(client, make):
     doc_id = make(client)

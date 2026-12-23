@@ -265,6 +265,33 @@ test("behind Cloudflare Access the warning says to reload and sign in again afte
   await expect(page.getByRole("button", { name: "現在重新登入" })).toBeHidden();
 });
 
+test("the list says how long ago the last new article came out, once that is 30 days", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "列表裡的草稿");
+  let days = 29.5;
+  await page.route("**/api/articles", async (route) => {
+    const [article] = await (await route.fetch()).json();
+    const first_published_at = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    await route.fulfill({
+      json: [
+        { ...article, doc_id: "1", title: "上一篇", state: "published", first_published_at },
+        { ...article, doc_id: "2", title: "寫到一半", state: "draft", first_published_at: null },
+      ],
+    });
+  });
+  await page.goto("/admin/#/");
+  const reminder = page.getByText("距離上次發布新文章已");
+  await expect(page.getByRole("link", { name: "上一篇" })).toBeVisible();
+  await expect(reminder).toBeHidden();
+  days = 41.5;
+  await page.reload();
+  await expect(reminder).toHaveText("距離上次發布新文章已 41 天，還有 1 篇草稿等著完成。");
+  await page.getByLabel("狀態").selectOption("已發布"); // a filter does not change it
+  await expect(reminder).toContainText("1 篇草稿");
+  await page.getByRole("tab", { name: "待刪除區" }).click();
+  await expect(reminder).toBeHidden();
+});
+
 test("a snapshot shows what restoring it would change", async ({ page, context }) => {
   await signIn(context);
   await createDraft(page, "快照差異");

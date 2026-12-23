@@ -37,6 +37,8 @@ export interface ArticleSummary {
   series: Taxon | null;
   pinned: boolean;
   slug: string | null;
+  /** null before the first publish; publishing again does not move it. */
+  first_published_at: string | null;
   deleted_at: string | null;
   purge_after: string | null;
 }

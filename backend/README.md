@@ -109,7 +109,7 @@ Garbage collection runs in `blog.maintenance`: once at start-up through `scripts
 
 | Request | Allowed from | Result |
 |---|---|---|
-| `GET /api/articles?state=…` | | list, e.g. the Pending Deletion area with `purge_after` |
+| `GET /api/articles?state=…` | | list with `first_published_at`, e.g. the Pending Deletion area with `purge_after` |
 | `POST /api/articles/{doc_id}/archive` | published | archived; the public URL shows the archive notice |
 | `POST /api/articles/{doc_id}/publish` | draft, published, archived | publishing an archived article republishes it under the same `doc_id` |
 | `DELETE /api/articles/{doc_id}` | draft, published, archived | Pending Deletion for 30 days; editing and publishing return 409 |

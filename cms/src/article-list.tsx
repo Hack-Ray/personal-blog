@@ -3,6 +3,7 @@ import { ACCESS_LOGOUT, api, type ArticleState, type ArticleSummary, type SignIn
 import { copyOf } from "./article-copy.ts";
 import { type ArticleFilter, NO_FILTER, distinctTaxa, filterArticles, isFiltering } from "./article-filter.ts";
 import { STATE_LABEL } from "./labels.ts";
+import { writingReminder } from "./writing-reminder.ts";
 
 type Tab = "live" | "pending_deletion";
 
@@ -70,6 +71,8 @@ export function ArticleList({ method }: { method: SignInMethod }) {
   const series = useMemo(() => distinctTaxa(items.map((a) => a.series)), [items]);
   // The deleted list has no filters of its own.
   const shown = tab === "live" ? filterArticles(items, filter) : items;
+
+  const reminder = tab === "live" ? writingReminder(items, Date.now()) : "";
 
   const act = async (run: (docId: string) => Promise<unknown>, docId: string, confirmText?: string) => {
     if (confirmText && !window.confirm(confirmText)) return;
@@ -156,6 +159,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
         </button>
       </div>
       {error && <p className="banner">{error}</p>}
+      {reminder && <p className="hint">{reminder}</p>}
       {tab === "live" && (
         <div className="article-filter" role="search" aria-label="篩選文章">
           <input
