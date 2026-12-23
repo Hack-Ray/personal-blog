@@ -13,8 +13,8 @@ import { imageIds } from "./cover.ts";
 import { brokenPostLinks, hasPostLinks } from "./article-links.ts";
 import { type Format, formatEdit, formatShortcut } from "./markdown-format.ts";
 import { emptyAltCount, imageInsertionPoint, nextEmptyAlt } from "./image-alt.ts";
+import { DiffView } from "./diff-view.tsx";
 import { changedFields } from "./published-diff.ts";
-import { PublishedDiff } from "./published-diff-panel.tsx";
 import { URL_POLICY, prePublishWarnings, urlProblems } from "./publish-checks.ts";
 import { readingMinutes, wordCount } from "./reading.ts";
 import { TaxonPicker } from "./taxon-picker.tsx";
@@ -379,7 +379,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
       )}
       {uploading > 0 && <p className="hint">圖片上傳中…</p>}
       {uploadError && <p className="banner">圖片上傳失敗 {uploadError}</p>}
-      {showSnapshots && <SnapshotPanel docId={draft.doc_id} blocked={unsavedReason(content)} onRestore={restore} />}
+      {showSnapshots && <SnapshotPanel docId={draft.doc_id} current={content.markdown} blocked={unsavedReason(content)} onRestore={restore} />}
       <p className="hint">
         {length}
         <span role="status">{noAlt > 0 && `，${noAlt} 張圖片沒有替代文字（也是圖說）`}</span>
@@ -406,7 +406,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
         </p>
       )}
       {showDiff && published && unpublished.length > 0 && published.markdown !== content.markdown && (
-        <PublishedDiff version={published.version} before={published.markdown} after={content.markdown} />
+        <DiffView label={`和已發布的第 ${published.version} 版的內文差異`} before={published.markdown} after={content.markdown} />
       )}
       <div className="format-bar" role="group" aria-label="Markdown 格式">
         {FORMATS.map(({ format, label, title }) => (

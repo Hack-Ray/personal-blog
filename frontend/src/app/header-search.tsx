@@ -19,6 +19,8 @@ export function HeaderSearch() {
   const snapshot = useSyncExternalStore(subscribeSearch, getSearchSnapshot, getServerSearchSnapshot);
   const [open, setOpen] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const box = useRef<HTMLInputElement>(null);
+  const [shortcut, setShortcut] = useState<"⌘K" | "Ctrl K">();
 
   useEffect(() => {
     if (!onSearchPage) return setQuery("");
@@ -39,6 +41,23 @@ export function HeaderSearch() {
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
+
+  useEffect(() => {
+    // On Apple devices Ctrl+K deletes to the end of the line in a text field, so only ⌘+K is taken.
+    const apple = /Mac|iPhone|iPad/.test(navigator.platform);
+    setShortcut(apple ? "⌘K" : "Ctrl K");
+    const onShortcut = (e: globalThis.KeyboardEvent) => {
+      // Autofill can send a keydown without a key.
+      if (e.key?.toLowerCase() !== "k" || e.shiftKey || e.altKey) return;
+      if (apple ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) return;
+      if (document.querySelector("dialog[open]")) return; // a zoomed image covers the page
+      e.preventDefault(); // the browser's own shortcut
+      box.current?.focus();
+      box.current?.select();
+    };
+    document.addEventListener("keydown", onShortcut);
+    return () => document.removeEventListener("keydown", onShortcut);
+  }, []);
 
   const hits = useMemo(() => search(snapshot.docs, query), [snapshot.docs, query]);
   const wanted = terms(query);
@@ -80,7 +99,9 @@ export function HeaderSearch() {
       onKeyDown={onKeyDown}
     >
       <input
+        ref={box}
         type="search"
+        aria-keyshortcuts={shortcut && (shortcut === "⌘K" ? "Meta+K" : "Control+K")}
         name="q"
         aria-label="搜尋文章"
         placeholder="搜尋文章"
@@ -97,6 +118,11 @@ export function HeaderSearch() {
         <circle cx="11" cy="11" r="7" />
         <path d="M16 16l5 5" />
       </svg>
+      {shortcut && !query && (
+        <kbd className="search-shortcut" aria-hidden="true">
+          {shortcut}
+        </kbd>
+      )}
       {showPreview && (
         <div className="search-preview">
           <SearchStatus snapshot={snapshot} count={hits.length} />

@@ -19,10 +19,14 @@ const giscus = {
   GISCUS_CATEGORY_ID: process.env.GISCUS_CATEGORY_ID ?? "",
 };
 
+// Where readers report mistakes in articles; without it the pages have no such link.
+const feedbackRepo = process.env.FEEDBACK_REPO ?? "";
+if (feedbackRepo && !/^[\w.-]+\/[\w.-]+$/.test(feedbackRepo)) throw new Error(`FEEDBACK_REPO must be like owner/name, got "${feedbackRepo}"`);
+
 const config: NextConfig = {
   output: "export",
   basePath,
-  env: { BASE_PATH: basePath, SITE_ORIGIN: siteOrigin, LEGACY_SITE_URLS: process.env.LEGACY_SITE_URLS ?? "", ...giscus },
+  env: { BASE_PATH: basePath, SITE_ORIGIN: siteOrigin, LEGACY_SITE_URLS: process.env.LEGACY_SITE_URLS ?? "", FEEDBACK_REPO: feedbackRepo, ...giscus },
   trailingSlash: true,
 };
 

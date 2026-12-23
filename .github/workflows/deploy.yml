@@ -158,6 +158,8 @@ jobs:
           GISCUS_REPO_ID: ${{ vars.GISCUS_REPO_ID }}
           GISCUS_CATEGORY: ${{ vars.GISCUS_CATEGORY || 'Announcements' }}
           GISCUS_CATEGORY_ID: ${{ vars.GISCUS_CATEGORY_ID }}
+          # A fork has issues off until its owner turns them on.
+          FEEDBACK_REPO: ${{ vars.FEEDBACK_REPO || (github.event.repository.has_issues && !github.event.repository.private && github.repository) || '' }}
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           LEGACY_SITE_URLS: ${{ vars.LEGACY_SITE_URLS }}
           PINNED_GITHUB_USER: ${{ vars.PINNED_GITHUB_USER }}

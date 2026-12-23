@@ -134,7 +134,7 @@ PURGE 靠 `ON DELETE CASCADE` 一起刪掉草稿、版本、快照、`release_ar
 
 **Slug**（`set_slug`，`PUT /api/articles/{id}/slug`，body `{slug}`，`null` 回到 `doc_id` 網址）：格式不符或保留字回 422；被占用回 409 `{detail, suggestion}`，`suggestion` 是第一個可用的 `<slug>-2`、`-3`…。
 
-**快照還原**：`restore_snapshot` 內部呼叫 `save_draft`，所以還原本身也會先留快照，可以再復原。
+**快照還原**：`restore_snapshot` 內部呼叫 `save_draft`，所以還原本身也會先留快照，可以再復原。快照面板先顯示還原會改變哪些行（`line-diff.ts`，和「未發布的修改」共用）。
 
 **圖片上傳**（`images.store`，`POST /api/images`）：最多讀 10 MB；辨識 PNG、JPEG、GIF、WebP；總像素上限 4000 萬、最多 300 幀；依 EXIF 轉正後去掉 EXIF；寬度最多 1440 px；WebP 品質 85，保留動畫。以內容雜湊為 id，`INSERT ... ON CONFLICT DO NOTHING`，重複上傳是冪等的。回傳 `{id, markdown: "![](images/<id>)"}`。`GET /api/images/{id}` 帶 immutable 快取標頭。
 
@@ -268,7 +268,7 @@ stateDiagram-v2
 | `/search/` | 搜尋頁，`?q=` 同步 |
 | `/feed.xml`、`/sitemap.xml`、`/llms.txt`、`/latest-posts.json` | RSS 2.0 最新 20 篇、sitemap、給 AI 助理的網站說明與文章清單、404 頁用的清單 |
 
-文章頁包含 metadata（canonical、OG、Twitter）、閱讀進度、系列導覽、目錄、內文、相關文章（同系列權重 3，同 Topic 權重 2，每個共同 Tag +1，取 3 篇）、上一篇／下一篇、分享按鈕、giscus 留言。封存文章不出現在列表、sitemap、feed 與搜尋中；轉址頁也不進 sitemap。沒有任何文章時，`static-params.ts` 回傳 `"_"` 佔位，CI 也會用 `test-fixtures/empty-site-data` 建置一次確認空站可以建。
+文章頁包含 metadata（canonical、OG、Twitter）、閱讀進度、系列導覽、目錄、內文、相關文章（同系列權重 3，同 Topic 權重 2，每個共同 Tag +1，取 3 篇）、上一篇／下一篇、分享按鈕、回報錯誤的連結（有 `FEEDBACK_REPO` 時）、giscus 留言。封存文章不出現在列表、sitemap、feed 與搜尋中；轉址頁也不進 sitemap。沒有任何文章時，`static-params.ts` 回傳 `"_"` 佔位，CI 也會用 `test-fixtures/empty-site-data` 建置一次確認空站可以建。
 
 **Markdown 渲染**（`content/markdown.ts` 的 `renderMarkdown`）：Marked 加 Shiki（21 種語言，雙主題，模組頂層 await）。原始 HTML 一律跳脫；不允許的連結變純文字，不允許的圖片 src 為空；外部連結加 `target="_blank" rel="noopener noreferrer"`；段落中只有一張有 alt 的圖時輸出 `figure`；`images/` 改寫成 `${basePath}/images/`；h2／h3 的 id 來自 `headings.ts` 的 `slugger()`（保留中日韓字元，重複加 `-2`），目錄用同一套規則。網址政策在 `content/url-policy.ts`。註腳、提示框與 `mermaid` 區塊來自 `content/article-syntax.ts`（CMS 有逐字複本）；圖表從 `diagrams.json` 取 SVG，找不到就丟錯。
 
@@ -323,7 +323,7 @@ stateDiagram-v2
 
 **發布按鈕**：`publish-checks.ts` 的警告（沒有 tag、圖片缺 alt、標題超過 60 字、`http://` 連結、原始 HTML、TODO、cover 不在文中）只要求確認，不擋發布。`urlProblems` 有問題時停用按鈕。發布走同一個 DraftSync 佇列，成功顯示「已發布第 N 版」並提醒到「網站發布」頁更新網站。
 
-**未發布的修改**：已發布的文章載入時讀一次最新的已發布版本（`GET .../published`），發布後再讀一次。`published-diff.ts` 比較它和編輯器裡的內容，不同時列出改了哪些欄位，並可展開內文的逐行差異。
+**未發布的修改**：已發布的文章載入時讀一次最新的已發布版本（`GET .../published`），發布後再讀一次。`published-diff.ts` 比較它和編輯器裡的內容，不同時列出改了哪些欄位，並可展開內文的逐行差異（`line-diff.ts`、`diff-view.tsx`）。
 
 **預覽**（`preview.ts`）是 `frontend/src/content/markdown.ts` 的手寫鏡像：同樣 21 種語言（Shiki 依語言延遲載入）、figure、外部連結標記、跳脫原始 HTML，註腳與提示框用 `article-syntax.ts` 的複本。草稿有 `mermaid` 區塊時才動態載入 Mermaid，在瀏覽器算繪。`images/<id>` 只在輸出的 HTML 中改寫成 `/api/images/<id>`。
 
@@ -420,7 +420,7 @@ cms/src/
   main.tsx          hash router、登入閘門
   api.ts            fetch 包裝與 wire type
   draft-sync.ts     自動儲存佇列
-  editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、cover.ts、snapshot-panel.tsx、published-diff.ts
+  editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
   article-list.tsx、taxa-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx
   url-policy.ts     frontend 的逐字複本
 frontend/

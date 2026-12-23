@@ -259,6 +259,28 @@ header nav form {
   display: none;
 }
 
+.search-shortcut {
+  display: none;
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  translate: 0 -50%;
+  padding: 0 6px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+/* Where there is likely a keyboard, and room beside the placeholder. */
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  header form:not(:focus-within) .search-shortcut {
+    display: block;
+  }
+}
+
 /* Narrow screens: one row, where the search box is an icon that covers the row while in use. The search page
    has no other box, so there it stays open on a second row. */
 @media (max-width: 480px) {
@@ -1262,6 +1284,15 @@ pre {
   margin-top: var(--space-6);
   padding-top: var(--space-6);
   border-top: 1px solid var(--border);
+}
+
+.report {
+  margin: var(--space-4) 0 0;
+}
+
+.report a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .comments > p {

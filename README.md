@@ -107,6 +107,7 @@ Fork 後不需要改程式，只要設定以下項目（從 Fork 到發布第一
 | repo 的 Actions variable `CONTENT_REPO`（選用） | 內容 repo 不叫 `<fork 名稱>-content` 時才需要 |
 | repo 的 Actions variables `GISCUS_REPO_ID`、`GISCUS_CATEGORY_ID`（選用） | 從 <https://giscus.app> 取得；沒設定就不顯示留言 |
 | repo 的 Actions variable `PINNED_GITHUB_USER`（選用） | 你的 GitHub 帳號名稱；文章頁以外的每一頁會顯示它的釘選專案 |
+| repo 的 Actions variable `FEEDBACK_REPO`（選用） | 文章底部「到 GitHub 回報」連結開 issue 的 repo；預設是這個 fork，但要是公開的而且開啟了 Issues |
 | `backend/.env` 的 `DEPLOY_REPO` | 你的 fork，例如 `you/personal-blog` |
 
 預設做法是 CMS 跑在本機，網站部署到 GitHub Pages。API 發布與 GitHub App 認證見 [`docs/portable-cms.md`](docs/portable-cms.md)。把 CMS 放到雲端見 [`docs/cloud-ec2.md`](docs/cloud-ec2.md)（作者使用的 EC2 與 Cloudflare）或 [`docs/cloud-tailscale.md`](docs/cloud-tailscale.md)，兩者共用的部署參考是 [`docs/cms-deployment.md`](docs/cms-deployment.md)。
@@ -266,6 +267,7 @@ A fork needs no code changes, only these settings ([`docs/fork-and-deploy.md`](d
 | Actions variable `CONTENT_REPO` (optional) | Only when the content repo is not named `<fork name>-content` |
 | Actions variables `GISCUS_REPO_ID`, `GISCUS_CATEGORY_ID` (optional) | From <https://giscus.app>; without them the site has no comments |
 | Actions variable `PINNED_GITHUB_USER` (optional) | Your GitHub login; every page except articles lists its pinned repositories |
+| Actions variable `FEEDBACK_REPO` (optional) | The repository where the report-a-mistake link under each article opens an issue; defaults to this fork if it is public and has Issues on |
 | `DEPLOY_REPO` in `backend/.env` | Your fork, e.g. `you/personal-blog` |
 
 The default setup runs the CMS locally and deploys the public site to GitHub Pages. See [`docs/portable-cms.md`](docs/portable-cms.md) for API publishing and GitHub App authentication. To run the CMS on a cloud host, see [`docs/cloud-ec2.md`](docs/cloud-ec2.md) (the author's EC2 and Cloudflare setup) or [`docs/cloud-tailscale.md`](docs/cloud-tailscale.md); [`docs/cms-deployment.md`](docs/cms-deployment.md) covers what both share.

@@ -49,6 +49,44 @@ test("an article ends with a card of who wrote it", async ({ page }) => {
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
+test("a reader can report a mistake in an article as a GitHub issue", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  const url = new URL((await page.getByRole("link", { name: "到 GitHub 回報" }).getAttribute("href"))!);
+  expect(url.origin + url.pathname).toBe("https://github.com/example/personal-blog/issues/new");
+  expect(url.searchParams.get("body")).toContain("https://example.com/personal-blog/posts/");
+});
+
+test("Ctrl+K moves to the search box from anywhere on the page, which shows the shortcut while empty", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  const box = page.getByRole("searchbox", { name: "搜尋文章" });
+  const hint = page.locator(".search-shortcut");
+  await expect(hint).toHaveText("Ctrl K");
+  await expect(hint).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 600));
+  await page.keyboard.press("Control+k");
+  await expect(box).toBeFocused();
+  await expect(hint).toBeHidden();
+  await page.keyboard.type("API");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("Next"); // the earlier words were selected
+  await expect(box).toHaveValue("Next");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(hint).toBeHidden();
+});
+
+test("on a Mac ⌘+K moves to the search box, and Ctrl+K keeps its own meaning", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "platform", { value: "MacIntel" }));
+  await page.goto(FASTAPI_POST);
+  const box = page.getByRole("searchbox", { name: "搜尋文章" });
+  await expect(page.locator(".search-shortcut")).toHaveText("⌘K");
+  await page.keyboard.press("Control+k");
+  await expect(box).not.toBeFocused();
+  await page.keyboard.press("Meta+k");
+  await expect(box).toBeFocused();
+});
+
 test("an article shows the author's excerpt under its title", async ({ page }) => {
   await page.goto("posts/01K7R6F2M8KD4S9V1YCX3BNQWE/");
   await expect(page.locator("h1 + .article-subtitle")).toHaveText("自建 CMS 系列的第一篇：先決定什麼不做。");
