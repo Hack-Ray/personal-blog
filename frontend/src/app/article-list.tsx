@@ -4,12 +4,13 @@ import type { PublishedArticle } from "../content/model.ts";
 import { bannerOf, coverOf, excerptOf, hueOf, initialOf, thumbnailOf } from "../content/card.ts";
 import { postPath } from "../content/queries.ts";
 import { BASE_PATH } from "../site.ts";
+import { NoArticles } from "./empty-state.tsx";
 import { PostDate } from "./post-date.tsx";
 
 function ArticleMeta({ article }: { article: PublishedArticle }) {
   return (
     <p className="meta">
-      <PostDate date={article.publishedAt} />
+      <PostDate date={article.publishedAt} relative />
       <Link href={`/topics/${article.topic.slug}/`} className="tag-chip topic">
         {article.topic.name}
       </Link>
@@ -35,6 +36,7 @@ export function Thumbnail({ article }: { article: PublishedArticle }) {
 
 /** With `grid`, wide screens show two columns of cards, and pinned articles across both. */
 export function ArticleList({ articles, showPinned = false, grid = false }: { articles: PublishedArticle[]; showPinned?: boolean; grid?: boolean }) {
+  if (articles.length === 0) return <NoArticles />;
   return (
     <ul className={grid ? "article-list article-grid" : "article-list"}>
       {articles.map((a, i) => {

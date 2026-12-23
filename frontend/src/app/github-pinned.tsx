@@ -1,4 +1,5 @@
-import { readGitHubPinned } from "../content/github-pinned.ts";
+import { readGitHubPinned, type RepoLanguage } from "../content/github-pinned.ts";
+import { PostDate } from "./post-date.tsx";
 
 function GitHubMark() {
   return (
@@ -24,6 +25,17 @@ function StarIcon() {
   );
 }
 
+/** The repository's languages by share of code; what is left of the bar is all its other languages. */
+function LanguageBar({ languages }: { languages: RepoLanguage[] }) {
+  return (
+    <span className="language-bar" title={languages.map((l) => `${l.name} ${l.percent.toFixed(1)}%`).join("、")} aria-hidden="true">
+      {languages.map((l) => (
+        <span key={l.name} style={{ width: `${l.percent}%`, backgroundColor: l.color ?? undefined }} />
+      ))}
+    </span>
+  );
+}
+
 export function GitHubPinned() {
   const pinned = readGitHubPinned();
   if (!pinned) return null;
@@ -36,12 +48,13 @@ export function GitHubPinned() {
       <ul>
         {pinned.repos.map((repo) => (
           <li key={repo.url}>
-            <a className="repo-card" href={repo.url} rel="noopener">
+            <a className="repo-card" href={repo.url} rel="noopener" title={repo.description ?? undefined}>
               <span className="repo-name">
                 <RepoIcon />
                 {repo.name}
               </span>
               {repo.description && <span className="repo-desc">{repo.description}</span>}
+              {repo.languages.length > 0 && <LanguageBar languages={repo.languages} />}
               <span className="repo-meta">
                 {repo.language && (
                   <span className="repo-language">
@@ -53,6 +66,11 @@ export function GitHubPinned() {
                   <StarIcon />
                   {repo.stars}
                 </span>
+                {repo.pushedAt && (
+                  <span>
+                    更新於 <PostDate date={new Date(repo.pushedAt)} relative />
+                  </span>
+                )}
               </span>
             </a>
           </li>

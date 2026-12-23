@@ -3,6 +3,7 @@ import { loadSiteContent } from "../../content/load.ts";
 import type { PublishedArticle } from "../../content/model.ts";
 import { archive, postPath, published } from "../../content/queries.ts";
 import { absoluteUrl, TIME_ZONE } from "../../site.ts";
+import { NoArticles } from "../empty-state.tsx";
 import { type ArchiveYears, SortableList } from "./sortable-list.tsx";
 
 export const metadata: Metadata = { title: "歸檔", alternates: { canonical: absoluteUrl("/archive/") } };
@@ -31,7 +32,7 @@ export default function ArchivePage() {
     <>
       <h1>歸檔</h1>
       {articles.length === 0 ? (
-        <p>還沒有任何文章。</p>
+        <NoArticles />
       ) : (
         <SortableList years={years(articles)} />
       )}

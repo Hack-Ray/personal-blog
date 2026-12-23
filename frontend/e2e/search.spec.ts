@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { pickTheme } from "./theme.ts";
 import { article, content } from "../test-fixtures/search.ts";
+import type { Slug } from "../src/content/model.ts";
 import { buildSearchAssets, type SearchAssets } from "../src/content/search-assets.ts";
 
 function gate() {
@@ -237,4 +238,56 @@ test("results that arrive after the page move nothing the reader sees", async ({
   await expect(page.locator(".article-list li").first()).toBeVisible();
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThan(0.02);
+});
+
+test("search results can be narrowed to one topic, until a new query has none in it", async ({ page }) => {
+  const assets = buildSearchAssets(content(
+    article("a", 2026, { title: "Needle one" }),
+    article("b", 2026, { title: "Needle two" }),
+    article("c", 2026, { title: "Needle three", topic: { slug: "frontend" as Slug, name: "Frontend" } }),
+  ));
+  await mockSearch(page, assets, (route, json) => route.fulfill({ contentType: "application/json", body: json }));
+  await page.goto("search/?q=needle");
+  const filter = page.getByRole("group", { name: "依主題篩選結果" });
+  const results = page.locator("main .article-list li");
+  await expect(filter.getByRole("button")).toHaveText(["全部3", "Backend2", "Frontend1"]);
+  await filter.getByRole("button", { name: /Frontend/ }).click();
+  await expect(filter.getByRole("button", { pressed: true })).toHaveText("Frontend1");
+  await expect(results).toHaveCount(1);
+  await expect(page.locator("main [role=status]")).toHaveText("1 篇符合");
+  await page.getByRole("searchbox").first().fill("needle t");
+  await expect(results).toHaveCount(1);
+  await page.getByRole("searchbox").first().fill("needle one");
+  await expect(results).toHaveText(/Needle one/);
+  await expect(filter).toHaveCount(0);
+});
+
+test("the search box offers earlier searches, by keyboard too, until they are cleared", async ({ page }) => {
+  await page.goto("");
+  const box = page.getByRole("searchbox").first();
+  const recent = page.locator(".recent-searches");
+  await box.focus();
+  await expect(recent).toHaveCount(0);
+  await box.fill("fastapi");
+  await page.locator(".search-preview li a").first().click();
+  await expect(page).toHaveURL(/\/posts\//);
+  await page.goto("search/?q=static");
+  await page.locator("main .article-list li a").first().click();
+  await expect(page).toHaveURL(/\/posts\//);
+
+  await box.focus();
+  await expect(recent.locator("li")).toHaveText(["static", "fastapi"]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(box).toHaveValue("fastapi");
+  await expect(box).toBeFocused();
+  await expect(page.locator(".search-preview li a").first()).toBeVisible();
+
+  await box.fill("");
+  await recent.getByRole("button", { name: "清除" }).click();
+  await expect(recent).toHaveCount(0);
+  await page.reload();
+  await box.focus();
+  await expect(recent).toHaveCount(0);
 });
