@@ -53,7 +53,7 @@ export function checkFork({ repo, pages, variables, secrets, content }) {
   else if (!variables.GISCUS_REPO && !repo.has_discussions) add("error", "設定了 giscus，但 fork 沒有開啟 Discussions：Settings → General → Features");
   else add("ok", "giscus 已設定");
 
-  if (!variables.FEEDBACK_REPO && !repo.has_issues) add("note", "fork 沒有開啟 Issues，所以文章底部沒有回報錯誤的連結，Token 到期提醒也無法開 issue");
+  if (!repo.has_issues) add("note", "fork 沒有開啟 Issues，所以 workflow 無法開 issue 提醒部署失敗或 token 到期；沒有設定 FEEDBACK_REPO 時，文章底部也沒有回報錯誤的連結");
   if (!variables.GOOGLE_SITE_VERIFICATION) add("note", "沒有設定 GOOGLE_SITE_VERIFICATION（用 DNS 驗證 Search Console 時不需要）");
   return results;
 }
@@ -76,6 +76,7 @@ function readState(name) {
     api(`repos/${name}/actions/variables?per_page=30`).variables.map((v) => [v.name, v.value]),
   );
   const contentRepo = contentRepoOf(repo.full_name, variables);
+  const branch = variables.CONTENT_BRANCH ? `?ref=${encodeURIComponent(variables.CONTENT_BRANCH)}` : "";
   const content = api(`repos/${contentRepo}`, { optional: true });
   return {
     repo,
@@ -84,7 +85,7 @@ function readState(name) {
     secrets: api(`repos/${name}/actions/secrets?per_page=100`).secrets.map((s) => s.name),
     content: content && {
       private: content.private,
-      hasManifest: api(`repos/${contentRepo}/contents/manifest.json`, { optional: true }) !== null,
+      hasManifest: api(`repos/${contentRepo}/contents/manifest.json${branch}`, { optional: true }) !== null,
     },
   };
 }

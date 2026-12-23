@@ -45,7 +45,7 @@
 | Variable | `CONTENT_REPO` | 內容 repo 的 `owner/name` | 內容 repo 不叫 `<fork 名稱>-content` 時 |
 | Variable | `GISCUS_REPO_ID`、`GISCUS_CATEGORY_ID` | 從 <https://giscus.app> 取得，見下方 | 要留言功能時 |
 | Variable | `GISCUS_REPO`、`GISCUS_CATEGORY` | 預設是這個 fork 與 `Announcements` | 不同時 |
-| Variable | `FEEDBACK_REPO` | 文章底部「到 GitHub 回報」連結開 issue 的 repo（`owner/name`），預設是這個 fork；fork 是私人的或沒有開啟 Issues 時不顯示連結 | 要收在別的 repo 時 |
+| Variable | `FEEDBACK_REPO` | 文章底部「到 GitHub 回報」連結開 issue 的 repo（`owner/name`），預設是這個 fork；fork 是私人的或沒有開啟 Issues 時不顯示連結。`security.txt` 也用這個 repo（[`site-domain.md`](site-domain.md)） | 要收在別的 repo 時 |
 | Variable | `GOOGLE_SITE_VERIFICATION` | Search Console「HTML 標記」驗證方式給的 `<meta name="google-site-verification">` 標籤中 `content` 的值，見下方 | 要在 Google Search Console 登錄網站時 |
 | Variable | `PINNED_GITHUB_USER` | GitHub 帳號名稱（login）。文章頁以外的每一頁都會顯示這個帳號的釘選專案，每次部署時更新 | 選用；不設定就不顯示 |
 

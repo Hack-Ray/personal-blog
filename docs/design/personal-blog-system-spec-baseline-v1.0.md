@@ -351,7 +351,7 @@ Article (stable doc_id)
 | 廣告 | 是否放置 Google AdSense、放在哪裡（第 3.3 節）。 |
 | 圖片 | 圖片 Bytes 移到 Object Storage 的時機（第 8.1 節）。建議的門檻（尚未確認）：`SELECT pg_size_pretty(pg_total_relation_size('image_data'))` 超過 1 GB，或一次備份超過 10 分鐘。公開網站也包含同一批圖片，而 GitHub Pages 的網站上限是 1 GB，所以 `deploy-alert.yml` 在網站超過 700 MB 時開的 issue 會先提醒。 |
 | 建置 | Incremental Build 與 GitHub Pages 全站部署的協作方式。2026-12-23 以 1,000 篇產生的文章量測（4 核心的雲端開發機，文章共用範例圖片）：`npm run build` 共 19 秒，產生 1,195 頁、183 MB。以這個規模不需要 Incremental Build；真實文章的圖片與分享圖較多，會更慢、更大，先碰到的會是 Pages 的 1 GB 上限。`deploy-alert.yml` 會在每次部署的摘要列出 build 秒數。 |
-| 字型 | 是否改用網站自己提供的中文字型。目前依序用各系統內建的字型，不下載。2026-12-23 量測 Google Fonts 分片的 Noto Sans TC：範例首頁用到 156 個中文字，一種字重要多下載 9 個檔案、約 590 KB，粗體再加一份。建議維持系統字型（尚未確認）。 |
+| 字型 | 是否改用網站自己提供的中文字型。目前依序用各系統內建的字型，不下載。2026-12-23 量測 Google Fonts 分片的 Noto Sans TC：範例首頁用到 156 個中文字，一種字重要多下載 9 個檔案、約 590 KB，粗體再加一份。用 Lighthouse 手機模擬（各 5 次取中位數、本機伺服器、沒有壓縮）比較，首頁的 LCP 從 1.2 秒變成 2.25 秒，文章頁從 1.35 秒變成 2.4 秒；其中一部分來自約 240 KB 的 `@font-face` 規則，壓縮後會小一些。建議維持系統字型（尚未確認）。 |
 
 ## 13. 文件維護規則
 

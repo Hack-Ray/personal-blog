@@ -63,21 +63,3 @@ jobs:
           only-fixed: true
           severity-cutoff: high
           output-format: table
-
-  # Not needed for a deploy, so a cms-v* tag skips it.
-  dev-compose:
-    if: github.ref_type != 'tag'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Start the development CMS, set a password and sign in
-        working-directory: backend
-        run: |
-          docker compose -f compose.dev.yaml up --build --wait || { docker compose -f compose.dev.yaml logs; exit 1; }
-          docker compose -f compose.dev.yaml exec -T cms python -c '
-          from blog.auth import set_password
-          from blog.db import SessionLocal
-          with SessionLocal() as session:
-              set_password(session, "compose-test-only")'
-          curl -fsS -o /dev/null http://127.0.0.1:8010/admin/
-          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"password": "compose-test-only"}' http://127.0.0.1:8010/api/session

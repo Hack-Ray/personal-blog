@@ -151,7 +151,7 @@ git diff --name-only <舊 tag> <新 tag> -- backend/migrations/versions
     <舊 image> scripts/restore.sh /backup/<部署前的備份>.dump --env --yes
   ```
 
-  部署之後寫的內容不在這份備份裡，會消失。`restore.sh` 會先把目前的資料另外備份，之後仍可以從那份備份取回。`cloud-restore.sh` 用的是目前容器的 image，還原後會再套用新的 migration，所以不能用在這裡。
+  要選**升級那次**部署做的備份：之後每次部署（包括失敗的）也會備份，那些已經是新的 schema。部署之後寫的內容不在這份備份裡，會消失。`restore.sh` 會先把目前的資料另外備份，之後仍可以從那份備份取回。`cloud-restore.sh` 用的是目前容器的 image，還原後會再套用新的 migration，所以不能用在這裡。
 
 以上行為以本機的 PostgreSQL 確認過（失敗時的交易、舊程式遇到新 schema 的錯誤），整個流程還沒有在主機上演練。本機的 CMS 見 [`local-setup.md`](local-setup.md) 第 11 節。
 
