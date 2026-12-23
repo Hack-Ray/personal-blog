@@ -15,7 +15,7 @@ import { PostDate } from "./post-date.tsx";
 import { ScrollToTop } from "./scroll-to-top.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
 
-// globals.css keeps content out of the unsafe areas.
+// styles/base.css keeps content out of the unsafe areas.
 export const viewport: Viewport = { viewportFit: "cover" };
 
 export function generateMetadata(): Metadata {

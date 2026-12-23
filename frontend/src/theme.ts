@@ -3,7 +3,7 @@ export type Theme = "system" | "light" | "dark";
 const KEY = "theme";
 export const THEMES: Theme[] = ["system", "light", "dark"];
 export const THEME_LABEL: Record<Theme, string> = { system: "跟隨系統", light: "淺色", dark: "深色" };
-/** The page background (--bg in globals.css) per theme, for the mobile browser bar. */
+/** The page background (--bg in styles/tokens.css) per theme, for the mobile browser bar. */
 export const THEME_COLOR = { light: "#ffffff", dark: "#12181b" } as const;
 export const THEME_COLOR_MEDIA = { light: "(prefers-color-scheme: light)", dark: "(prefers-color-scheme: dark)" } as const;
 

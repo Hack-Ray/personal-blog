@@ -1,0 +1,648 @@
+/* The home page's opening: the site icon, name, description and the two places to go next. */
+.hero {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+  padding: var(--space-6) var(--space-5);
+  background: var(--accent-soft);
+  border-radius: var(--radius-lg);
+}
+
+.hero > img {
+  flex: none;
+}
+
+.hero > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hero h1 {
+  margin: 0;
+}
+
+.hero p {
+  margin: var(--space-2) 0 0;
+}
+
+.hero .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 480px) {
+  .hero {
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .hero > img {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+.site-intro {
+  color: var(--muted);
+  font-size: 1.1em;
+  text-wrap: pretty;
+}
+
+.article-list {
+  list-style: none;
+  padding: 0;
+}
+
+.article-list li {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Two columns of cards on wide screens. */
+@media (min-width: 700px) {
+  .article-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .article-grid li {
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+
+  .article-list.article-grid .pinned-card {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .article-grid li:not(.pinned-card) .post-link {
+    font-weight: 600;
+  }
+
+  .article-grid .thumbnail {
+    order: -1;
+    width: 100%;
+    margin: 0;
+    aspect-ratio: 16 / 9;
+    border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  }
+
+  .article-grid li:not(.pinned-card) > div {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .article-grid .article-card::before,
+  .article-grid .post-link::after {
+    inset: -1px;
+  }
+
+  /* The last of an odd number has the row to itself, with its image at the side. */
+  .article-grid > :nth-child(odd of :not(.pinned-card)):last-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+
+  .article-grid > :nth-child(odd of :not(.pinned-card)):last-child .thumbnail {
+    order: 0;
+    align-self: stretch;
+    width: 40%;
+    border-radius: 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0;
+  }
+}
+
+.article-list li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A name without spaces may be longer than the screen or its card. */
+.article-list,
+.taxon-index,
+.archive-list,
+.series {
+  overflow-wrap: anywhere;
+}
+
+/* The title link stretches over the whole card; topic and tag links sit above it. */
+.article-card {
+  position: relative;
+  isolation: isolate;
+}
+
+/* The hover surface and the link over it. They reach past the text on both sides and over the 1px border below. */
+.article-card::before,
+.article-card .post-link::after {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--space-3)) -1px;
+}
+
+.article-card::before {
+  z-index: -1;
+  background: var(--code-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .article-card:hover {
+    border-bottom-color: transparent;
+  }
+
+  .article-card:hover::before {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .article-card,
+    .article-card::before {
+      transition: 0.15s ease;
+      transition-property: transform, opacity, border-color, box-shadow;
+    }
+
+    .article-card:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Keep covering the 2px the card lifted from, or a pointer there would drop it and lift it again. */
+    .article-card:hover::before,
+    .article-card:hover .post-link::after {
+      bottom: -3px;
+    }
+  }
+}
+
+.article-card:hover .post-link {
+  color: var(--link);
+}
+
+.article-card .meta a {
+  position: relative;
+  z-index: 1;
+}
+
+.article-list .meta {
+  margin: var(--space-1) 0;
+}
+
+.article-card .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+a.tag-chip:not(.topic):hover {
+  color: var(--link);
+}
+
+a.tag-chip:hover {
+  border-color: currentColor;
+}
+
+.tag-chip.topic {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.article-list .snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: var(--space-1) 0;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+}
+
+.thumbnail {
+  flex: none;
+  width: 160px;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin-top: var(--space-1);
+}
+
+/* Holds the image's place until it has loaded. */
+.thumbnail,
+.banner,
+.article-cover {
+  background-color: var(--code-bg);
+}
+
+.thumbnail-letter {
+  display: grid;
+  place-content: center;
+  color: light-dark(oklch(0.42 0.1 var(--hue)), oklch(0.85 0.09 var(--hue)));
+  background-color: light-dark(oklch(0.93 0.04 var(--hue)), oklch(0.3 0.05 var(--hue)));
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (max-width: 480px) {
+  .thumbnail {
+    width: 96px;
+  }
+}
+
+.topic-chip {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  color: var(--accent);
+  font-size: 0.85em;
+  font-weight: 600;
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+}
+
+.topic-chip:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.tag-chip {
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 0.8em;
+  line-height: 1.8;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.taxon-tabs {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.taxon-tabs a[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.taxon-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+}
+
+.taxon-index :is(a, button) {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.taxon-index button {
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* One row that scrolls sideways: topics join while older years load, and a second row would push the results down.
+   The padding keeps focus rings inside the scroll box. */
+.topic-filter {
+  flex-wrap: nowrap;
+  margin: 10px -6px;
+  padding: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.taxon-index button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.taxon-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.taxon-cards a {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.taxon-cards a:hover {
+  border-color: var(--accent);
+}
+
+.taxon-cards a > span:first-child {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.taxon-cards a > span:first-child .meta {
+  flex: none;
+}
+
+.start-series {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-series li {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.start-series h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: baseline;
+  margin: 0 0 var(--space-1);
+  font-size: 1em;
+}
+
+.start-series h3 .meta {
+  font-weight: 400;
+}
+
+.start-series p {
+  margin: 0;
+}
+
+/* A pinned article on the home page: always on a surface, with its image across the top. */
+.article-list .pinned-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin-bottom: var(--space-4);
+  padding: 0;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* The card has its own surface; this only keeps the pointer on it while it lifts. */
+.pinned-card::before {
+  background: none;
+  box-shadow: none;
+}
+
+.pinned-card::before,
+.pinned-card .post-link::after {
+  inset-inline: -1px;
+  top: -1px;
+}
+
+.pinned-card > div {
+  padding: var(--space-4) var(--space-5);
+}
+
+.pinned-card .post-link {
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pinned-card .banner {
+  order: -1;
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+}
+
+@media (hover: hover) {
+  .article-list .pinned-card:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-1);
+  }
+}
+
+.pin-badge {
+  margin-right: var(--space-2);
+  padding: 1px var(--space-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.75em;
+  vertical-align: 2px;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.pagination ol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagination li {
+  min-width: 1.5em;
+  text-align: center;
+}
+
+.pagination li a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius);
+}
+
+.pagination li a:hover {
+  background: var(--code-bg);
+}
+
+.pagination [aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* The numbers get a line of their own above the buttons. */
+@media (max-width: 600px) {
+  .pagination ol {
+    flex: 1 0 100%;
+    order: -1;
+    justify-content: center;
+    gap: 0;
+  }
+}
+
+.archive-sort {
+  font-size: 0.875rem;
+}
+
+/* A line down each year, with a dot at every month. */
+.archive-year h2 {
+  margin-bottom: var(--space-2);
+  font-size: var(--step-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-year > div {
+  position: relative;
+  margin-left: 5px;
+  padding: 0 0 var(--space-4) var(--space-5);
+  border-left: 2px solid var(--border);
+}
+
+.archive-year > div::before {
+  content: "";
+  position: absolute;
+  top: 0.35em;
+  left: -7px;
+  border: 6px solid var(--accent);
+  border-radius: 50%;
+}
+
+.archive-year h3 {
+  margin: 0;
+}
+
+.year-nav a {
+  gap: var(--space-1);
+}
+
+.year-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.archive-list {
+  margin: var(--space-1) 0 0;
+  list-style: none;
+  padding: 0;
+}
+
+.archive-list li {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-1) 0;
+}
+
+.archive-list time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-state {
+  margin: var(--space-6) 0;
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.empty-state svg {
+  color: var(--accent);
+}
+
+.empty-state p {
+  margin: var(--space-2) 0 0;
+}
+
+.empty-state a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.empty-state-title {
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
+.not-found {
+  align-items: center;
+}
+
+.hero .not-found-code {
+  flex: none;
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(4rem, 14vw, 7rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.not-found-search {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 400px;
+  margin-top: var(--space-4);
+}
+
+.not-found-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .not-found {
+    align-items: stretch;
+  }
+}

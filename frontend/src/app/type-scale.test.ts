@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { siteCss as css } from "../../test-fixtures/site-css.ts";
 
-const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 const steps = new Map([...css.matchAll(/--(step-\d+): clamp\(([\d.]+)rem, ([\d.]+)rem \+ ([\d.]+)vw, ([\d.]+)rem\);/g)].map((m) => [m[1]!, m.slice(2).map(Number)]));
 
 const px = (step: string, viewport: number) => {

@@ -5,7 +5,7 @@ import { useEffect } from "react";
 const GAP = 16;
 
 /**
- * Puts the footnotes in the margin beside their references where the window has room (the same width as in globals.css).
+ * Puts the footnotes in the margin beside their references where the window has room (the same width as in styles/article.css).
  * They stay one list at the end of the article for screen readers, narrow windows, paper and readers without scripts.
  */
 export function Sidenotes({ html }: { html: string }) {

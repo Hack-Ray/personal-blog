@@ -1,0 +1,105 @@
+/* Anchors and focused elements stop below the sticky nav. Not scroll-padding on html: the nav sits inside
+   that padding, so typing in its search box would scroll the page up. */
+main,
+main * {
+  scroll-margin-top: calc(var(--nav-height) + var(--space-4));
+}
+
+/* A name without spaces may be longer than the screen. */
+main {
+  overflow-wrap: break-word;
+}
+
+/* The page runs to the screen's edges (viewport-fit=cover in layout.tsx), so the env() insets here and on
+   what is fixed to the sides or the bottom keep content clear of a phone's notch and home indicator. */
+body {
+  margin: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  color: var(--fg);
+  background: var(--bg);
+  /* Latin from the system UI font; CJK from each platform's Traditional Chinese face, so Windows never falls back to a serif. */
+  font-family: system-ui, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+  line-height: 1.7;
+  /* A thin gap between Chinese and Latin letters or digits, in browsers that support it. The text itself stays as written. */
+  text-autospace: normal;
+}
+
+h1 {
+  font-size: var(--step-3);
+}
+
+h2 {
+  font-size: var(--step-2);
+}
+
+h3 {
+  font-size: var(--step-1);
+}
+
+/* Even out heading lines and keep a lone word off a paragraph's last line. */
+:is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--link);
+}
+
+::selection {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+mark {
+  color: var(--fg);
+  background: var(--mark);
+  border-radius: 2px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* The browser's own grey is too faint on the dark theme's fields. */
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
