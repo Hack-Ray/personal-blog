@@ -71,11 +71,38 @@ test("the older and newer article are cards side by side, and stacked on a phone
   expect(below.x).toBe(above.x);
 });
 
+test("related articles are cards that show a cover where the article has one", async ({ page }) => {
+  await page.goto("posts/01K7R6F2M8KD4S9V1YCX3BNQWE/");
+  const card = page.getByRole("region", { name: "相關文章" }).getByRole("link", { name: "用 FastAPI 打造個人部落格的後端" });
+  const image = card.locator("img");
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await card.click();
+  await expect(page).toHaveURL(new RegExp(FASTAPI_POST));
+});
+
+test("profile links show the site's icon and keep their text as the name", async ({ page }) => {
+  await page.goto("about/");
+  for (const area of [page.locator(".links"), page.locator("footer")]) {
+    const link = area.getByRole("link", { name: "GitHub", exact: true });
+    await expect(link.locator("svg")).toBeVisible();
+    await expect(link).toHaveText("GitHub");
+  }
+});
+
 test("a reader can report a mistake in an article as a GitHub issue", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const url = new URL((await page.getByRole("link", { name: "到 GitHub 回報" }).getAttribute("href"))!);
   expect(url.origin + url.pathname).toBe("https://github.com/example/personal-blog/issues/new");
   expect(url.searchParams.get("body")).toContain("https://example.com/personal-blog/posts/");
+});
+
+test("pointing at the search box downloads the search metadata before it has the focus", async ({ page }) => {
+  await page.goto("./");
+  const metadata = page.waitForRequest(/\/search-metadata\.json$/);
+  await page.getByRole("searchbox", { name: "搜尋文章" }).hover();
+  await metadata;
+  await expect(page.getByRole("searchbox", { name: "搜尋文章" })).not.toBeFocused();
 });
 
 test("Ctrl+K moves to the search box from anywhere on the page, which shows the shortcut while empty", async ({ page }) => {

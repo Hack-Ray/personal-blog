@@ -69,11 +69,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function NeighborCard({ article, rel, label }: { article: PublishedArticle; rel: "prev" | "next"; label: string }) {
+function Thumbnail({ article }: { article: PublishedArticle }) {
   const image = coverOf(article);
+  return image && <img src={`${BASE_PATH}/${thumbnailOf(image)}`} alt="" loading="lazy" />;
+}
+
+function NeighborCard({ article, rel, label }: { article: PublishedArticle; rel: "prev" | "next"; label: string }) {
   return (
     <Link href={postPath(article)} rel={rel}>
-      {image && <img src={`${BASE_PATH}/${thumbnailOf(image)}`} alt="" loading="lazy" />}
+      <Thumbnail article={article} />
       <span>
         <span className="meta">{label}</span>
         {article.title}
@@ -144,7 +148,10 @@ export default async function PostPage({ params }: Props) {
           <ul>
             {relatedArticles.map((r) => (
               <li key={r.docId}>
-                <Link href={postPath(r)}>{r.title}</Link>
+                <Link href={postPath(r)}>
+                  <Thumbnail article={r} />
+                  <span>{r.title}</span>
+                </Link>
               </li>
             ))}
           </ul>

@@ -645,7 +645,7 @@ esac
 class BuildTimesTest(unittest.TestCase):
     """Run the step that lists build times against a stub gh with one deploy per given time, newest first."""
 
-    def report(self, times):
+    def report(self, times, run_id=0):
         workflows = SCRIPT.parents[2] / ".github/workflows"
         # The step finds the build by the name GitHub gives this line.
         self.assertIn("\n      - run: npm run build\n", (workflows / "deploy.yml").read_text())
@@ -671,7 +671,7 @@ jq -r "$4" "$ROOT/$file.json"
 """)
             stub.chmod(0o755)
             summary = root / "summary.md"
-            env = {"PATH": f"{temp}:{os.environ['PATH']}", "ROOT": temp, "GH_REPO": "o/r", "RUN_ID": "0", "WORKFLOW_ID": "9"}
+            env = {"PATH": f"{temp}:{os.environ['PATH']}", "ROOT": temp, "GH_REPO": "o/r", "RUN_ID": str(run_id), "WORKFLOW_ID": "9"}
             env |= {"SHOWN": "10", "GITHUB_STEP_SUMMARY": str(summary)}
             result = subprocess.run(["bash", "-e", "-c", shell], env=env, capture_output=True, text=True)
             self.assertEqual((result.returncode, result.stderr), (0, ""))
@@ -685,6 +685,10 @@ jq -r "$4" "$ROOT/$file.json"
 
     def test_a_deploy_without_a_build_reports_nothing(self):
         self.assertEqual(self.report([None, 10, 10]), ([], ""))
+
+    def test_a_list_that_does_not_start_with_this_run_reports_nothing(self):
+        self.assertEqual(self.report([100, 10, 10, 10, 10], run_id=1), ([], ""))
+        self.assertEqual(self.report([]), ([], ""))
 
     def test_only_a_build_far_slower_than_usual_is_a_warning(self):
         for times, slow in (

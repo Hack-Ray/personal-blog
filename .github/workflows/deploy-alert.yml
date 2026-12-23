@@ -101,15 +101,15 @@ jobs:
           SHOWN: 10
         run: |
           runs=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs?branch=main&status=success&per_page=30" --jq '.workflow_runs[] | "\(.id) \(.html_url) \(.created_at)"')
+          if [ -z "$runs" ]; then exit 0; fi
           rows=()
           times=()
           while read -r id url created; do
             # A run that did not need to build has no such step.
-            seconds=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[] | select(.name == "build") | .steps[] | select(.name == "Run npm run build") | (.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)][0] // empty')
-            if [ -z "$seconds" ]; then
-              if [ "$id" = "$RUN_ID" ]; then exit 0; fi
-              continue
-            fi
+            seconds=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[] | select(.name == "build") | .steps[] | select(.name == "Run npm run build" and .started_at and .completed_at) | (.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)][0] // empty')
+            if [ -z "$seconds" ]; then continue; fi
+            # This run built nothing, or a newer one finished first.
+            if [ "${#rows[@]}" -eq 0 ] && [ "$id" != "$RUN_ID" ]; then exit 0; fi
             rows+=("| [${created%T*}]($url) | $seconds |")
             times+=("$seconds")
             if [ "${#rows[@]}" -ge "$SHOWN" ]; then break; fi
