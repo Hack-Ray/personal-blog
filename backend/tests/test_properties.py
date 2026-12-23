@@ -43,6 +43,7 @@ def test_an_accepted_slug_is_the_same_in_a_url_and_a_file_name(slug):
 
 
 @example(slug="a" * 78 + "-2", taken=0)
+@example(slug="a" * 77 + "-bb", taken=0)
 @given(slug=st.lists(WORDS, min_size=1).map("-".join).map(lambda s: s[: articles.SLUG_MAX_LENGTH].rstrip("-")), taken=st.integers(0, 120))
 def test_a_suggested_slug_is_valid_and_free(slug, taken):
     seen = []
