@@ -137,7 +137,7 @@
   - 閱讀進度與回到頂端：文章頁頂端有細進度條；捲動超過一個畫面高度後右下角出現回到頂端按鈕，使用者偏好減少動態時不使用平滑捲動。
   - 內文行長：文章內文的字級隨視窗寬度從 16px（480px 以下）放大到 18px（約 750px 以上），內容欄維持 720px，所以一行最多 40 個全形字。用字級而不是縮窄內文，讓文字、程式碼、表格與圖片左右對齊；不用 `ch`，因為它依各平台字型的「0」寬度，全形字則固定是 1em。程式碼是內文的 0.875 倍（手機 14px）。
   - 行高：內文 1.8、列表 1.7、表格與程式碼 1.6、標題 1.3；文章以外的介面維持 1.7。
-  - 標題留白：內文標題上方的空白比下方大，讓標題跟著它後面的段落；緊接在另一個標題之後或在內文開頭時不加大。
+  - 標題留白：內文標題上方的空白比下方大，讓標題跟著它後面的段落；緊接在另一個標題之後、在內文或提示框開頭時不加大。
   - 中英文混排：用 CSS `text-autospace` 在中文與英文字母、數字之間加細空隙，不改變文字內容，複製與搜尋不受影響；不支援的瀏覽器照原樣顯示。程式碼、圖表與註腳編號不加。
   - 程式碼字型：依序用各系統內建的等寬字型（`--font-mono`），不下載字型；關閉連字，`=>`、`!==` 照原本的字元顯示。中文字型排在 `monospace` 之後，因為它們的英文字母不等寬。
   - 外部連結：內文中 `http(s)://` 開頭、且不是本站網址的連結在新分頁開啟（`rel="noopener noreferrer"`），文字連結後加 ↗；只包住圖片的連結不加標記。
@@ -261,7 +261,7 @@
   - `e2e/a11y.spec.ts` 用 `@axe-core/playwright`（固定版本）對每頁以 WCAG 2 A/AA 規則檢查，淺色與深色主題各跑手機（390px）與電腦（1280px）寬度，違規數必須為 0，沒有停用任何規則。主題以 localStorage 的 `theme` 設定。
   - 鍵盤焦點外框全站只有一種：`globals.css` 的 `:focus-visible`（強調色、2px、外移 2px）；外框會被裁切或蓋到文字的元件改為內移。`e2e/site.spec.ts` 逐一按 Tab 檢查外框樣式與是否被裁切。
   - 觸控螢幕（`pointer: coarse`）上，分享按鈕、目錄、分頁、分類與標籤 chip 的可點範圍至少 44×44px，由 e2e 檢查；滑鼠操作時維持較緊湊的尺寸。
-  - `scripts/check-budget.ts` 讀 `out/`，加總每頁 HTML 與它引用的 JS、CSS 的位元組，超過預算就失敗並印出表格。預算是 2026-10-28 實測值加約 15%（進位到 KB）。首頁的 JavaScript 超過 95% 是 React 與 Next.js，網站自己的部分只有頁首搜尋、導覽、色彩模式與 404 的最新文章；瀏覽器測試檢查只有文章需要的程式（留言、分享、複製、目錄）沒有進到首頁。
+  - `scripts/check-budget.ts` 讀 `out/`，加總每頁 HTML 與它引用的 JS、CSS 的位元組，超過預算就失敗並印出表格。預算是 2026-10-28 實測值加約 15%（進位到 KB）。首頁的 JavaScript 超過 95% 是 React 與 Next.js，網站自己的部分只有頁首搜尋、導覽、色彩模式、換頁時的捲動位置與 404 的最新文章。首頁不需要的留言、分享、複製與目錄不在首頁 HTML 引用的程式裡，由瀏覽器測試檢查；首頁載入後，Next.js 會為連到文章的連結預先下載它們。
   - `scripts/lighthouse.ts` 啟動 `serve-out.sh`，用 Playwright 的 Chromium 對每頁以 Lighthouse 預設的手機設定跑 3 次，取各類別中位數，低於最低分就失敗；中位數那次的 HTML／JSON 報告寫到 `frontend/lighthouse-reports/`，CI 以 artifact 上傳。accessibility、best-practices、seo 要求 100，performance 要求 85。
   - 兩者在 `ci.yml` 中接在第一次 build（範例資料）之後，空 Snapshot 重建之前。
   - 為了通過 axe，程式碼高亮用 `github-light-high-contrast`／`github-dark-default`：`github-light` 的關鍵字、字串、參數顏色與 `github-dark` 的註解顏色在 `--code-bg` 上低於 4.5:1。`src/content/code-contrast.test.ts` 檢查各語言範例的所有 token 顏色。CMS 預覽（`cms/src/preview.ts`）用同一組主題。

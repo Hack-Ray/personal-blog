@@ -800,9 +800,9 @@ td {
   margin: 1.6em 0 0.6em;
 }
 
-/* At the top of the text, or right under another heading, there is nothing to set apart. */
+/* At the top of the text or a callout, or right under another heading, there is nothing to set apart. */
 .article-body > :is(h2, h3, h4, h5, h6):first-child,
-.article-body :is(h2, h3, h4, h5) + :is(h3, h4, h5, h6) {
+.article-body :is(h2, h3, h4, h5, h6, .callout-title) + :is(h2, h3, h4, h5, h6) {
   margin-top: 1em;
 }
 

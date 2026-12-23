@@ -1067,11 +1067,12 @@ test("a table too wide for a phone scrolls in its own box, by keyboard too, and 
   expect(await box.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
 });
 
-test("code that only articles need is not in the scripts of the home page", async ({ page }) => {
+test("the home page's HTML does not ask for code that only articles need", async ({ request }) => {
+  // From the HTML, because once a page has loaded, Next.js adds the scripts of the articles it links to.
   const scripts = async (path: string) => {
-    await page.goto(path);
-    const urls = await page.locator("script[src]").evaluateAll((all) => all.map((s) => (s as HTMLScriptElement).src).filter((src) => src.includes("/_next/")));
-    return (await Promise.all(urls.map(async (url) => (await page.request.get(url)).text()))).join("\n");
+    const html = await (await request.get(path)).text();
+    const urls = [...html.matchAll(/<script[^>]* src="([^"]+)"/g)].map((m) => m[1]!);
+    return (await Promise.all(urls.map(async (url) => (await request.get(url)).text()))).join("\n");
   };
   // Text from the comments, the copy buttons, the share buttons and the table of contents. Update it when those change.
   const articleOnly = ["https://giscus.app/client.js", "copy-code", "分享這篇文章", "目錄"];
