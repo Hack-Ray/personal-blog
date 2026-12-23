@@ -879,8 +879,8 @@ td {
   background: var(--code-marked);
 }
 
-/* An empty line keeps its height. */
-.article-body .shiki :is(.marked, .added, .removed):empty::after {
+/* So that an empty line keeps its height. */
+.article-body .shiki :is(.marked, .added, .removed)::after {
   content: "\200b" / "";
 }
 

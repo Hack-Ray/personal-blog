@@ -91,8 +91,10 @@ test("a long code block is folded until the reader opens it, and copies whole ei
   expect(await height()).toBeCloseTo(folded, 0);
   await expect(button).toHaveAttribute("aria-expanded", "false");
   // As the browser's own find does to show a match.
-  await block.locator("pre").evaluate((pre) => (pre.scrollTop = 200));
-  await expect(block.getByRole("button", { name: "收合" })).toBeVisible();
+  const last = block.locator(".line").last();
+  await last.evaluate((line) => line.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(block.getByRole("button", { name: "收合" })).toHaveCount(1);
+  await expect(last).toBeInViewport();
 });
 
 test("marked lines reach across the code, and line numbers are not copied", async ({ page, context }) => {
@@ -102,11 +104,16 @@ test("marked lines reach across the code, and line numbers are not copied", asyn
   await expect(block.locator(".marked")).toHaveCount(3);
   const [line, pre] = [(await block.locator(".marked").first().boundingBox())!, (await block.locator("pre").boundingBox())!];
   expect(line.width).toBeGreaterThanOrEqual(pre.width - 1);
-  // The last marked line is empty.
-  const heights = await block.locator(".marked").evaluateAll((lines) => lines.map((l) => l.getBoundingClientRect().height));
-  expect(Math.min(...heights)).toBeCloseTo(Math.max(...heights), 0);
   await block.getByRole("button", { name: "複製程式碼" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^import type .*\n\nconst config/);
+});
+
+test("an empty marked line is as high as the others, also in a language without highlighting", async ({ page }) => {
+  await page.goto(POST);
+  const heights = await page.locator(".code-block .marked:not(:has(span:not(:empty)))").evaluateAll((lines) => lines.map((l) => l.getBoundingClientRect().height));
+  expect(heights).toHaveLength(2);
+  const text = (await page.locator(".code-block .marked").first().boundingBox())!.height;
+  for (const height of heights) expect(height).toBeCloseTo(text, 0);
 });
 
 test("without scripts a long code block is shown whole, with no buttons", async ({ browser }) => {

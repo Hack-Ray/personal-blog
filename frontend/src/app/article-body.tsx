@@ -69,7 +69,11 @@ export function ArticleBody({ html }: { html: string }) {
   useEffect(() => {
     const el = body.current;
     const unfoldScrolled = (pre: HTMLElement) => {
-      if (pre.scrollTop > 0) setFolded(pre.closest(".code-block.long"), false);
+      const { scrollTop } = pre;
+      if (scrollTop === 0) return;
+      setFolded(pre.closest(".code-block.long"), false);
+      // What was scrolled to inside the block is now that much further down the page.
+      scrollBy({ top: scrollTop - pre.scrollTop, behavior: "instant" });
     };
     const onScroll = (e: Event) => unfoldScrolled(e.target as HTMLElement);
     // A link to a piece of text has already scrolled before this runs.
