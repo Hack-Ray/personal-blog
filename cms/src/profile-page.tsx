@@ -18,7 +18,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 }
 
 /** An optional picture: a file input, then what was uploaded and a button to remove it. */
-function ImageField({ label, name, image, onChange, onBusy }: { label: string; name: string; image: string; onChange: (id: string) => void; onBusy?: (busy: boolean) => void }) {
+function ImageField({ label, name, image, round, onChange, onBusy }: { label: string; name: string; image: string; round?: boolean; onChange: (id: string) => void; onBusy?: (busy: boolean) => void }) {
   const [status, setStatus] = useState("");
   const upload = async (file: File) => {
     setStatus(`${name}上傳中…`);
@@ -51,7 +51,7 @@ function ImageField({ label, name, image, onChange, onBusy }: { label: string; n
         </p>
       )}
       {image && (
-        <p className="image-preview">
+        <p className={round ? "image-preview round" : "image-preview"}>
           <img src={`/api/images/${image}`} alt={`${name}預覽`} />
           <button type="button" onClick={() => onChange("")}>
             移除{name}
@@ -218,7 +218,7 @@ export function ProfilePage() {
         <Field label="所在地（可留空）">
           <input {...text("location")} maxLength={200} />
         </Field>
-        <ImageField label="頭像（可留空，沒有時顯示網站圖示）" name="頭像" image={form.avatar} onChange={(avatar) => setForm((f) => f && { ...f, avatar })} />
+        <ImageField label="頭像（可留空，沒有時顯示網站圖示）" name="頭像" round image={form.avatar} onChange={(avatar) => setForm((f) => f && { ...f, avatar })} />
       </div>
       <div className="split profile-intro">
         <textarea

@@ -42,9 +42,11 @@ export default function HomePage() {
       </section>
       <h2>最新文章</h2>
       <ArticleList articles={listed} showPinned grid />
-      <p>
-        <Link href="/posts/">所有文章</Link>
-      </p>
+      {listed.length > 0 && (
+        <p>
+          <Link href="/posts/">所有文章</Link>
+        </p>
+      )}
       {paths.length > 0 && (
         <section aria-labelledby="start-title">
           <h2 id="start-title">從系列開始讀</h2>

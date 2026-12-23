@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { pickTheme } from "./theme.ts";
 
 // Runs against the build of sample-site-data.
@@ -53,6 +53,8 @@ test("an article ends with a card of who wrote it", async ({ page }) => {
 });
 
 test("the home page offers a series to start from, with its first article", async ({ page }) => {
+  // Playwright scrolls and clicks within one frame; the card's slide moves the link in the next, and the click then misses it.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   const start = page.getByRole("region", { name: "從系列開始讀" });
   await expect(start.getByRole("listitem")).toContainText(["共 2 篇"]);
@@ -591,6 +593,66 @@ test("on a touch screen, share buttons, contents links, page links and tag chips
   await context.close();
 });
 
+/** Moves down and back up to the same position, as a phone's nav comes back only on the way up. */
+async function showNav(page: Page) {
+  // An earlier scroll's event may still be due; taken for the first one here, both moves would count as none.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const y = await page.evaluate(() => scrollY);
+  for (const top of [y + 20, y]) {
+    await page.evaluate((to) => new Promise((done) => {
+      addEventListener("scroll", () => requestAnimationFrame(done), { once: true });
+      scrollTo(0, to);
+    }), top);
+  }
+  // Playwright would scroll the page up to click a link in a nav that is still off the screen.
+  await expect.poll(async () => (await page.getByRole("banner").getByRole("navigation").boundingBox())!.y).toBe(0);
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+}
+
+test("a phone's nav makes room while the reader moves down, and returns on the way up or for the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto(FASTAPI_POST);
+  const nav = page.getByRole("banner").getByRole("navigation");
+  const top = async () => Math.round((await nav.boundingBox())!.y);
+  const height = (await nav.boundingBox())!.height;
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(top).toBe(-Math.round(height));
+  await page.mouse.wheel(0, -60);
+  await expect.poll(top).toBe(0);
+  for (const focus of [() => page.keyboard.press("Control+k"), () => nav.getByRole("link", { name: "關於" }).focus()]) {
+    await page.mouse.wheel(0, 100);
+    await expect.poll(top).toBe(-Math.round(height));
+    const y = await page.evaluate(() => scrollY);
+    await focus();
+    await expect.poll(top).toBe(0);
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+    // Closes the search box, and moves the focus out of the nav.
+    await page.mouse.click(5, 400);
+  }
+});
+
+test("on a desktop screen the nav stays while the reader moves down", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto(FASTAPI_POST);
+  await page.mouse.move(600, 400);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(400);
+  await expect.poll(async () => (await page.getByRole("banner").getByRole("navigation").boundingBox())!.y).toBe(0);
+});
+
+test("an article of the last week shows how many days ago it came out, and its date on hover", async ({ page }) => {
+  await page.goto("posts/");
+  const time = page.locator(".article-card time").first();
+  const date = (await time.textContent())!;
+  const published = new Date((await time.getAttribute("datetime"))!);
+  await expect(time).not.toHaveAttribute("title");
+  await page.clock.setFixedTime(new Date(published.getTime() + 3 * 86_400_000));
+  await page.reload();
+  await expect(time).toHaveText("3 天前");
+  await expect(time).toHaveAttribute("title", date);
+});
+
 for (const width of [390, 1280]) {
   test(`the header nav stays on screen while reading and never covers an anchor target: ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 500 });
@@ -598,6 +660,8 @@ for (const width of [390, 1280]) {
     const nav = page.getByRole("banner").getByRole("navigation");
     const heading = page.locator(".article-body h2").nth(1);
     await page.goto(`${FASTAPI_POST}#${encodeURIComponent((await heading.getAttribute("id"))!)}`);
+    // Following the anchor moves down, which hides a phone's nav; moving up shows it.
+    if (width === 390) await showNav(page);
     await expect.poll(async () => (await nav.boundingBox())!.y).toBe(0);
     const navBottom = (await nav.boundingBox())!.height;
     const gap = (await heading.boundingBox())!.y - navBottom;
@@ -626,6 +690,7 @@ for (const width of [390, 1280]) {
     for (const y of [130, 400]) {
       await page.goto(FASTAPI_POST);
       await page.evaluate((top) => scrollTo(0, top), y);
+      await showNav(page);
       await page.getByRole("banner").getByRole("link", { name: "關於" }).click();
       await expect(page.locator("h1")).toHaveText(profile.name);
       expect(await page.evaluate(() => scrollY)).toBe(0);

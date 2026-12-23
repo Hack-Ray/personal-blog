@@ -6,10 +6,11 @@ import { absoluteUrl, BASE_PATH, DEFAULT_OG_IMAGE, siteOg } from "../site.ts";
 import "./globals.css";
 import { THEME_COLOR, THEME_COLOR_MEDIA, THEME_SCRIPT } from "../theme.ts";
 import { GitHubPinned } from "./github-pinned.tsx";
+import { HeaderNav } from "./header-nav.tsx";
 import { HeaderSearch } from "./header-search.tsx";
 import { LinkIcon } from "./link-icon.tsx";
 import { NavLink } from "./nav-link.tsx";
-import { PageTransition } from "./page-transition.tsx";
+import { PageFade } from "./page-fade.tsx";
 import { PostDate } from "./post-date.tsx";
 import { ScrollToTop } from "./scroll-to-top.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
@@ -64,7 +65,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <img src={`${BASE_PATH}/icon.svg`} alt="" width="32" height="32" />
             {title}
           </Link>
-          <nav>
+          <HeaderNav>
             <NavLink href="/">首頁</NavLink>
             <NavLink href="/posts/" sections={["/posts/", "/archive/"]}>
               文章
@@ -75,12 +76,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <HeaderSearch />
             <NavLink href="/about/">關於</NavLink>
             <ThemeToggle />
-          </nav>
+          </HeaderNav>
         </header>
         <main id="main">
-          <PageTransition>{children}</PageTransition>
+          {children}
           <GitHubPinned />
         </main>
+        <PageFade />
         <footer>
           <div className="footer-columns">
             <section>

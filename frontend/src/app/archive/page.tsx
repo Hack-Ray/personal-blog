@@ -3,6 +3,7 @@ import { loadSiteContent } from "../../content/load.ts";
 import { archive, published } from "../../content/queries.ts";
 import { yearReviewPath } from "../../content/year-review.ts";
 import { absoluteUrl, TIME_ZONE } from "../../site.ts";
+import { NoArticles } from "../empty-state.tsx";
 import { archiveMonths } from "./archive-months.ts";
 import { SortableList } from "./sortable-list.tsx";
 
@@ -14,7 +15,7 @@ export default function ArchivePage() {
     <>
       <h1>歸檔</h1>
       {years.length === 0 ? (
-        <p>還沒有任何文章。</p>
+        <NoArticles />
       ) : (
         <SortableList years={years.map(({ year, months }) => ({ year, review: yearReviewPath(year), months: archiveMonths(months) }))} />
       )}

@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { pickTheme } from "./theme.ts";
 import { article, content } from "../test-fixtures/search.ts";
+import type { Slug } from "../src/content/model.ts";
 import { buildSearchAssets, type SearchAssets } from "../src/content/search-assets.ts";
 
 function gate() {
@@ -237,4 +238,109 @@ test("results that arrive after the page move nothing the reader sees", async ({
   await expect(page.locator(".article-list li").first()).toBeVisible();
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThan(0.02);
+});
+
+test("search results can be narrowed to one topic, until a new query has none in it", async ({ page }) => {
+  const assets = buildSearchAssets(content(
+    article("a", 2026, { title: "Needle one" }),
+    article("b", 2026, { title: "Needle two" }),
+    article("c", 2026, { title: "Needle three", topic: { slug: "frontend" as Slug, name: "Frontend" } }),
+  ));
+  await mockSearch(page, assets, (route, json) => route.fulfill({ contentType: "application/json", body: json }));
+  await page.goto("search/?q=needle");
+  const filter = page.getByRole("group", { name: "依主題篩選結果" });
+  const results = page.locator("main .article-list li");
+  await expect(filter.getByRole("button")).toHaveText(["全部3", "Backend2", "Frontend1"]);
+  await filter.getByRole("button", { name: /Frontend/ }).click();
+  await expect(filter.getByRole("button", { pressed: true })).toHaveText("Frontend1");
+  await expect(results).toHaveCount(1);
+  await expect(page.locator("main [role=status]")).toHaveText("1 篇符合");
+  await page.getByRole("searchbox").first().fill("needle t");
+  await expect(results).toHaveCount(1);
+  await page.getByRole("searchbox").first().fill("needle one");
+  await expect(results).toHaveText(/Needle one/);
+  await expect(filter.getByRole("button", { pressed: true })).toHaveText("全部1");
+  await page.getByRole("searchbox").first().fill("needle");
+  await expect(filter.getByRole("button", { pressed: true })).toHaveText("全部3");
+});
+
+test("the search box offers earlier searches, by keyboard too, until they are cleared", async ({ page }) => {
+  await page.goto("");
+  const box = page.getByRole("searchbox").first();
+  const recent = page.locator(".recent-searches");
+  await box.focus();
+  await expect(recent).toHaveCount(0);
+  await box.fill("fastapi");
+  await page.locator(".search-preview li a").first().click();
+  await expect(page).toHaveURL(/\/posts\//);
+  await page.goto("search/?q=static");
+  await page.locator("main .article-list li a").first().click();
+  await expect(page).toHaveURL(/\/posts\//);
+
+  await box.focus();
+  await expect(recent.locator("li")).toHaveText(["static", "fastapi"]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(box).toHaveValue("fastapi");
+  await expect(box).toBeFocused();
+  await expect(page.locator(".search-preview li a").first()).toBeVisible();
+
+  await box.fill("");
+  await recent.getByRole("button", { name: "清除" }).click();
+  await expect(recent).toHaveCount(0);
+  await page.reload();
+  await box.focus();
+  await expect(recent).toHaveCount(0);
+});
+
+test("topics found in older years join the filter without a second row, and their focus rings are whole", async ({ page }) => {
+  const names = ["Backend", "Frontend", "Databases", "Networking", "Career"];
+  const assets = buildSearchAssets(content(
+    ...names.map((name, i) => article(name, 2026 - i, { title: name, topic: { slug: name.toLowerCase() as Slug, name }, markdown: "x".repeat(180) + " needle" })),
+  ));
+  const older = gate();
+  await mockSearch(page, assets, async (route, json, year) => {
+    if (year < 2026) await older.promise;
+    await route.fulfill({ contentType: "application/json", body: json });
+  });
+  try {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("search/?q=needle");
+    const filter = page.getByRole("group", { name: "依主題篩選結果" });
+    await expect(filter.getByRole("button")).toHaveCount(2);
+    const { height } = (await filter.boundingBox())!;
+    older.release();
+    await expect(filter.getByRole("button")).toHaveCount(6);
+    expect((await filter.boundingBox())!.height).toBe(height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    for (const button of await filter.getByRole("button").all()) {
+      await button.focus();
+      const clear = await button.evaluate((el) => {
+        const box = el.closest("ul")!.getBoundingClientRect();
+        const { top, right, bottom, left } = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+        return Math.min(top - box.top, box.right - right, box.bottom - bottom, left - box.left) - ring;
+      });
+      expect(clear).toBeGreaterThanOrEqual(0);
+    }
+
+    // A press on a chip cut off by the row's edge, or near the top of the scrolled page, still picks it, and the page stays.
+    await page.setViewportSize({ width: 390, height: 300 });
+    await filter.locator("ul").evaluate((ul) => ul.scrollTo(0, 0));
+    await filter.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 60));
+    const cut = await filter.locator("ul").evaluate((ul) => {
+      const edge = ul.getBoundingClientRect().right;
+      const button = [...ul.querySelectorAll("button")].find((b) => b.getBoundingClientRect().right > edge)!;
+      const { left, top, height } = button.getBoundingClientRect();
+      return { name: button.firstChild!.textContent!, x: Math.max(left + 2, edge - 3), y: top + height / 2 };
+    });
+    const y = await page.evaluate(() => scrollY);
+    await page.mouse.click(cut.x, cut.y);
+    await expect(filter.getByRole("button", { pressed: true })).toHaveText(new RegExp(cut.name));
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+  } finally {
+    older.release();
+  }
 });
