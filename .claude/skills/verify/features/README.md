@@ -21,5 +21,6 @@ The maintained list of user-facing CMS features and how to prove each one. Read 
 | [article-list.md](article-list.md) | Article list, pin, archive, delete, pending-deletion view | `#/` |
 | [editor.md](editor.md) | Draft editing, autosave, taxonomy pickers, cover, preview, publish | `#/edit/<doc_id>`, `#/new` |
 | [taxa.md](taxa.md) | Rename and merge topics, tags, series | `#/taxa` |
+| [images.md](images.md) | Uploaded images, where each is used, unused ones | `#/images` |
 | [releases.md](releases.md) | Website update and release history | `#/releases` |
 | [profile-analytics.md](profile-analytics.md) | Site and About page settings; traffic and infrastructure | `#/profile`, `#/analytics` |

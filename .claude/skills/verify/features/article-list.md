@@ -4,7 +4,7 @@ The home page of the CMS: every article with its state and the actions pin, arch
 
 ## Sub-features
 
-- Navigation buttons: 新增文章, 分類管理, 網站與關於, 網站發布, 流量數據, 登出, 登出所有裝置.
+- Navigation buttons: 新增文章, 分類管理, 圖片管理, 網站與關於, 網站發布, 流量數據, 登出, 登出所有裝置.
 - Filter tabs: 所有文章, 待刪除區.
 - Filters on 所有文章: title search, 狀態, Topic, 系列, with a count and 清除篩選. They last until a reload, also across a visit to an article.
 - Per-article actions: 置頂 / 取消置頂, 封存, 刪除.

@@ -2,16 +2,19 @@
 
 import hashlib
 import io
+from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import cache
+from typing import Literal, get_args
 
 from markdown_it import MarkdownIt
 from PIL import Image as Pillow
 from PIL import ImageOps, ImageSequence
-from sqlalchemy import select, text, update
+from sqlalchemy import literal, select, text, union_all, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from blog.models import DraftSnapshot, Image, ImageData, Profile, PublishedVersion, WorkingDraft
+from blog.models import Article, ArticleState, DraftSnapshot, Image, ImageData, Profile, PublishedVersion, WorkingDraft
 
 MAX_BYTES = 10 * 1024 * 1024
 # Twice the 720px article column, so screenshots stay sharp on HiDPI screens (BE-014).
@@ -144,23 +147,103 @@ def mark_referenced(session: Session, ids: set[str]) -> None:
         session.execute(update(Image).where(Image.id.in_(ids)).values(unreferenced_since=None))
 
 
+Place = Literal["draft", "snapshot", "published"]
+ProfilePart = Literal["intro", "avatar"]
+
+
+@dataclass(frozen=True)
+class ArticleReference:
+    doc_id: str
+    title: str
+    """The Working Draft's title, even when only an older text has the image."""
+    state: ArticleState
+    places: tuple[Place, ...]
+
+
+@dataclass(frozen=True)
+class References:
+    articles: tuple[ArticleReference, ...]
+    profile: tuple[ProfilePart, ...]
+
+
+@dataclass(frozen=True)
+class ImageUsage:
+    id: str
+    byte_size: int
+    created_at: datetime
+    articles: tuple[ArticleReference, ...]
+    profile: tuple[ProfilePart, ...]
+    delete_after: datetime | None
+    """None for a used image, and for an unused one whose grace period garbage collection has not started."""
+
+
+def references(session: Session) -> dict[str, References]:
+    """What points at each image: every Working Draft, Draft Snapshot and retained Published
+    Version, and the profile intro and avatar. Garbage collection keeps exactly these ids.
+    """
+
+    def source(place: Place, model: type[WorkingDraft | DraftSnapshot | PublishedVersion]):
+        draft = aliased(WorkingDraft)
+        return (
+            select(Article.doc_id, Article.state, draft.title, literal(place).label("place"), model.markdown)
+            .select_from(model)
+            .join(Article, Article.id == model.article_id)
+            .outerjoin(draft, draft.article_id == Article.id)
+        )
+
+    # A draft usually matches its latest Published Version, so equal Markdown is parsed once.
+    parse = cache(refs)
+    articles: dict[str, dict[str, tuple[str, ArticleState, set[Place]]]] = {}
+    # One statement, so a purge cannot fall between reading the texts and their articles.
+    texts = union_all(source("draft", WorkingDraft), source("snapshot", DraftSnapshot), source("published", PublishedVersion))
+    for doc_id, state, title, place, markdown in session.execute(texts):
+        for image_id in parse(markdown):
+            articles.setdefault(image_id, {}).setdefault(doc_id, (title or "", state, set()))[2].add(place)
+
+    intro, avatar = session.execute(select(Profile.content["intro"].astext, Profile.content["avatar"].astext)).one()
+    profile: dict[str, set[ProfilePart]] = {image_id: {"intro"} for image_id in parse(intro or "")}
+    if avatar:
+        profile.setdefault(avatar, set()).add("avatar")
+
+    return {
+        image_id: References(
+            articles=tuple(
+                ArticleReference(doc_id, title, state, tuple(p for p in get_args(Place) if p in places))
+                for doc_id, (title, state, places) in sorted(articles.get(image_id, {}).items())
+            ),
+            profile=tuple(p for p in get_args(ProfilePart) if p in profile.get(image_id, ())),
+        )
+        for image_id in articles.keys() | profile.keys()
+    }
+
+
+def usage(session: Session) -> list[ImageUsage]:
+    """Every stored image with what uses it, newest first."""
+    found = references(session)
+    unused = References(articles=(), profile=())
+    rows = session.execute(select(Image.id, Image.byte_size, Image.created_at, Image.unreferenced_since).order_by(Image.created_at.desc(), Image.id))
+    return [
+        ImageUsage(
+            id=image_id,
+            byte_size=byte_size,
+            created_at=created_at,
+            articles=found.get(image_id, unused).articles,
+            profile=found.get(image_id, unused).profile,
+            delete_after=since + GRACE if since and image_id not in found else None,
+        )
+        for image_id, byte_size, created_at, since in rows
+    ]
+
+
 def collect_garbage(session: Session, now: datetime) -> list[str]:
     """Deletes images with no reference for at least 7 days (Baseline 8.3).
 
-    References come from every Working Draft, Draft Snapshot, retained
-    Published Version, and the profile intro and avatar; articles pending deletion keep all three,
-    so their images survive the 30-day restore window. The share locks stop drafts from gaining a
-    reference between the scan and the delete. Safe to run any number of times.
+    `references` says what counts; articles pending deletion keep their draft, snapshots and
+    versions, so their images survive the 30-day restore window. The share locks stop drafts from
+    gaining a reference between the scan and the delete. Safe to run any number of times.
     """
     session.execute(text("LOCK TABLE working_drafts, draft_snapshots, published_versions, profile IN SHARE MODE"))
-    referenced: set[str] = set()
-    sources = select(WorkingDraft.markdown).union_all(
-        select(DraftSnapshot.markdown), select(PublishedVersion.markdown), select(Profile.content["intro"].astext)
-    )
-    # A draft usually matches its latest Published Version.
-    for markdown in set(session.scalars(sources)):
-        referenced |= refs(markdown)
-    referenced |= set(session.scalars(select(Profile.content["avatar"].astext).where(Profile.content["avatar"].astext.is_not(None))))
+    referenced = set(references(session))
 
     session.execute(update(Image).where(Image.id.in_(referenced)).values(unreferenced_since=None))
     session.execute(update(Image).where(Image.id.not_in(referenced), Image.unreferenced_since.is_(None)).values(unreferenced_since=now))

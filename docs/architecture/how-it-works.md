@@ -301,6 +301,7 @@ stateDiagram-v2
 | 編輯器 `#/edit/<doc_id>` | `GET .../draft`、`PUT .../draft`、`GET .../published`、`POST .../publish`、`PUT .../slug`、`POST /api/images`、`GET /api/images/{id}` |
 | 快照面板 | `GET .../snapshots`、`POST .../snapshots/{id}/restore` |
 | 分類 `#/taxa` | `GET /api/taxa`、`PUT /api/taxa/{kind}/{slug}`、`POST .../merge`、`DELETE ...` |
+| 圖片 `#/images` | `GET /api/images`（唯讀）、`GET /api/images/{id}` |
 | 個人資料 `#/profile` | `GET /api/profile`、`PUT /api/profile` |
 | 網站發布 `#/releases` | `POST /api/releases/refresh`、`GET /api/github-token`、`GET /api/github-status`、`POST /api/release-jobs`、`GET /api/release-jobs` |
 | 流量數據 `#/analytics` | `GET /api/analytics?days=7\|28\|90`、`POST /api/analytics/sync` |
@@ -347,7 +348,7 @@ stateDiagram-v2
 
 - **`articles.purge_expired`**：待刪除滿 30 天的文章永久刪除（`FOR UPDATE SKIP LOCKED`）。
 - **`retention.cleanup_versions`**：還沒有任何 DEPLOYED Release 時不做事。受保護的版本是最新一個 DEPLOYED Release 與所有 exported／pushed／dispatched／building Release 中的版本。一個版本在以下條件都成立時才刪除：在該文章中排名第 4 以後（`KEEP_LATEST = 3`）、文章不是 pending_deletion、有一個較新版本的 `published_at` 不晚於上線 Release 的 `created_at`、不在受保護集合中。
-- **`images.collect_garbage`**：以 `LOCK TABLE ... IN SHARE MODE` 鎖住草稿、快照、版本、profile，解析所有 Markdown（含 profile 的 intro）與 profile 的頭像，設定或清除 `unreferenced_since`，刪除未被引用滿 7 天的圖。從未被引用的上傳也會在 7 天後刪除。
+- **`images.collect_garbage`**：以 `LOCK TABLE ... IN SHARE MODE` 鎖住草稿、快照、版本、profile，用 `images.references` 解析所有 Markdown（含 profile 的 intro）與 profile 的頭像（CMS 的圖片管理頁也用它，所以兩邊對「使用中」的判斷相同），設定或清除 `unreferenced_since`，刪除未被引用滿 7 天的圖。從未被引用的上傳也會在 7 天後刪除。
 
 **備份與還原**：`backup.sh` 以 `pg_dump -Fc` 輸出並附 `.sha256`，目標可以是資料夾或 `s3://`。`restore.sh` 先停掉本機 CMS、把備份轉成 SQL，再用 `backup.sh` 備份目前資料（放到 `BACKUP_TARGET`，沒設定時放在備份檔旁；不套用 `BACKUP_KEEP`），然後把 SQL 連同 `DROP SCHEMA public CASCADE` 在同一個交易內執行（失敗時舊資料不變；`pg_restore` 17 以上寫出的 `SET transaction_timeout` 會先拿掉），接著 `alembic upgrade head`、清空 `admin_sessions`、把排隊或執行中的 `release_jobs` 標為 failed，最後執行 `python -m blog.content_repository after-restore`。它把內容 repo 目前的 HEAD 記成最新 Release，下一次「更新網站」就以它為 parent，用資料庫的內容覆蓋遠端（網站倒回備份時的內容）；沒設定 `CONTENT_REPO` 時不需要記錄。`backup.sh` 有 `BACKUP_KEEP` 時只保留資料夾中最新 N 份。CMS 執行期間，`blog/backups.py` 的 `Scheduler`（在 `api.py` 的 lifespan 啟動）每 10 分鐘看一次牆上時間，距離上次成功備份滿 `BACKUP_EVERY_HOURS`（本機預設 24，雲端預設 0 即關閉）就以子程序執行 `scripts/backup.sh`；起點是 CMS 啟動的時間，因為 `start.sh` 剛備份過。失敗只記 log，下次檢查再試。子程序在自己的 process group，CMS 關閉時整組送 SIGTERM（`backup.sh` 的 EXIT trap 會刪掉 `.partial`），`stop_cms` 等 CMS 程序結束（最多 30 秒）而不是只等 port 關閉，所以先停 CMS 的 `restore.sh` 與 `start.sh` 不會與排程備份的 `BACKUP_KEEP` 清理同時進行。例外是強制結束（第二次 Ctrl+C、SIGKILL、當機）：uvicorn 跳過 lifespan shutdown，正在跑的備份會自己跑完。`lib.sh` 以 `PGPASSWORD` 傳密碼，不放在 argv。圖片在 Postgres 裡，所以一份 `pg_dump` 涵蓋內容 repo 以外的所有資料。
 
@@ -394,7 +395,7 @@ backend/
     models.py       所有 SQLAlchemy 模型與 enum
     articles.py     文章狀態機、自動儲存、發布、快照、刪除與還原
     taxa.py         Topic/Tag/Series 的用量、改名、合併、刪除
-    images.py       上傳轉檔、引用解析、垃圾回收
+    images.py       上傳轉檔、引用解析、使用情況、垃圾回收
     profile.py      ProfileContent 與 revision 檢查
     auth.py         密碼、登入節流、session；CLI 設定密碼
     cloudflare_access.py  驗證 Cloudflare Access 的 JWT（雲端登入）

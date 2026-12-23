@@ -20,6 +20,7 @@ ARTICLE = {"title": "T", "topic": {"slug": "backend", "name": "Backend"}, "markd
         ("GET", "/api/articles"),
         ("POST", "/api/articles"),
         ("GET", "/api/articles/01K7M4Y7P65BDCF8AHRTQY7ZQF/draft"),
+        ("GET", "/api/images"),
         ("POST", "/api/images"),
         ("GET", "/api/images/x.png"),
     ],
