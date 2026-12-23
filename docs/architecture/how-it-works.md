@@ -319,7 +319,7 @@ stateDiagram-v2
 
 **網址 slug 欄位**：不走 DraftSync。欄位失焦時，值有變才先用 `slug.ts` 檢查格式，再 `PUT .../slug`；留空表示清除。409 時顯示「這個 slug 已被其他文章使用」與「改用 <suggestion>」按鈕。成功後顯示公開網址，並提醒下次更新網站後生效、舊網址會自動轉址。
 
-**格式工具列**：內文上方的「粗體、連結、程式碼、提示框」按鈕，前三個也有快捷鍵 Ctrl／⌘+B、K、E。`markdown-format.ts` 算出要替換的範圍與新的選取，`editor.tsx` 用 `document.execCommand` 套用，所以瀏覽器的復原可以取消它。
+**格式工具列**：內文上方的「粗體、連結、程式碼、提示框」按鈕，前三個也有快捷鍵 Ctrl+B、K、E（Mac 是 ⌘）。`markdown-format.ts` 算出要替換的範圍與新的選取，`editor.tsx` 用 `document.execCommand` 套用，所以瀏覽器的復原可以取消它。
 
 **發布按鈕**：`publish-checks.ts` 的警告（沒有 tag、圖片缺 alt、標題超過 60 字、`http://` 連結、原始 HTML、TODO、cover 不在文中）只要求確認，不擋發布。`urlProblems` 有問題時停用按鈕。發布走同一個 DraftSync 佇列，成功顯示「已發布第 N 版」並提醒到「網站發布」頁更新網站。
 

@@ -228,7 +228,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
     el.focus();
     el.setSelectionRange(from, to);
     // Deprecated, but the only way to change the text that the browser's undo can take back.
-    if (!document.execCommand(insert ? "insertText" : "delete", false, insert)) {
+    if ((insert || from !== to) && !document.execCommand(insert ? "insertText" : "delete", false, insert)) {
       const markdown = el.value.slice(0, from) + insert + el.value.slice(to);
       flushSync(() => update({ ...latest.current, markdown }));
     }
@@ -386,7 +386,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
           value={content.markdown}
           onChange={(e) => update({ ...content, markdown: e.target.value })}
           onKeyDown={(e) => {
-            const format = formatShortcut(e);
+            const format = formatShortcut(e, /Mac|iP/.test(navigator.platform));
             if (!format) return;
             e.preventDefault(); // the browser's own shortcut
             if (!e.repeat && !e.nativeEvent.isComposing) applyFormat(format);

@@ -164,9 +164,14 @@ test("the format buttons and shortcuts edit the Markdown, and undo takes the edi
   await editor.press("ControlOrMeta+b");
   await editor.press("ControlOrMeta+b");
   await expect(editor).toHaveValue("這是重點[文件]()");
+  await editor.press("ControlOrMeta+b");
+  await page.keyboard.type("粗");
+  await editor.press("ControlOrMeta+b");
+  await page.keyboard.type("細");
+  await expect(editor).toHaveValue("這是重點[文件]()**粗**細");
   await page.getByRole("button", { name: "提示框" }).click();
   await expect(page.locator(".preview .callout-note")).toContainText("這是重點");
   await expect(status(page)).toHaveText("已儲存");
   await page.reload();
-  await expect(editor).toHaveValue("> [!NOTE]\n> 這是重點[文件]()");
+  await expect(editor).toHaveValue("> [!NOTE]\n> 這是重點[文件]()**粗**細");
 });
