@@ -240,7 +240,7 @@ stateDiagram-v2
 
 ### 3.4 公開網站如何建置
 
-`frontend/` 是 Next.js 16，`output: "export"`、`trailingSlash: true`，所有路由 force-static，`dynamicParams = false`。建置時從 `SITE_DATA_DIR`（預設 `sample-site-data`）讀一份 Snapshot，輸出到 `frontend/out/`。執行期只有瀏覽器端程式：搜尋、主題、目錄、複製與放大、複製文章連結、giscus、404 的最新文章清單。
+`frontend/` 是 Next.js 16，`output: "export"`、`trailingSlash: true`，所有路由 force-static，`dynamicParams = false`。建置時從 `SITE_DATA_DIR`（預設 `sample-site-data`）讀一份 Snapshot，輸出到 `frontend/out/`。執行期只有瀏覽器端程式：搜尋（最近搜尋存在 localStorage）、主題、手機導覽列的收起、近期日期（「3 天前」）、目錄、複製與放大、複製文章連結、giscus、404 的最新文章清單。
 
 **建置流程**：
 

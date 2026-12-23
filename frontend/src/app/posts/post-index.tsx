@@ -19,9 +19,11 @@ export function PostIndex({ n }: { n: number }) {
     <>
       <JsonLd data={collectionPage("文章", pageHref(n), articles)} />
       <h1>文章</h1>
-      <p className="meta">
-        <Link href="/archive/">依年份瀏覽所有文章（可由舊到新排序）</Link>
-      </p>
+      {articles.length > 0 && (
+        <p className="meta">
+          <Link href="/archive/">依年份瀏覽所有文章（可由舊到新排序）</Link>
+        </p>
+      )}
       {topics.length > 1 && (
         <nav aria-label="依主題瀏覽">
           <ul className="taxon-index">
