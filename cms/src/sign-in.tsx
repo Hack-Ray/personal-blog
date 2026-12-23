@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ApiError, api } from "./api.ts";
 
-export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
+/** `onClose` is there while the author is still signed in and can go back to the page. */
+export function SignIn({ onSignedIn, onClose }: { onSignedIn: () => void; onClose?: () => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   };
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="sign-in-title">
+    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="sign-in-title" onKeyDown={(e) => e.key === "Escape" && onClose?.()}>
       <form className="sign-in" onSubmit={submit}>
         <h1 id="sign-in-title">登入 CMS</h1>
         <label className="field">
@@ -41,6 +42,11 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         <button type="submit" disabled={busy || password === ""}>
           登入
         </button>
+        {onClose && (
+          <button type="button" onClick={onClose}>
+            取消
+          </button>
+        )}
       </form>
     </div>
   );
