@@ -1,0 +1,357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Content Snapshot, schema_version 1",
+  "description": "The JSON files the CMS writes to the content repository. The exporter checks every Snapshot against this before it commits; frontend/src/content/parse.ts is the reader's side and also checks what a schema cannot: that the files, images and URLs agree with each other. backend/tests/test_snapshot_schema.py proves that both sides accept and refuse the same files. Its patterns spell out what JavaScript counts as white space, because \\s means something else in Python. The only thing it refuses and the reader accepts is unknown keys, which the reader ignores and the exporter must not write.",
+  "$defs": {
+    "nonEmpty": {
+      "type": "string",
+      "pattern": "[^\\t-\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"
+    },
+    "ulid": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "articleSlug": {
+      "$ref": "#/$defs/slug",
+      "maxLength": 80,
+      "not": {
+        "const": "page"
+      }
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "dateTime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\\.[0-9]+)?)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^(https://|mailto:)[^\\t-\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+$"
+    },
+    "imagePath": {
+      "type": "string",
+      "pattern": "^images/"
+    },
+    "taxon": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "$ref": "#/$defs/slug"
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "manifest": {
+      "type": "object",
+      "description": "manifest.json",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "release_id": {
+          "$ref": "#/$defs/ulid"
+        },
+        "created_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "articles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "doc_id": {
+                "$ref": "#/$defs/ulid"
+              },
+              "version": {
+                "$ref": "#/$defs/version"
+              },
+              "slug": {
+                "$ref": "#/$defs/articleSlug"
+              },
+              "redirect_from": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/ulid"
+                    },
+                    {
+                      "$ref": "#/$defs/articleSlug"
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "doc_id",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "archived_articles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "doc_id": {
+                "$ref": "#/$defs/ulid"
+              },
+              "slug": {
+                "$ref": "#/$defs/articleSlug"
+              },
+              "redirect_from": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/ulid"
+                    },
+                    {
+                      "$ref": "#/$defs/articleSlug"
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "doc_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "release_id",
+        "created_at",
+        "articles",
+        "archived_articles"
+      ],
+      "additionalProperties": false
+    },
+    "article": {
+      "type": "object",
+      "description": "articles/<doc_id>.json",
+      "properties": {
+        "doc_id": {
+          "$ref": "#/$defs/ulid"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "title": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "topic": {
+          "$ref": "#/$defs/taxon"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/taxon"
+          }
+        },
+        "published_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "markdown": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "excerpt": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "cover": {
+          "$ref": "#/$defs/imagePath"
+        },
+        "series": {
+          "$ref": "#/$defs/taxon"
+        },
+        "pinned_at": {
+          "$ref": "#/$defs/dateTime"
+        }
+      },
+      "required": [
+        "doc_id",
+        "version",
+        "title",
+        "topic",
+        "tags",
+        "published_at",
+        "markdown"
+      ],
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "description": "profile.json",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "headline": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "avatar": {
+          "$ref": "#/$defs/imagePath"
+        },
+        "intro": {
+          "type": "string"
+        },
+        "now": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "updated_at": {
+              "$ref": "#/$defs/dateTime"
+            }
+          },
+          "required": [
+            "text",
+            "updated_at"
+          ],
+          "additionalProperties": false
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "url": {
+                "$ref": "#/$defs/url"
+              }
+            },
+            "required": [
+              "label",
+              "url"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "experience": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "organization": {
+                "type": "string"
+              },
+              "period": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "role",
+              "organization",
+              "period",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "url": {
+                "$ref": "#/$defs/url"
+              },
+              "description": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string"
+              },
+              "demo": {
+                "$ref": "#/$defs/url"
+              },
+              "source": {
+                "$ref": "#/$defs/url"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/nonEmpty"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "description",
+              "tags"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "site": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "description": {
+              "type": "string"
+            },
+            "footer": {
+              "type": "string"
+            },
+            "aliases": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/nonEmpty"
+              }
+            }
+          },
+          "required": [
+            "title",
+            "description"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "name",
+        "headline",
+        "intro",
+        "links",
+        "experience",
+        "projects"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

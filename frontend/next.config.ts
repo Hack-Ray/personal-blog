@@ -24,6 +24,8 @@ const feedbackRepo = process.env.FEEDBACK_REPO ?? "";
 if (feedbackRepo && !/^[\w.-]+\/[\w.-]+$/.test(feedbackRepo)) throw new Error(`FEEDBACK_REPO must be like owner/name, got "${feedbackRepo}"`);
 
 const config: NextConfig = {
+  // page.dev.tsx files are pages of `next dev` only, so the site never holds them.
+  pageExtensions: process.env.NODE_ENV === "development" ? ["tsx", "ts", "dev.tsx"] : ["tsx", "ts"],
   output: "export",
   basePath,
   env: { BASE_PATH: basePath, SITE_ORIGIN: siteOrigin, LEGACY_SITE_URLS: process.env.LEGACY_SITE_URLS ?? "", FEEDBACK_REPO: feedbackRepo, ...giscus },

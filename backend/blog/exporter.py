@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, selectinload
 from ulid import ULID
 
-from blog import images
+from blog import images, snapshot_schema
 from blog.models import Article, ArticleState, ArticleUrl, ImageData, Profile, PublishedVersion
 from blog.profile import ProfileContent
 
@@ -133,6 +133,9 @@ def render_snapshot(session: Session) -> tuple[dict[str, bytes], set[str]]:
             "archived_articles": [{"doc_id": doc_ids[a], **url_keys(a)} for a in archived],
         }
     )
+    # The site's build would refuse such a Snapshot too, but only after it is committed and pushed.
+    if problems := snapshot_schema.problems(files):
+        raise ExportError(f"the exported Snapshot breaks its format: {'; '.join(problems[:3])}")
     return files, image_ids
 
 

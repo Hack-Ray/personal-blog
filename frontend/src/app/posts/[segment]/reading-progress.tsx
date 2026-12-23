@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "../../site-icon.tsx";
 
 /** A bar showing how far the reader is through the page, and a back-to-top button once they scroll past the first screen. */
 export function ReadingProgress() {
@@ -29,13 +30,13 @@ export function ReadingProgress() {
       <button
         type="button"
         // Hidden by opacity, not display: hiding the focused button mid-scroll cancels Chrome's smooth scroll.
-        className={showTop ? "back-to-top shown" : "back-to-top"}
+        className={showTop ? "icon-button back-to-top shown" : "icon-button back-to-top"}
         tabIndex={showTop ? 0 : -1}
         aria-hidden={!showTop}
         aria-label="回到頂端"
         onClick={() => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
       >
-        ↑
+        <Icon name="arrow-up" />
       </button>
     </>
   );

@@ -62,6 +62,9 @@ class Settings:
     gsc_credentials_file: Path | None = field(default=None, repr=False)
     gsc_api_url: str = "https://www.googleapis.com"
     backup_every_hours: int = 0
+    # Where scripts/backup.sh writes; None is its default folder. Only read to show the latest backup.
+    backup_target: str | None = None
+    log_format: str = "text"
     access: CloudflareAccess | None = None
     # The infrastructure page reads CloudWatch and S3 for this host and bucket.
     aws_instance_id: str | None = None
@@ -290,6 +293,8 @@ def load(env: Mapping[str, str] = os.environ) -> Settings:
         aws_region=aws_region,
         backup_bucket=backup_bucket,
         backup_every_hours=int(backup_every),
+        backup_target=_optional(env, "BACKUP_TARGET"),
+        log_format=_choice(env, "LOG_FORMAT", ("text", "json"), "json" if cloud else "text"),
         access=_access(env),
     )
 

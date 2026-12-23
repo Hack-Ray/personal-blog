@@ -10,7 +10,7 @@ schedule (cron or a systemd timer). Every job is safe to repeat.
 import logging
 from datetime import UTC, datetime
 
-from blog import articles, images, retention
+from blog import articles, config, images, logs, retention
 from blog.db import SessionLocal, advisory_lock
 
 # Arbitrary key for pg_try_advisory_lock, distinct from release.LOCK_KEY.
@@ -35,5 +35,5 @@ def run(now: datetime | None = None) -> bool:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logs.configure(config.settings.log_format)
     run()

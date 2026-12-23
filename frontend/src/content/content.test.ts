@@ -316,7 +316,7 @@ test("every code block gets its language's name and a copy button that starts hi
       renderMarkdown(`\`\`\`${info}\nx\n\`\`\``, ""),
     )!;
     assert.equal(label, name);
-    assert.match(button!, /^<button type="button" class="copy-code" hidden>.*<span aria-live="polite">複製程式碼<\/span><\/button>$/);
+    assert.match(button!, /^<button type="button" class="icon-button icon-button-plain copy-code" hidden>.*<span aria-live="polite">複製程式碼<\/span><\/button>$/);
   }
 });
 

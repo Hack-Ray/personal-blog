@@ -1,4 +1,5 @@
 import { readGitHubPinned } from "../content/github-pinned.ts";
+import { Icon } from "./site-icon.tsx";
 
 function GitHubMark() {
   return (
@@ -59,7 +60,8 @@ export function GitHubPinned() {
         ))}
       </ul>
       <a className="github-more" href={`https://github.com/${pinned.login}`} rel="noopener">
-        更多 GitHub 專案 →
+        更多 GitHub 專案
+        <Icon name="arrow-right" size={14} className="text-icon" />
       </a>
     </aside>
   );

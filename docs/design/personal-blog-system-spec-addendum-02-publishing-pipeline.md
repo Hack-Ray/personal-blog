@@ -53,7 +53,7 @@
 
     `profile.json` 是網站與關於頁的內容（BE-017）。
 
-  - `manifest.json` 包含：`schema_version`、`release_id`（ULID）、`created_at`、`articles`（每篇的 `docId`、Published Version，以及可省略的 `slug`、`redirect_from`）、`archived_articles`。欄位以前端 `frontend/src/content/parse.ts` 為準（BE-004）。
+  - `manifest.json` 包含：`schema_version`、`release_id`（ULID）、`created_at`、`articles`（每篇的 `docId`、Published Version，以及可省略的 `slug`、`redirect_from`）、`archived_articles`。欄位以前端 `frontend/src/content/parse.ts` 為準（BE-004），並寫成 JSON Schema，匯出時檢查（BE-029）。
   - 只匯出公開網站需要的資料；不匯出 Working Draft、Draft Snapshots、Pending Deletion 文章、管理員資訊或其他私有資料。
   - Exporter 在單一資料庫交易（REPEATABLE READ）中讀取，確保整份 Snapshot 對應同一時點的發布狀態。
   - 寫入失敗時不 push、不更新遠端分支。git 模式在每次匯出前把 Snapshot 路徑重設回 HEAD（BE-016）；API 模式先建好 tree 與 commit，最後才更新分支（BE-022）。
