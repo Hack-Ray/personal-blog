@@ -1,7 +1,7 @@
 import { Marked, marked, type MarkedExtension, Renderer, type Token, type Tokens } from "marked";
 import type { ShikiTransformer } from "shiki/core";
 
-// Copy of frontend/src/content/article-syntax.ts (FE-023), so the preview
+// Copy of frontend/src/content/article-syntax.ts (FE-023, FE-024), so the preview
 // renders footnotes, callouts and diagrams like the site.
 
 export const escapeHtml = (s: string) =>
@@ -235,6 +235,32 @@ export function codeLines({ lang, marked, numbered }: CodeInfo): ShikiTransforme
       if (lines[n - 1]?.startsWith("-")) this.addClassToHast(node, "removed");
     },
   };
+}
+
+/** Lines of a file on GitHub, at a fixed commit, so the article shows the same code forever. */
+export interface CodeSnippet {
+  url: string;
+  repo: string;
+  commit: string;
+  /** Percent-encoded, as in the URL. */
+  path: string;
+  from: number;
+  to: number;
+}
+
+const SNIPPET_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/([^\s?#\\]+)(?:\?plain=1)?#L(\d+)(?:C\d+)?(?:-L(\d+)(?:C\d+)?)?$/;
+// "<commit>/../main/x" and "../repo" would lead to a branch.
+const DOT_SEGMENT = /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i;
+
+/** The lines a paragraph stands for: it has only the permalink that GitHub's "Copy permalink" gives, not linked from other words. */
+export function codeSnippet(paragraph: Token[]): CodeSnippet | undefined {
+  const [link] = paragraph;
+  if (paragraph.length !== 1 || link?.type !== "link" || link.text !== link.href) return undefined;
+  const match = SNIPPET_URL.exec(link.href);
+  if (!match || DOT_SEGMENT.test(`${match[1]}/${match[3]}`)) return undefined;
+  const [url, repo, commit, path, from, to = from] = match as unknown as [string, string, string, string, string, string?];
+  const lines = [Number(from), Number(to)].sort((a, b) => a - b) as [number, number];
+  return { url, repo, commit, path, from: lines[0], to: lines[1] };
 }
 
 export const isMermaid = (lang: string | undefined) => lang?.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";

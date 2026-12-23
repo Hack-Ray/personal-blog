@@ -205,6 +205,10 @@ function parseProfile(value: unknown, path = "profile.json"): Profile {
       return avatar;
     }),
     intro: text(o.intro, `${path}.intro`),
+    ...optional(o, "now", path, (v, p) => {
+      const now = record(v, p);
+      return { text: string(now.text, `${p}.text`), updatedAt: date(now.updated_at, `${p}.updated_at`) };
+    }),
     links: list("links", (l, p) => ({ label: string(l.label, `${p}.label`), url: url(l.url, `${p}.url`) })),
     experience: list("experience", (e, p) => ({
       role: string(e.role, `${p}.role`),
@@ -283,9 +287,11 @@ export function parseSnapshot(snapshot: Snapshot): SiteContent {
     }
   }
   const profile = snapshot.profile === undefined ? DEFAULT_PROFILE : parseProfile(snapshot.profile);
-  for (const ref of [...imagePaths(profile.intro), ...(profile.avatar ? [profile.avatar] : [])]) {
+  const now = profile.now?.text ?? "";
+  for (const ref of [...imagePaths(profile.intro), ...imagePaths(now), ...(profile.avatar ? [profile.avatar] : [])]) {
     if (!snapshot.hasImage(ref.slice("images/".length))) fail("profile.json", `references missing image ${ref}`);
   }
   checkUrls(profile.intro, "profile.json");
+  checkUrls(now, "profile.json");
   return { articles, profile };
 }

@@ -148,17 +148,21 @@ def collect_garbage(session: Session, now: datetime) -> list[str]:
     """Deletes images with no reference for at least 7 days (Baseline 8.3).
 
     References come from every Working Draft, Draft Snapshot, retained
-    Published Version, and the profile intro and avatar; articles pending deletion keep all three,
+    Published Version, and the profile's intro, now section and avatar; articles pending deletion keep all three,
     so their images survive the 30-day restore window. The share locks stop drafts from gaining a
     reference between the scan and the delete. Safe to run any number of times.
     """
     session.execute(text("LOCK TABLE working_drafts, draft_snapshots, published_versions, profile IN SHARE MODE"))
     referenced: set[str] = set()
     sources = select(WorkingDraft.markdown).union_all(
-        select(DraftSnapshot.markdown), select(PublishedVersion.markdown), select(Profile.content["intro"].astext)
+        select(DraftSnapshot.markdown),
+        select(PublishedVersion.markdown),
+        select(Profile.content["intro"].astext),
+        select(Profile.content["now"]["text"].astext),
     )
     # A draft usually matches its latest Published Version.
-    for markdown in set(session.scalars(sources)):
+    # A profile without a "now" section gives a NULL.
+    for markdown in set(session.scalars(sources)) - {None}:
         referenced |= refs(markdown)
     referenced |= set(session.scalars(select(Profile.content["avatar"].astext).where(Profile.content["avatar"].astext.is_not(None))))
 

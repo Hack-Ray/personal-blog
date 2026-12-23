@@ -31,6 +31,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Articles not updated for 2 years say that they may be out of date.
 - 圖片輸出多種寬度與 AVIF；RSS 有全文；`llms.txt`、`security.txt`。
   Images in several widths and AVIF; full-text RSS; `llms.txt` and `security.txt`.
+- 每個主題的 RSS、JSON Feed（`/feed.json`）、年度回顧頁（`/archive/<年>/`）；文章可以直接顯示 GitHub 上的程式碼；關於頁可以寫「最近在做的事」。
+  RSS for each topic, a JSON Feed (`/feed.json`) and a review page for each year (`/archive/<year>/`); articles can show code from GitHub; the About page can say what you are doing now.
 
 ### CMS
 

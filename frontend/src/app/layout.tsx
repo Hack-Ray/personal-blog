@@ -51,6 +51,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* Not metadata.alternates: every page sets its own alternates.canonical, which replaces the layout's. */}
         <link rel="alternate" type="application/rss+xml" title={title} href={absoluteUrl("/feed.xml")} />
+        <link rel="alternate" type="application/feed+json" title={title} href={absoluteUrl("/feed.json")} />
       </head>
       <body>
         <ScrollToTop />
