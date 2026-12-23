@@ -7,6 +7,7 @@ import { ArticleList } from "./article-list.tsx";
 import { TEMPLATES, templateMarkdown } from "./article-templates.ts";
 import { AuditPage } from "./audit-page.tsx";
 import { Editor } from "./editor.tsx";
+import { ImagesPage } from "./images-page.tsx";
 import { confirmLeave } from "./leave-guard.ts";
 import { ProfilePage } from "./profile-page.tsx";
 import { Releases } from "./releases.tsx";
@@ -23,6 +24,7 @@ type Route =
   | { page: "releases" }
   | { page: "profile" }
   | { page: "taxa" }
+  | { page: "images" }
   | { page: "analytics" }
   | { page: "review" }
   | { page: "audit" }
@@ -34,6 +36,7 @@ function parseRoute(hash: string): Route {
   if (hash === "#/new") return { page: "new" };
   if (hash === "#/profile") return { page: "profile" };
   if (hash === "#/taxa") return { page: "taxa" };
+  if (hash === "#/images") return { page: "images" };
   if (hash === "#/analytics") return { page: "analytics" };
   if (hash === "#/review") return { page: "review" };
   if (hash === "#/audit") return { page: "audit" };
@@ -130,6 +133,8 @@ function Page({ route, method }: { route: Route; method: SignInMethod }) {
       return <ProfilePage />;
     case "taxa":
       return <TaxaPage />;
+    case "images":
+      return <ImagesPage />;
     case "analytics":
       return <AnalyticsPage />;
     case "review":

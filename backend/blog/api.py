@@ -866,6 +866,27 @@ class ImageOut(BaseModel):
     markdown: str
 
 
+class ArticleReferenceOut(BaseModel, from_attributes=True):
+    doc_id: str
+    title: str
+    state: ArticleState
+    places: list[images.Place]
+
+
+class ImageUsageOut(BaseModel, from_attributes=True):
+    id: str
+    byte_size: int
+    created_at: datetime
+    articles: list[ArticleReferenceOut]
+    profile: list[images.ProfilePart]
+    delete_after: datetime | None
+
+
+@app.get("/api/images")
+def list_images(session: SessionDep) -> list[ImageUsageOut]:
+    return [ImageUsageOut.model_validate(u) for u in images.usage(session)]
+
+
 # A plain def runs in the threadpool, so decoding and encoding the image does
 # not block other requests.
 @app.post("/api/images", status_code=status.HTTP_201_CREATED)
