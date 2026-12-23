@@ -14,7 +14,7 @@ export interface ImageInfo {
 export const variantOf = (image: string, width: number, format: "webp" | "avif" = "webp"): string =>
   `resized/${image.slice("images/".length).replace(/\.[^.]+$/, "")}-${width}.${format}`;
 
-/** The widths in `sizes` are the article column's and a wide figure's (styles/article.css), and never more than the image's own. */
+/** The widths in `sizes` are the article column's (styles/layout.css) and a wide figure's (styles/article.css), and never more than the image's own. */
 const attrs = (srcset: string[], info: ImageInfo, wide: boolean) => {
   const sizes = wide
     ? `(min-width: 1004px) ${Math.min(940, info.width)}px, (min-width: 752px) calc(100vw - 64px)`
