@@ -390,3 +390,100 @@ def test_publishing_an_article_whose_image_is_missing_is_rejected(client):
     assert f"{'0' * 64}.webp" in r.text and image_id not in r.text
     ok = client.post(f"/api/articles/{doc_id}/publish", json={"base_revision": 1, **draft(f"![a](images/{image_id})")})
     assert ok.status_code == 201
+
+
+def listing(client):
+    r = client.get("/api/images")
+    assert r.status_code == 200, r.text
+    return {image["id"]: image for image in r.json()}
+
+
+def places(client, image_id):
+    return [(a["doc_id"], a["places"]) for a in listing(client)[image_id]["articles"]]
+
+
+def test_list_says_which_article_texts_use_an_image(client):
+    ref = upload(client, PNG).json()
+    doc_id = client.post("/api/articles", json=draft(ref["markdown"], title="標題")).json()["doc_id"]
+    image = listing(client)[ref["id"]]
+    assert image["articles"] == [{"doc_id": doc_id, "title": "標題", "state": "draft", "places": ["draft"]}]
+    assert (image["profile"], image["delete_after"]) == ([], None)
+    assert image["byte_size"] == len(client.get(f"/api/images/{ref['id']}").content)
+
+    client.post(f"/api/articles/{doc_id}/publish", json=draft(ref["markdown"], base_revision=1))
+    assert places(client, ref["id"]) == [(doc_id, ["draft", "published"])]
+
+    client.put(f"/api/articles/{doc_id}/draft", json=draft("removed", base_revision=2, title="新標題"))
+    assert places(client, ref["id"]) == [(doc_id, ["snapshot", "published"])]
+    assert listing(client)[ref["id"]]["articles"][0]["title"] == "新標題"
+
+
+def test_list_finds_images_only_a_snapshot_or_only_a_published_version_has(client):
+    snapshot, published = upload(client, PNG).json(), upload(client, JPEG).json()
+    first = client.post("/api/articles", json=draft(snapshot["markdown"])).json()["doc_id"]
+    client.put(f"/api/articles/{first}/draft", json=draft("removed", base_revision=1))
+    second = client.post("/api/articles", json=draft(published["markdown"])).json()["doc_id"]
+    client.post(f"/api/articles/{second}/publish", json=draft(published["markdown"], base_revision=1))
+    # A new editing cycle: its snapshot is taken from the draft that no longer has the image.
+    client.put(f"/api/articles/{second}/draft", json=draft("removed", base_revision=2))
+    client.post(f"/api/articles/{second}/publish", json=draft("removed", base_revision=3))
+    assert places(client, published["id"]) == [(second, ["published"])]
+    assert places(client, snapshot["id"]) == [(first, ["snapshot"])]
+
+
+def test_list_keeps_articles_pending_deletion(client):
+    ref = upload(client, PNG).json()
+    doc_id = client.post("/api/articles", json=draft(ref["markdown"])).json()["doc_id"]
+    client.delete(f"/api/articles/{doc_id}")
+    [article] = listing(client)[ref["id"]]["articles"]
+    assert (article["doc_id"], article["state"]) == (doc_id, "pending_deletion")
+
+
+def test_list_names_every_article_sharing_an_image(client):
+    ref = upload(client, PNG).json()
+    ids = [client.post("/api/articles", json=draft(ref["markdown"])).json()["doc_id"] for _ in range(2)]
+    assert places(client, ref["id"]) == [(doc_id, ["draft"]) for doc_id in sorted(ids)]
+
+
+def test_list_says_when_the_profile_uses_an_image(client):
+    ref = upload(client, PNG).json()
+    profile_with_intro(client, ref["markdown"])
+    assert listing(client)[ref["id"]]["profile"] == ["intro"]
+    save_profile(client, now={"text": ref["markdown"]})
+    assert listing(client)[ref["id"]]["profile"] == ["intro", "now"]
+    assert put_avatar(client, ref["id"]).status_code == 200
+    image = listing(client)[ref["id"]]
+    assert (image["profile"], image["articles"], image["delete_after"]) == (["intro", "now", "avatar"], [], None)
+
+
+def test_list_gives_an_unused_image_its_deletion_date(client):
+    image_id = upload(client, PNG).json()["id"]
+    set_unreferenced_since(image_id, 3)
+    image = listing(client)[image_id]
+    assert (image["articles"], image["profile"]) == ([], [])
+    left = datetime.fromisoformat(image["delete_after"]) - datetime.now(UTC)
+    assert timedelta(days=3, hours=23) < left <= timedelta(days=4)
+
+
+def test_list_has_no_date_until_garbage_collection_notices_an_image_is_unused(client):
+    ref = upload(client, PNG).json()
+    profile_with_intro(client, ref["markdown"])
+    profile_with_intro(client, "no image")
+    image = listing(client)[ref["id"]]
+    assert (image["articles"], image["profile"], image["delete_after"]) == ([], [], None)
+    gc()
+    assert listing(client)[ref["id"]]["delete_after"] is not None
+
+
+def test_list_does_not_count_an_image_mentioned_in_code(client):
+    ref = upload(client, PNG).json()
+    client.post("/api/articles", json=draft(f"```md\n{ref['markdown']}\n```"))
+    assert listing(client)[ref["id"]]["articles"] == []
+
+
+def test_list_is_newest_first_then_by_id(client):
+    ids = [upload(client, encode("PNG", color=c)).json()["id"] for c in ("red", "green", "blue")]
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE images SET created_at = '2026-01-02' WHERE id = :id"), {"id": ids[0]})
+        conn.execute(text("UPDATE images SET created_at = '2026-01-01' WHERE id <> :id"), {"id": ids[0]})
+    assert [image["id"] for image in client.get("/api/images").json()] == [ids[0], *sorted(ids[1:])]
