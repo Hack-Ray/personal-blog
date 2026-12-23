@@ -258,7 +258,7 @@ stateDiagram-v2
 
 | 路徑 | 內容 |
 |---|---|
-| `/` | 置頂文章，然後 5 篇最新的非置頂文章 |
+| `/` | 置頂文章，然後 5 篇最新的非置頂文章，最後是最多 3 個可以從頭讀的系列 |
 | `/posts/`、`/posts/page/<n>/` | 文章列表，每頁 10 篇，第 1 頁是 `/posts/` |
 | `/posts/<slug 或 docId>/` | 文章頁（`app/posts/[segment]/`）。封存文章也會產生，顯示「文章已封存」並 `noindex` |
 | `/posts/<redirect_from 的片段>/` | 轉址頁：`<meta http-equiv="refresh">` 到新網址（含 basePath）、canonical 指向新網址、`noindex`，並有一個手動連結。GitHub Pages 不能回 301，所以用這種頁面 |
@@ -266,7 +266,7 @@ stateDiagram-v2
 | `/archive/` | 依台北時間分年。列表以純資料（新到舊）傳給 client component 一次，另一種排序在瀏覽器反轉，不再把兩棵樹都放進 RSC payload |
 | `/about/` | Profile |
 | `/search/` | 搜尋頁，`?q=` 同步 |
-| `/feed.xml`、`/sitemap.xml`、`/llms.txt`、`/latest-posts.json` | RSS 2.0 最新 20 篇、sitemap、給 AI 助理的網站說明與文章清單、404 頁用的清單 |
+| `/feed.xml`、`/sitemap.xml`、`/llms.txt`、`/latest-posts.json` | RSS 2.0 最新 20 篇（摘要與全文）、sitemap、給 AI 助理的網站說明與文章清單、404 頁用的清單 |
 
 文章頁包含 metadata（canonical、OG、Twitter）、閱讀進度、系列導覽、目錄、內文、相關文章（同系列權重 3，同 Topic 權重 2，每個共同 Tag +1，取 3 篇）、上一篇／下一篇、分享按鈕、回報錯誤的連結（有 `FEEDBACK_REPO` 時）、giscus 留言。封存文章不出現在列表、sitemap、feed 與搜尋中；轉址頁也不進 sitemap。沒有任何文章時，`static-params.ts` 回傳 `"_"` 佔位，CI 也會用 `test-fixtures/empty-site-data` 建置一次確認空站可以建。
 
@@ -426,7 +426,7 @@ cms/src/
 frontend/
   next.config.ts    basePath、SITE_ORIGIN、GISCUS_*
   src/content/      parse.ts（Snapshot 契約）、model.ts、load.ts、queries.ts、markdown.ts、
-                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、sitemap.ts、llms.ts、
+                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、sitemap.ts、llms.ts、
                     cdn-headers.ts（CSP 與快取標頭）
   src/app/          路由與 client component
   scripts/          copy-snapshot-images.ts、render-diagrams.ts、generate-share-images.ts、create-cdn-config.ts、check-snapshot.ts、check-links.ts、check-external-links.ts、check-budget.ts、lighthouse.ts、quality-budget.ts、verify-site.sh

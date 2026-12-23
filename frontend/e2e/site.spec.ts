@@ -49,6 +49,28 @@ test("an article ends with a card of who wrote it", async ({ page }) => {
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
+test("the home page offers a series to start from, with its first article", async ({ page }) => {
+  await page.goto("./");
+  const start = page.getByRole("region", { name: "從系列開始讀" });
+  await expect(start.getByRole("listitem")).toContainText(["共 2 篇"]);
+  await start.getByRole("listitem").first().getByRole("link").nth(1).click();
+  await expect(page.locator(".series .meta")).toHaveText("第 1 篇，共 2 篇");
+});
+
+test("the older and newer article are cards side by side, and stacked on a phone", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  const cards = page.locator(".post-nav a");
+  await expect(cards).toHaveCount(2);
+  const boxes = async () => [(await cards.nth(0).boundingBox())!, (await cards.nth(1).boundingBox())!] as const;
+  const [older, newer] = await boxes();
+  expect(newer.x).toBeGreaterThanOrEqual(older.x + older.width);
+  expect(newer.width).toBeCloseTo(older.width, 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [above, below] = await boxes();
+  expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
+  expect(below.x).toBe(above.x);
+});
+
 test("a reader can report a mistake in an article as a GitHub issue", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const url = new URL((await page.getByRole("link", { name: "到 GitHub 回報" }).getAttribute("href"))!);

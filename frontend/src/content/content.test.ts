@@ -5,7 +5,7 @@ import { loadSiteContent } from "./load.ts";
 import { renderMarkdown } from "./markdown.ts";
 import type { DocId, Slug, PublishedArticle, SiteContent } from "./model.ts";
 import { ContentError, DEFAULT_PROFILE, DEFAULT_SITE, parseSnapshot, type Snapshot } from "./parse.ts";
-import { archive, findArticle, inSeries, inTopic, neighbors, page, PAGE_SIZE, pinned, postPath, postSegments, published, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
+import { archive, findArticle, inSeries, inTopic, neighbors, page, PAGE_SIZE, pinned, postPath, postSegments, published, readingPaths, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
 import { authorImageOf, bannerImages, bannerOf, coverOf, excerptOf, headerCoverOf, thumbnailOf } from "./card.ts";
 import { sitemapEntries } from "./sitemap.ts";
 
@@ -471,6 +471,28 @@ test("inSeries lists the series oldest first and leaves out other articles", () 
     }),
   );
   assert.deepEqual(inSeries(content, "s" as Slug).map((a) => a.docId), [B, A]);
+});
+
+test("readingPaths lists series with several articles, the most recently continued first", () => {
+  const series = (slug: string) => ({ slug, name: slug.toUpperCase() });
+  const file = (id: string, slug: string, month: number) =>
+    [id, articleFile(id, { series: series(slug), published_at: `2026-0${month}-01T00:00:00Z` })] as const;
+  const ids = [1, 2, 3, 4, 5].map(ulid) as [string, string, string, string, string];
+  const content = parseSnapshot(
+    snapshot({
+      files: Object.fromEntries([
+        file(ids[0], "early", 1),
+        file(ids[1], "late", 2),
+        file(ids[2], "early", 3),
+        file(ids[3], "late", 4),
+        file(ids[4], "single", 5),
+      ]),
+    }),
+  );
+  assert.deepEqual(
+    readingPaths(content).map((s) => [s.series.slug, s.articles.map((a) => a.docId)]),
+    [["late", [ids[1], ids[3]]], ["early", [ids[0], ids[2]]]],
+  );
 });
 
 const ulid = (i: number) => `01K7M4Y7P65BDCF8AHRTQY${String(i).padStart(4, "0")}`;

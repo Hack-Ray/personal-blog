@@ -4,11 +4,12 @@ import { notFound } from "next/navigation";
 import { tocHeadings } from "../../../content/headings.ts";
 import { loadSiteContent } from "../../../content/load.ts";
 import { renderMarkdown } from "../../../content/markdown.ts";
+import type { PublishedArticle } from "../../../content/model.ts";
 import { findArticle, inSeries, neighbors, postPath, postSegments, related } from "../../../content/queries.ts";
 import { blogPosting, breadcrumbList } from "../../../content/structured-data.ts";
 import { feedbackUrl } from "../../../content/feedback.ts";
 import { readingMinutes } from "../../../content/reading.ts";
-import { excerptOf } from "../../../content/card.ts";
+import { coverOf, excerptOf, thumbnailOf } from "../../../content/card.ts";
 import { hasGeneratedShareImage, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageOf } from "../../../content/share-image.ts";
 import { ArticleHeader } from "./article-header.tsx";
 import { AuthorCard } from "./author-card.tsx";
@@ -66,6 +67,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: { card: "summary_large_image", title: a.title, description: excerptOf(a), images: [image] },
   };
+}
+
+function NeighborCard({ article, rel, label }: { article: PublishedArticle; rel: "prev" | "next"; label: string }) {
+  const image = coverOf(article);
+  return (
+    <Link href={postPath(article)} rel={rel}>
+      {image && <img src={`${BASE_PATH}/${thumbnailOf(image)}`} alt="" loading="lazy" />}
+      <span>
+        <span className="meta">{label}</span>
+        {article.title}
+      </span>
+    </Link>
+  );
 }
 
 export default async function PostPage({ params }: Props) {
@@ -138,18 +152,8 @@ export default async function PostPage({ params }: Props) {
       )}
       {(newer || older) && (
         <nav className="post-nav" aria-label="上下篇文章">
-          {older && (
-            <Link href={postPath(older)} rel="prev">
-              <span className="meta">← 較舊</span>
-              {older.title}
-            </Link>
-          )}
-          {newer && (
-            <Link href={postPath(newer)} rel="next" className="next">
-              <span className="meta">較新 →</span>
-              {newer.title}
-            </Link>
-          )}
+          {older && <NeighborCard article={older} rel="prev" label="← 較舊" />}
+          {newer && <NeighborCard article={newer} rel="next" label="較新 →" />}
         </nav>
       )}
       <Share url={absoluteUrl(postPath(a))} title={a.title} />
