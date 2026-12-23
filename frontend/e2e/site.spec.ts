@@ -831,7 +831,7 @@ test("the table of contents sits beside the article on wide screens and highligh
   await page.goto(FASTAPI_POST);
   const toc = page.getByRole("navigation", { name: "目錄" });
   await expect(toc).toBeVisible();
-  await expect(page.getByRole("button", { name: "☰ 目錄" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "目錄", exact: true })).toBeHidden();
   const links = toc.getByRole("link");
   await expect(links.first()).toHaveAttribute("aria-current", "location");
   await links.nth(2).click();
@@ -844,7 +844,7 @@ test("the table of contents slides up from the bottom on narrow screens", async 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(FASTAPI_POST);
   const toc = page.getByRole("navigation", { name: "目錄" });
-  const toggle = page.getByRole("button", { name: "☰ 目錄" });
+  const toggle = page.getByRole("button", { name: "目錄", exact: true });
   await expect(toc).toBeHidden();
   await toggle.click();
   await expect(toc).toBeVisible();
@@ -1056,7 +1056,7 @@ test("a phone's notch and home indicator cover neither the text nor the buttons 
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, right: 59, bottom: 21, left: 59 } });
   await page.mouse.wheel(0, 900);
-  const toggle = page.getByRole("button", { name: "☰ 目錄" });
+  const toggle = page.getByRole("button", { name: "目錄", exact: true });
   const box = async (locator: typeof toggle) => (await locator.boundingBox())!;
   for (const button of [toggle, page.locator(".back-to-top")]) {
     await expect(button).toBeInViewport();

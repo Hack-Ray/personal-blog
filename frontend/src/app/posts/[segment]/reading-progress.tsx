@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "../../site-icon.tsx";
 
 /** A bar showing how far the reader is through the page, and a back-to-top button once they scroll past the first screen. */
 export function ReadingProgress() {
@@ -35,7 +36,7 @@ export function ReadingProgress() {
         aria-label="回到頂端"
         onClick={() => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
       >
-        ↑
+        <Icon name="arrow-up" />
       </button>
     </>
   );

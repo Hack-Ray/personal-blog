@@ -141,12 +141,19 @@ test("a diagram opens larger in a dialog, by mouse and keyboard, in the active t
   await expect(dialog).toBeVisible();
 });
 
-test("on paper the article stands alone: light, with whole code and link addresses", async ({ page }) => {
+test("the contents button of narrow windows is left off paper", async ({ page }) => {
   await page.setViewportSize({ width: 794, height: 1123 }); // A4
+  await page.goto("posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/");
+  await expect(page.locator(".toc-toggle")).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".toc-toggle")).toBeHidden();
+});
+
+test("on paper the article stands alone: light, with whole code and link addresses", async ({ page }) => {
   await page.emulateMedia({ media: "print", colorScheme: "dark" });
   await page.goto(POST);
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  for (const hidden of ["header nav", "footer", ".toc-toggle", ".unfold-code", ".copy-code", ".diagram-dark"]) await expect(page.locator(hidden).first()).toBeHidden();
+  for (const hidden of ["header nav", "footer", ".unfold-code", ".copy-code", ".diagram-dark"]) await expect(page.locator(hidden).first()).toBeHidden();
   await expect(page.locator(".diagram-light")).toBeVisible();
   await expect(page.locator(".code-block.long pre")).toHaveCSS("max-height", "none");
   const after = await page.locator(".article-body a.external").first().evaluate((a) => getComputedStyle(a, "::after").content);

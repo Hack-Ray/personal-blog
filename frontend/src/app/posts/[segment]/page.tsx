@@ -21,6 +21,7 @@ import { Thumbnail } from "../../article-list.tsx";
 import { ArticleToc } from "./article-toc.tsx";
 import { Comments } from "./comments.tsx";
 import { ReadingProgress } from "./reading-progress.tsx";
+import { Icon } from "../../site-icon.tsx";
 import { QuoteLink } from "./quote-link.tsx";
 import { Share } from "./share.tsx";
 import { Sidenotes } from "./sidenotes.tsx";
@@ -72,12 +73,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function NeighborCard({ article, rel, label }: { article: PublishedArticle; rel: "prev" | "next"; label: string }) {
+function NeighborCard({ article, rel }: { article: PublishedArticle; rel: "prev" | "next" }) {
   return (
     <Link href={postPath(article)} rel={rel}>
       <Thumbnail article={article} />
       <span>
-        <span className="meta">{label}</span>
+        <span className="meta">
+          {rel === "prev" && <Icon name="arrow-left" size={14} className="text-icon" />}
+          {rel === "prev" ? " 較舊" : "較新 "}
+          {rel === "next" && <Icon name="arrow-right" size={14} className="text-icon" />}
+        </span>
         {article.title}
       </span>
     </Link>
@@ -167,8 +172,8 @@ export default async function PostPage({ params }: Props) {
       )}
       {(newer || older) && (
         <nav className="post-nav" aria-label="上下篇文章">
-          {older && <NeighborCard article={older} rel="prev" label="← 較舊" />}
-          {newer && <NeighborCard article={newer} rel="next" label="較新 →" />}
+          {older && <NeighborCard article={older} rel="prev" />}
+          {newer && <NeighborCard article={newer} rel="next" />}
         </nav>
       )}
       <Share url={absoluteUrl(postPath(a))} title={a.title} />

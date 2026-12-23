@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Heading } from "../../../content/headings.ts";
+import { Icon } from "../../site-icon.tsx";
 
 // A heading counts as read from this far before the spot where its anchor lands (scroll-margin-top).
 const ACTIVE_SLACK = 16;
@@ -57,7 +58,7 @@ export function ArticleToc({ headings }: { headings: Heading[] }) {
         <p className="toc-title">
           目錄
           <button type="button" className="icon-button toc-close" aria-label="關閉目錄" onClick={() => setOpen(false)}>
-            ✕
+            <Icon name="close" size={16} />
           </button>
         </p>
         <ul>
@@ -83,7 +84,8 @@ export function ArticleToc({ headings }: { headings: Heading[] }) {
         onClick={() => setOpen((o) => !o)}
         ref={toggleRef}
       >
-        ☰ 目錄
+        <Icon name="menu" />
+        目錄
       </button>
       {open && <div className="toc-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />}
     </>
