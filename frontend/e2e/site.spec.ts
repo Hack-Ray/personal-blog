@@ -614,6 +614,18 @@ test("the archive switches between newest and oldest first", async ({ page }) =>
   await expect(first).toHaveText("沒有標籤的短文");
 });
 
+test("the archive leads to a year's review with its topics, series and articles", async ({ page }) => {
+  await page.goto("archive/");
+  await page.getByRole("link", { name: "2026 年回顧" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2026 年回顧");
+  await expect(page.locator("h1 + p")).toHaveText(/^這一年發布了 3 篇文章，共約 \d+ 字。$/);
+  await expect(page.locator(".taxon-index a")).toHaveText(["Backend2", "Frontend1", "自建 CMS2"]);
+  await expect(page.locator(".archive-list a")).toHaveCount(3);
+  await expect(page.getByRole("region", { name: "分享這份回顧" }).getByRole("link", { name: "分享到 LINE" })).toBeVisible();
+  // The sample has one year, so there is no other year to go to.
+  await expect(page.getByRole("navigation", { name: "其他年份" }).getByRole("link")).toHaveText(["所有年份"]);
+});
+
 test("the first Tab reaches a skip link that jumps to the main content", async ({ page }) => {
   await page.goto("");
   await page.keyboard.press("Tab");
@@ -628,7 +640,7 @@ for (const width of [390, 1280]) {
   test(`every Tab stop shows the same focus ring, never cut off, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     const faults: string[] = [];
-    for (const path of ["", "posts/", "archive/", "about/", "search/?q=static", FASTAPI_POST, SYNTAX_POST, "series/", "series/build-a-cms/", "404.html"]) {
+    for (const path of ["", "posts/", "archive/", "archive/2026/", "topics/backend/", "about/", "search/?q=static", FASTAPI_POST, SYNTAX_POST, "series/", "series/build-a-cms/", "404.html"]) {
       await page.goto(path);
       if (path.startsWith("search")) await expect(page.locator("main .article-list a").first()).toBeVisible();
       let stops = 0;
@@ -818,7 +830,7 @@ test("on a phone the header is one row, and its search icon opens a box over tha
   expect((await box.boundingBox())!.width).toBe(navWidth);
 });
 
-for (const path of ["", FASTAPI_POST, SYNTAX_POST, "archive/", "search/"]) {
+for (const path of ["", FASTAPI_POST, SYNTAX_POST, "archive/", "archive/2026/", "search/"]) {
   test(`no horizontal scrolling at phone width: /${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto(path);
