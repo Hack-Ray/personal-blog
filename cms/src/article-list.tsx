@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ACCESS_LOGOUT, api, type ArticleState, type ArticleSummary, type SignInMethod, type Taxon } from "./api.ts";
 import { type ArticleFilter, NO_FILTER, distinctTaxa, filterArticles, isFiltering } from "./article-filter.ts";
 import { STATE_LABEL } from "./labels.ts";
+import { SystemStatusLine } from "./system-status-line.tsx";
 
 type Tab = "live" | "pending_deletion";
 
@@ -128,6 +129,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
           )}
         </nav>
       </div>
+      <SystemStatusLine />
       <div role="tablist" className="tabs">
         <button type="button" role="tab" aria-selected={tab === "live"} onClick={() => setTab("live")}>
           所有文章

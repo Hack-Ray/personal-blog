@@ -10,7 +10,7 @@ CMS 透過 GitHub Git Data API 寫入內容 repo，以 PAT 或 GitHub App 認證
 
 這個專案由五個部分組成。作者在 CMS 寫文章，資料存在 PostgreSQL。作者的 CMS 跑在 AWS EC2 的容器裡，經 Cloudflare Tunnel 與 Access 連線（`docs/cloud-ec2.md`）；fork 預設在自己的電腦上執行（`docs/local-setup.md`），也可以照 `docs/cloud-tailscale.md` 放到雲端。按「更新網站」時，後端把所有已發布內容匯出成一份 JSON Snapshot，經 GitHub API 寫進 private 內容 repo `Hack-Ray/personal-blog-content`，再呼叫 GitHub Actions 的 `deploy.yml`。workflow 把這份 Snapshot 交給 Next.js 建置成純靜態網站，部署到 GitHub Pages。
 
-公開網站在執行期不依賴後端或資料庫。後端只在作者寫作與發布時需要開著。兩邊唯一的介面是內容 repo 裡的 Snapshot 檔案，格式由 `frontend/src/content/parse.ts` 定義。
+公開網站在執行期不依賴後端或資料庫。後端只在作者寫作與發布時需要開著。兩邊唯一的介面是內容 repo 裡的 Snapshot 檔案，格式寫在 `backend/blog/snapshot.schema.json`，後端匯出時依它檢查，公開網站由 `frontend/src/content/parse.ts` 讀取並驗證。
 
 ```mermaid
 flowchart LR
@@ -64,10 +64,10 @@ GitHub 認證有兩種，每一邊各選一種：
 
 設定由 `config.py` 的 `load()` 在 import 時讀一次，存成 frozen dataclass `config.settings`。`CMS_ENV=local`（預設）或 `cloud` 只決定預設值：`cloud` 必須設定 `DATABASE_URL`、`ALLOWED_HOSTS`、`CMS_ORIGIN`，並預設 `COOKIE_SECURE=1`、`ENABLE_DOCS=0`。格式錯誤丟 `ConfigError`，`ALLOWED_HOSTS='*'` 會被拒絕。`db.py` 在 import 時建立 engine。
 
-Starlette 依註冊順序的**反向**執行 middleware。`api.py` 依序註冊 `require_admin`、`security_headers`、`trusted_host`，所以請求經過的順序是：
+Starlette 依註冊順序的**反向**執行 middleware。最外層的 `logs.RequestId` 給每個請求一個 id，放進 `X-Request-ID` 回應標頭與這個請求的每一行 log。其餘由 `api.py` 依序註冊 `require_admin`、`security_headers`、`trusted_host`，所以請求經過的順序是：
 
 1. **`trusted_host`**：`Host` 不在 `ALLOWED_HOSTS` 回 400。`/healthz` 例外。用來擋 DNS rebinding。
-2. **`security_headers`**：回應時對 `/admin*`、`/api/*`、`/` 加上 CSP（`script-src 'self'`、`frame-ancestors 'none'` 等）、`nosniff`、`Referrer-Policy: same-origin`，`COOKIE_SECURE` 時加 HSTS。也替不安全方法的 `/api` 呼叫寫一行 `blog.audit` log。
+2. **`security_headers`**：回應時對 `/admin*`、`/api/*`、`/` 加上 CSP（`script-src 'self'`、`frame-ancestors 'none'` 等）、`nosniff`、`Referrer-Policy: same-origin`，`COOKIE_SECURE` 時加 HSTS。也替不安全方法的 `/api` 呼叫寫一行 `blog.audit` log，並放進記憶體給「操作紀錄」頁（`audit.py`，BE-030）。
 3. **`require_admin`**：只管 `/api/*`。不安全方法（POST/PUT/PATCH/DELETE）帶了 `Origin` 而且不等於 `CMS_ORIGIN`（未設定時用請求本身的 scheme://netloc）回 403。除了 `/api/session`，其他路徑都要 `auth.is_signed_in()` 通過，否則回 401。這個檢查在 threadpool 裡用自己的 `SessionLocal` 跑。
 4. **路由函式**：拿到 `SessionDep` 與 Pydantic body。例如 `DraftBody.content()` 轉成 `articles.DraftContent`，再交給領域模組。
 
@@ -296,7 +296,7 @@ stateDiagram-v2
 |---|---|
 | 啟動 | `GET /api/session` |
 | 登入覆蓋層 | `POST /api/session` |
-| 文章列表 `#/` | `GET /api/articles`（「待刪除」分頁加 `?state=pending_deletion`）、`PUT .../pinned`、`POST .../archive`、`DELETE /api/articles/{id}`、`POST .../restore`、`POST .../purge`、`DELETE /api/session`、`DELETE /api/sessions` |
+| 文章列表 `#/` | `GET /api/system-status`、`GET /api/github-token`、`GET /api/articles`（「待刪除」分頁加 `?state=pending_deletion`）、`PUT .../pinned`、`POST .../archive`、`DELETE /api/articles/{id}`、`POST .../restore`、`POST .../purge`、`DELETE /api/session`、`DELETE /api/sessions` |
 | 新文章 `#/new` | `POST /api/articles`，成功後 `location.replace('#/edit/<doc_id>')` |
 | 編輯器 `#/edit/<doc_id>` | `GET .../draft`、`PUT .../draft`、`GET .../published`、`POST .../publish`、`PUT .../slug`、`POST /api/images`、`GET /api/images/{id}` |
 | 快照面板 | `GET .../snapshots`、`POST .../snapshots/{id}/restore` |
@@ -304,6 +304,8 @@ stateDiagram-v2
 | 個人資料 `#/profile` | `GET /api/profile`、`PUT /api/profile` |
 | 網站發布 `#/releases` | `POST /api/releases/refresh`、`GET /api/github-token`、`GET /api/github-status`、`POST /api/release-jobs`、`GET /api/release-jobs` |
 | 流量數據 `#/analytics` | `GET /api/analytics?days=7\|28\|90`、`POST /api/analytics/sync` |
+| 寫作回顧 `#/review` | `GET /api/review?start=&end=`（帶時區的時間，這一期與上一期各一次） |
+| 操作紀錄 `#/audit` | `GET /api/audit`、`GET /api/articles`（文章標題） |
 
 `GET /api/articles` 不帶 `state` 時回傳所有狀態，「文章」分頁在前端濾掉 pending_deletion。`/healthz` 給 `scripts/start.sh` 和雲端部署的健康檢查用，CMS 介面沒有用到。
 
@@ -401,6 +403,7 @@ backend/
     exporter.py     render_snapshot：把已發布內容轉成 Snapshot 的檔案
     content_repository.py  經 Git Data API 寫入內容 repo；adopt、after-restore CLI
     github.py       GitHub REST client、GitHub App installation token
+    snapshot_schema.py、snapshot.schema.json  Snapshot 格式與匯出時的檢查
     release.py      Release 狀態機、GitHubActions REST client、refresh
     release_jobs.py 「更新網站」的持久背景工作與 worker
     retention.py    Published Version 清理
@@ -408,6 +411,9 @@ backend/
     backups.py      CMS 執行期間的每日備份排程
     analytics.py    Cloudflare 與 Search Console 的同步與報表
     infra.py        流量數據頁的主機與備份 bucket（CloudWatch、S3）
+    system_status.py  文章列表頁上方的備份與部署狀態
+    audit.py        稽核 log 與操作紀錄頁的最近紀錄
+    logs.py         log 格式（JSON 或文字）與 request id
   migrations/versions/  Alembic 0001..0016（含 trigger 與 CHECK）
   scripts/          本機：start.sh、stop.sh、backup.sh、restore.sh、lib.sh
                     雲端：deploy-cloud.sh（部署）、cloud-maintenance.sh（cron 的維護與備份）、
@@ -421,7 +427,7 @@ cms/src/
   api.ts            fetch 包裝與 wire type
   draft-sync.ts     自動儲存佇列
   editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
-  article-list.tsx、taxa-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx
+  article-list.tsx、taxa-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx、review-page.tsx、audit-page.tsx、system-status-line.tsx
   url-policy.ts     frontend 的逐字複本
 frontend/
   next.config.ts    basePath、SITE_ORIGIN、GISCUS_*
@@ -445,12 +451,12 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 2. `backend/migrations/versions/`：新 migration。注意 `published_versions` 的 UPDATE trigger。
 3. `backend/blog/articles.py`：`DraftContent`、`_apply`、發布時複製到版本。
 4. `backend/blog/api.py`：`DraftBody`、`DraftOut`。
-5. `backend/blog/exporter.py` 的 `render_snapshot`：寫入 `articles/<doc_id>.json`。
+5. `backend/blog/exporter.py` 的 `render_snapshot`：寫入 `articles/<doc_id>.json`，並把欄位加進 `backend/blog/snapshot.schema.json`；沒加時匯出會被拒絕。
 6. `frontend/src/content/parse.ts`（`parseArticleFile`）與 `model.ts`，再到用到的頁面。選填欄位不必升 `SCHEMA_VERSION`；改變既有欄位意義時才升，而且 backend 的 `schema_version` 要一起改。
 7. `cms/src/api.ts` 的型別與 `editor.tsx`。
-8. 測試：`backend/tests/test_exporter.py`（會用 `frontend/scripts/check-snapshot.ts` 驗證）、`frontend/sample-site-data/`、`frontend/src/content/content.test.ts`。
+8. 測試：`backend/tests/test_exporter.py`（會用 `frontend/scripts/check-snapshot.ts` 驗證）、`backend/tests/test_snapshot_schema.py` 的 `FULL`、`frontend/sample-site-data/`、`frontend/src/content/content.test.ts`。
 
-**新增 Profile 欄位**：`backend/blog/profile.py` 的 `ProfileContent`、`frontend/src/content/parse.ts` 的 `parseProfile` 與 `DEFAULT_PROFILE`（兩邊的預設值互為鏡像）、`cms/src/profile-form.ts` 與 `profile-page.tsx`。
+**新增 Profile 欄位**：`backend/blog/profile.py` 的 `ProfileContent`、`backend/blog/snapshot.schema.json` 的 `profile`、`frontend/src/content/parse.ts` 的 `parseProfile` 與 `DEFAULT_PROFILE`（兩邊的預設值互為鏡像）、`cms/src/profile-form.ts` 與 `profile-page.tsx`。
 
 **改 Markdown 渲染或網址政策**：同時改 `frontend/src/content/markdown.ts` 與 `cms/src/preview.ts`；註腳、提示框與圖表改 `frontend/src/content/article-syntax.ts` 後複製到 `cms/src/article-syntax.ts`；網址政策改 `frontend/src/content/url-policy.ts` 後複製到 `cms/src/url-policy.ts` 與 `backend/blog/url_policy.py`，並更新 `frontend/test-fixtures/url-policy.json`；字數與閱讀時間改 `frontend/src/content/plain-text.ts` 或 `reading.ts` 後複製到 `cms/src/`。圖片引用規則改了要同步 `backend/blog/images.py` 的 `refs`、`frontend/src/content/parse.ts` 的 `imagePaths`、`cms/src/cover.ts`，共用 fixture 是 `frontend/test-fixtures/image-refs.json`。
 
@@ -469,7 +475,7 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 1. **「發布」不會更新網站。** 作者與開發者都容易誤會。只有「更新網站」會匯出與部署，而且一次匯出全部已發布內容。
 2. **`deploy.yml` 的 `run-name` 與 step 名稱 `Deploy to GitHub Pages` 是 CMS 的介面。** 改名會讓 CMS 找不到 run（30 分鐘後 FAILED）或把每次部署都記成 superseded。`deploy.yml` 與 `release.py` 的註解互相指向。
 3. **程式碼 push 到 main 也會跑 `deploy.yml`**（標題為 `Deploy content HEAD`）。有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 時才會 build，並和 CMS 的 run 共用 `pages-build`／`pages-deploy` concurrency group。它可能取消一個排隊中的 CMS run，CMS 顯示 superseded，但內容其實隨那次 push 的 run（建置內容 HEAD）上線。只改文件、後端或 CMS 的 push 只跑 ci，網站不會重新部署。
-4. **Snapshot 契約跨三個專案。** 匯出由 `exporter.render_snapshot` 寫，網站由 `parse.ts` 讀，後端測試用 `check-snapshot.ts` 當契約測試。改欄位要三邊一起改（見第 4 節）。
+4. **Snapshot 契約跨三個專案。** 匯出由 `exporter.render_snapshot` 寫，網站由 `parse.ts` 讀，後端測試用 `check-snapshot.ts` 當契約測試。`test_snapshot_schema.py` 把同一批壞掉的檔案交給 `snapshot.schema.json` 與 `parse.ts`，兩邊要一起接受或拒絕。改欄位要三邊一起改（見第 4 節）。
 5. **手寫鏡像要一起改**：
    - `cms/src/preview.ts` 對 `frontend/src/content/markdown.ts`（沒有測試確認兩者輸出相同）。
    - `cms/src/url-policy.ts` 對 `frontend/src/content/url-policy.ts`（有逐字相等的測試）。

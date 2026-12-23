@@ -3,10 +3,12 @@ import { createRoot } from "react-dom/client";
 import { AnalyticsPage } from "./analytics-page.tsx";
 import { EMPTY_METADATA, SIGNED_IN, SIGNED_OUT, api, isAccessError, type Draft, type SignInMethod } from "./api.ts";
 import { ArticleList } from "./article-list.tsx";
+import { AuditPage } from "./audit-page.tsx";
 import { Editor } from "./editor.tsx";
 import { confirmLeave } from "./leave-guard.ts";
 import { ProfilePage } from "./profile-page.tsx";
 import { Releases } from "./releases.tsx";
+import { ReviewPage } from "./review-page.tsx";
 import { AccessExpired, SignIn } from "./sign-in.tsx";
 import { TaxaPage } from "./taxa-page.tsx";
 import { isSlug } from "./taxa.ts";
@@ -19,6 +21,8 @@ type Route =
   | { page: "profile" }
   | { page: "taxa" }
   | { page: "analytics" }
+  | { page: "review" }
+  | { page: "audit" }
   | { page: "edit"; docId: string };
 
 function parseRoute(hash: string): Route {
@@ -28,6 +32,8 @@ function parseRoute(hash: string): Route {
   if (hash === "#/profile") return { page: "profile" };
   if (hash === "#/taxa") return { page: "taxa" };
   if (hash === "#/analytics") return { page: "analytics" };
+  if (hash === "#/review") return { page: "review" };
+  if (hash === "#/audit") return { page: "audit" };
   return hash === "#/releases" ? { page: "releases" } : { page: "list" };
 }
 
@@ -112,6 +118,10 @@ function Page({ route, method }: { route: Route; method: SignInMethod }) {
       return <TaxaPage />;
     case "analytics":
       return <AnalyticsPage />;
+    case "review":
+      return <ReviewPage />;
+    case "audit":
+      return <AuditPage />;
     case "edit":
       return <EditArticle docId={route.docId} />;
   }

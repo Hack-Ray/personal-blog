@@ -508,7 +508,11 @@ def _top(session: Session, dimension: str, start: date, end: date) -> list[Searc
 
 def report(session: Session, days: int, now: datetime) -> Report:
     end = now.astimezone(UTC).date()
-    start = end - timedelta(days=days - 1)
+    return between(session, end - timedelta(days=days - 1), end, now)
+
+
+def between(session: Session, start: date, end: date, now: datetime) -> Report:
+    """`start` and `end` are both included."""
     traffic = session.scalars(select(TrafficDay).where(TrafficDay.day.between(start, end)).order_by(TrafficDay.day)).all()
     requests = sum(d.requests for d in traffic)
     totals = session.scalars(select(SearchDay).where(SearchDay.dimension == "total", SearchDay.day.between(start, end)).order_by(SearchDay.day)).all()

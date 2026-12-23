@@ -352,3 +352,35 @@
   - 舊環境變數不再讀取，也不報錯；只設 `CONTENT_REPO_DIR` 的 `.env` 在按「更新網站」時得到「CONTENT_REPO and GitHub credentials … are required」。
   - 沒有 release 紀錄的資料庫可以直接取代空的 Snapshot（只有沒列任何文章的 `manifest.json`，沒有 `profile.json`、`articles/` 或 `images/`），讓 fork 照 [`fork-and-deploy.md`](../fork-and-deploy.md) 第 2 步建立的內容 repo 可以第一次發布。其他遠端 Snapshot 仍要先還原資料庫或執行 `adopt`。
 - **Consequences**：git 模式留下的 release 紀錄 `content_target` 是空的，API 模式接受它們當 parent，只要內容分支的 HEAD 就是最後一次 release 的 commit。升級前最後一次 release 還沒 push（停在 exported 或 push 失敗）時，先用舊版完成它。
+
+### BE-029：Snapshot 格式寫成 JSON Schema，匯出時檢查
+
+- **Date**：2026-12-23
+- **Status**：Confirmed（使用者 2026-12-23 授權依 issue #148 的 B75 實作）
+- **Context**：Snapshot 是後端與公開網站唯一的介面，但格式只存在於前端的 `parse.ts`。後端寫出不合格式的檔案時，要等 commit 進內容 repo、build 失敗才會發現。
+- **Decision**：
+  - 格式寫在 `backend/blog/snapshot.schema.json`（JSON Schema 2020-12）。`render_snapshot` 在回傳前用 `jsonschema` 套件檢查每個 JSON 檔，不合格式就丟 `ExportError`，內容 repo 不會被改到。
+  - 前端仍由 `parse.ts` 驗證，不在 build 時再跑一次 JSON Schema。它的錯誤訊息較清楚，而且還檢查 schema 表達不了的規則：檔案、圖片與網址互相對得上，日期真的存在。
+  - `backend/tests/test_snapshot_schema.py` 把一份用到所有欄位的 Snapshot 逐一改壞，同時交給 schema 與 `parse.ts`，兩邊的判斷要一致。
+  - 多出來的 key 是唯一的差別：`parse.ts` 忽略，schema 拒絕。這樣後端多寫或寫錯 key 時會馬上發現。
+- **Consequences**：新增欄位時要同時改 schema，否則「更新網站」會被拒絕；測試會先失敗。
+
+### BE-030：CMS 顯示系統狀態與操作紀錄，log 可以輸出 JSON
+
+- **Date**：2026-12-23
+- **Status**：Confirmed（使用者 2026-12-23 授權依 issue #148 的 B53、B60、B69 實作）
+- **Context**：備份停了或部署失敗時，要自己去看流量數據頁或發布頁才知道。稽核 log 只在主機或 CloudWatch 裡。log 是純文字，一個請求的幾行 log 無法對在一起。
+- **Decision**：
+  - 文章列表頁上方顯示上次備份、上次成功更新網站與 GitHub 憑證的到期日（`GET /api/system-status`、`GET /api/github-token`）。備份超過 48 小時，或超過 `BACKUP_EVERY_HOURS` 的兩倍，就標成警告。
+  - 備份時間在本機讀備份資料夾，在雲端讀 `BACKUP_BUCKET`。CMS 看不到備份位置時（沒有設定 bucket 的雲端主機，或本機備份到 `s3://`）說明看不到，不當成沒有備份。
+  - 「操作紀錄」頁（`GET /api/audit`）列出 CMS 啟動後最近 200 筆修改與登入，連續相同的請求合併成一筆。401 與 403 另外保留 200 筆，所以大量被拒絕的請求不會擠掉真正的修改。
+  - 紀錄只放在記憶體，長期紀錄仍是 log。存進資料庫需要 migration 與保存期限，而且能改資料庫的人也能改掉它。
+  - `LOG_FORMAT=json`（雲端預設）讓 CMS 與 uvicorn 的每一行 log 都是一個 JSON 物件，`text`（本機預設）維持原本的樣子。處理請求時寫的每一行都帶 `request_id`，和回應標頭 `X-Request-ID` 相同。
+- **Consequences**：重新啟動或部署 CMS 後，操作紀錄頁從頭開始。更早的紀錄用 log 查，步驟見 [`cms-deployment.md`](../cms-deployment.md) 的「查稽核紀錄」。
+
+### BE-031：寫作回顧
+
+- **Date**：2026-12-23
+- **Status**：Confirmed（使用者 2026-12-23 授權依 issue #148 的 B97 實作）
+- **Decision**：`#/review` 以月或季顯示第一次發布的文章、頁面瀏覽、搜尋點擊與熱門頁面，並和上一期比較。`GET /api/review` 只讀資料庫，流量沿用 BE-024 存下的每日資料，不新增資料表。期間的起訖由瀏覽器帶時區送出，所以文章算在作者所在時區的月份。
+- **Consequences**：已刪除的文章不算。流量是 UTC 日、搜尋是太平洋時間日，月初與月底的一天可能和作者的日期差幾小時。
