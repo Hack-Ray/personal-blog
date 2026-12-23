@@ -38,6 +38,8 @@ class Project(BaseModel):
     outcome: Line = ""
     demo: Url | None = None
     source: Url | None = None
+    # The id of an uploaded image.
+    cover: ImageId | None = None
     tags: list[Tag] = Field(default=[], max_length=20)
 
 
@@ -92,7 +94,8 @@ class ProfileContent(BaseModel):
     @property
     def image_ids(self) -> set[str]:
         now = images.refs(self.now.text) if self.now else set()
-        return images.refs(self.intro) | now | ({self.avatar} if self.avatar else set())
+        covers = {p.cover for p in self.projects if p.cover}
+        return images.refs(self.intro) | now | covers | ({self.avatar} if self.avatar else set())
 
     def public(self) -> dict:
         return self.model_dump(mode="json", exclude_none=True)

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { authorImageOf, bannerOf, headerCoverOf } from "../../../content/card.ts";
 import type { Profile, PublishedArticle } from "../../../content/model.ts";
 import { BASE_PATH } from "../../../site.ts";
+import { CoverTransition } from "../../cover-transition.tsx";
 import { PostDate } from "../../post-date.tsx";
 
 /** The top of an article page: topic, title, the author's excerpt, who wrote it and when, tags and cover. */
@@ -52,7 +53,11 @@ export function ArticleHeader({ article: a, author, readingMinutes }: { article:
           ))}
         </p>
       )}
-      {cover && <img className="article-cover" src={`${BASE_PATH}/${bannerOf(cover)}`} alt="" fetchPriority="high" />}
+      {cover && (
+        <CoverTransition article={a}>
+          <img className="article-cover" src={`${BASE_PATH}/${bannerOf(cover)}`} alt="" fetchPriority="high" />
+        </CoverTransition>
+      )}
     </div>
   );
 }

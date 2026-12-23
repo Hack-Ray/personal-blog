@@ -178,6 +178,15 @@ test("the avatar is an image in the snapshot, shown from its thumbnail", () => {
   assert.throws(() => parsed("https://example.com/me.png"), /profile\.json\.avatar: .* is not an images\/ path/);
 });
 
+test("a project's cover is an image in the snapshot", () => {
+  const parsed = (cover: unknown) =>
+    parseSnapshot(snapshot({ profile: profileFile({ projects: [{ name: "Blog", description: "", tags: [], cover }] }), images: ["shot.webp"] })).profile.projects[0]!;
+  assert.equal(parsed("images/shot.webp").cover, "images/shot.webp");
+  assert.equal("cover" in parsed(undefined), false);
+  assert.throws(() => parsed("images/gone.webp"), /profile\.json: references missing image images\/gone\.webp/);
+  assert.throws(() => parsed("https://example.com/shot.png"), /projects\[0\]\.cover: .* is not an images\/ path/);
+});
+
 test("an archived article carries only its docId", () => {
   const content = parseSnapshot(snapshot({ manifest: { archived_articles: [{ doc_id: B }] } }));
   assert.deepEqual(content.articles, [{ state: "archived", docId: B }]);

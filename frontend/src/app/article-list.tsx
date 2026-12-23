@@ -4,6 +4,7 @@ import type { PublishedArticle } from "../content/model.ts";
 import { bannerOf, coverOf, excerptOf, hueOf, initialOf, thumbnailOf } from "../content/card.ts";
 import { postPath } from "../content/queries.ts";
 import { BASE_PATH } from "../site.ts";
+import { CoverTransition } from "./cover-transition.tsx";
 import { NoArticles } from "./empty-state.tsx";
 import { PostDate } from "./post-date.tsx";
 
@@ -52,8 +53,16 @@ export function ArticleList({ articles, showPinned = false, grid = false }: { ar
               <ArticleMeta article={a} />
               <p className="excerpt">{excerptOf(a)}</p>
             </div>
-            {!isPinned && <Thumbnail article={a} />}
-            {isPinned && image && <img className="banner" src={`${BASE_PATH}/${bannerOf(image)}`} alt="" loading={i === 0 ? "eager" : "lazy"} />}
+            {!isPinned && (
+              <CoverTransition article={a}>
+                <Thumbnail article={a} />
+              </CoverTransition>
+            )}
+            {isPinned && image && (
+              <CoverTransition article={a}>
+                <img className="banner" src={`${BASE_PATH}/${bannerOf(image)}`} alt="" loading={i === 0 ? "eager" : "lazy"} />
+              </CoverTransition>
+            )}
           </li>
         );
       })}

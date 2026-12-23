@@ -119,6 +119,9 @@ def render_snapshot(session: Session) -> tuple[dict[str, bytes], set[str]]:
     public = profile.public()
     if profile.avatar:
         public["avatar"] = f"images/{profile.avatar}"
+    for project in public["projects"]:
+        if "cover" in project:
+            project["cover"] = f"images/{project['cover']}"
     files["profile.json"] = _json(public)
     image_ids |= profile.image_ids
     stored = set(session.scalars(select(ImageData.image_id).where(ImageData.image_id.in_(image_ids))))

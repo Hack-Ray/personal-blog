@@ -468,13 +468,25 @@ td {
   gap: 12px;
 }
 
-.avatar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.image-field {
+  min-width: 0;
 }
 
-.avatar img {
+.image-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 0;
+}
+
+.image-preview img {
+  max-width: 100%;
+  height: 96px;
+  border-radius: 6px;
+}
+
+.image-preview.round img {
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: 50%;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { authorImageOf } from "../../content/card.ts";
+import { authorImageOf, thumbnailOf } from "../../content/card.ts";
 import { loadSiteContent } from "../../content/load.ts";
 import { renderMarkdown } from "../../content/markdown.ts";
 import { profilePage } from "../../content/structured-data.ts";
@@ -81,37 +81,40 @@ export default function AboutPage() {
           <ul className="project-grid">
             {projects.map((p, i) => (
               <li key={i} className="project-card">
-                <h3>
-                  {p.url ? (
-                    <a href={p.url} target="_blank" rel="noopener">
-                      {p.name}
-                    </a>
-                  ) : (
-                    p.name
+                {p.cover && <img className="project-cover" src={`${BASE_PATH}/${thumbnailOf(p.cover)}`} alt="" loading="lazy" />}
+                <div>
+                  <h3>
+                    {p.url ? (
+                      <a href={p.url} target="_blank" rel="noopener">
+                        {p.name}
+                      </a>
+                    ) : (
+                      p.name
+                    )}
+                  </h3>
+                  <p>{p.description}</p>
+                  {p.outcome && (
+                    <p>
+                      <strong>挑戰與成果：</strong>
+                      {p.outcome}
+                    </p>
                   )}
-                </h3>
-                <p>{p.description}</p>
-                {p.outcome && (
-                  <p>
-                    <strong>挑戰與成果：</strong>
-                    {p.outcome}
-                  </p>
-                )}
-                {(p.demo || p.source) && (
-                  <p className="project-links">
-                    {p.demo && (
-                      <a href={p.demo} target="_blank" rel="noopener" aria-label={`${p.name} 的 Demo`}>
-                        Demo
-                      </a>
-                    )}
-                    {p.source && (
-                      <a href={p.source} target="_blank" rel="noopener" aria-label={`${p.name} 的原始碼`}>
-                        原始碼
-                      </a>
-                    )}
-                  </p>
-                )}
-                {p.tags.length > 0 && <ProjectTags tags={p.tags} />}
+                  {(p.demo || p.source) && (
+                    <p className="project-links">
+                      {p.demo && (
+                        <a href={p.demo} target="_blank" rel="noopener" aria-label={`${p.name} 的 Demo`}>
+                          Demo
+                        </a>
+                      )}
+                      {p.source && (
+                        <a href={p.source} target="_blank" rel="noopener" aria-label={`${p.name} 的原始碼`}>
+                          原始碼
+                        </a>
+                      )}
+                    </p>
+                  )}
+                  {p.tags.length > 0 && <ProjectTags tags={p.tags} />}
+                </div>
               </li>
             ))}
           </ul>
@@ -133,7 +136,13 @@ function ProjectTags({ tags }: { tags: string[] }) {
     <details className="project-tags-more">
       <summary className="project-tags">
         {chips(visible)}
-        <span className="tag-chip tag-more">+{hidden.length}</span>
+        <span className="tag-chip tag-more">
+          <span className="tags-show">
+            <span aria-hidden="true">+{hidden.length}</span>
+            <span className="visually-hidden">{`再顯示 ${hidden.length} 個標籤`}</span>
+          </span>
+          <span className="tags-hide">收合</span>
+        </span>
       </summary>
       <div className="project-tags">{chips(hidden)}</div>
     </details>

@@ -302,6 +302,9 @@
               "source": {
                 "$ref": "#/$defs/url"
               },
+              "cover": {
+                "$ref": "#/$defs/imagePath"
+              },
               "tags": {
                 "type": "array",
                 "items": {

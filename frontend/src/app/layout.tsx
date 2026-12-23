@@ -10,6 +10,7 @@ import { HeaderNav } from "./header-nav.tsx";
 import { HeaderSearch } from "./header-search.tsx";
 import { LinkIcon } from "./link-icon.tsx";
 import { NavLink } from "./nav-link.tsx";
+import { PageFade } from "./page-fade.tsx";
 import { PostDate } from "./post-date.tsx";
 import { ScrollToTop } from "./scroll-to-top.tsx";
 import { ThemeToggle } from "./theme-toggle.tsx";
@@ -81,6 +82,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
           <GitHubPinned />
         </main>
+        <PageFade />
         <footer>
           <div className="footer-columns">
             <section>

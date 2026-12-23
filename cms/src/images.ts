@@ -4,7 +4,7 @@ export const imageDate = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium" 
 
 export const isUnused = (image: ImageUsage) => image.articles.length === 0 && image.profile.length === 0;
 
-export const PROFILE_LABEL: Record<ImageUsage["profile"][number], string> = { intro: "自我介紹", now: "最近在做的事", avatar: "頭像" };
+export const PROFILE_LABEL: Record<ImageUsage["profile"][number], string> = { intro: "自我介紹", now: "最近在做的事", avatar: "頭像", project: "作品封面圖" };
 
 /** Says where an article still has an image its current draft dropped; "" while the draft has it. */
 export function olderPlacesLabel(places: ImagePlace[]): string {

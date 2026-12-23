@@ -42,6 +42,12 @@ function url(value: unknown, path: string): string {
   return s;
 }
 
+function imagePath(value: unknown, path: string): string {
+  const s = string(value, path);
+  if (!s.startsWith("images/")) fail(path, `"${s}" is not an images/ path`);
+  return s;
+}
+
 function array(value: unknown, path: string): unknown[] {
   if (!Array.isArray(value)) fail(path, "expected an array");
   return value;
@@ -199,11 +205,7 @@ function parseProfile(value: unknown, path = "profile.json"): Profile {
     headline: text(o.headline, `${path}.headline`),
     // Exported before the location field existed.
     location: o.location === undefined ? "" : text(o.location, `${path}.location`),
-    ...optional(o, "avatar", path, (v, p) => {
-      const avatar = string(v, p);
-      if (!avatar.startsWith("images/")) fail(p, `"${avatar}" is not an images/ path`);
-      return avatar;
-    }),
+    ...optional(o, "avatar", path, imagePath),
     intro: text(o.intro, `${path}.intro`),
     ...optional(o, "now", path, (v, p) => {
       const now = record(v, p);
@@ -224,6 +226,7 @@ function parseProfile(value: unknown, path = "profile.json"): Profile {
       outcome: j.outcome === undefined ? "" : text(j.outcome, `${p}.outcome`),
       ...optional(j, "demo", p, url),
       ...optional(j, "source", p, url),
+      ...optional(j, "cover", p, imagePath),
       tags: array(j.tags, `${p}.tags`).map((t, i) => string(t, `${p}.tags[${i}]`)),
     })),
     site: parseSite(o.site, `${path}.site`),
@@ -288,7 +291,8 @@ export function parseSnapshot(snapshot: Snapshot): SiteContent {
   }
   const profile = snapshot.profile === undefined ? DEFAULT_PROFILE : parseProfile(snapshot.profile);
   const now = profile.now?.text ?? "";
-  for (const ref of [...imagePaths(profile.intro), ...imagePaths(now), ...(profile.avatar ? [profile.avatar] : [])]) {
+  const pictures = [profile.avatar, ...profile.projects.map((p) => p.cover)].filter((image) => image !== undefined);
+  for (const ref of [...imagePaths(profile.intro), ...imagePaths(now), ...pictures]) {
     if (!snapshot.hasImage(ref.slice("images/".length))) fail("profile.json", `references missing image ${ref}`);
   }
   checkUrls(profile.intro, "profile.json");
