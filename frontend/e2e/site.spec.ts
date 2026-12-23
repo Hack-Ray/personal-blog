@@ -237,6 +237,15 @@ test("the About page keeps each period beside its role and shows projects as car
   await expect(card.locator(".tag-chip")).toHaveText(project.tags);
 });
 
+test("the About page says what the author is doing now, and since when", async ({ page }) => {
+  await page.goto("about/#now");
+  const now = page.locator("#now");
+  await expect(now.getByRole("heading", { level: 2 })).toHaveText("最近在做的事");
+  await expect(now.locator("p.meta")).toHaveText("更新於 2026年10月12日");
+  await expect(now.locator(".article-body li")).toHaveCount(2);
+  await expect(now).toBeInViewport();
+});
+
 test("the About page's experience is a timeline: a dot at each job and a line between them", async ({ page }) => {
   await page.goto("about/");
   const jobs = page.locator(".experience-list li");

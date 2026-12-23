@@ -434,6 +434,10 @@ td {
   min-width: 0;
 }
 
+.profile-fields .field:only-child {
+  grid-column: 1 / -1;
+}
+
 .split.profile-intro {
   height: 320px;
 }
