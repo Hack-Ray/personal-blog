@@ -4,13 +4,15 @@ import { articleSyntax, type CodeSnippet, codeSnippet } from "./article-syntax.t
 /** The code of each snippet the build could fetch, by its URL. */
 export type Snippets = Record<string, string>;
 
+/** Renders, because a callout's paragraphs and a footnote's text only take their final shape then. */
 export function snippetsIn(markdown: string): CodeSnippet[] {
-  const m = new Marked(articleSyntax());
   const found: CodeSnippet[] = [];
-  m.walkTokens(m.lexer(markdown), (t) => {
-    const snippet = t.type === "paragraph" && codeSnippet((t as Tokens.Paragraph).tokens);
+  const paragraph = ({ tokens }: Tokens.Paragraph) => {
+    const snippet = codeSnippet(tokens);
     if (snippet) found.push(snippet);
-  });
+    return false as const;
+  };
+  new Marked(articleSyntax(), { renderer: { paragraph } }).parse(markdown, { async: false });
   return found;
 }
 

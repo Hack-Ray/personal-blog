@@ -246,13 +246,15 @@ export interface CodeSnippet {
 }
 
 const SNIPPET_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/([^\s?#]+)(?:\?plain=1)?#L(\d+)(?:C\d+)?(?:-L(\d+)(?:C\d+)?)?$/;
+// "<commit>/../main/x" would lead to a branch.
+const DOT_SEGMENT = /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i;
 
 /** The lines a paragraph stands for: it has only the permalink that GitHub's "Copy permalink" gives, not linked from other words. */
 export function codeSnippet(paragraph: Token[]): CodeSnippet | undefined {
   const [link] = paragraph;
   if (paragraph.length !== 1 || link?.type !== "link" || link.text !== link.href) return undefined;
   const match = SNIPPET_URL.exec(link.href);
-  if (!match) return undefined;
+  if (!match || DOT_SEGMENT.test(match[3]!)) return undefined;
   const [url, repo, commit, path, from, to = from] = match as unknown as [string, string, string, string, string, string?];
   const lines = [Number(from), Number(to)].sort((a, b) => a - b) as [number, number];
   return { url, repo, commit, path, from: lines[0], to: lines[1] };

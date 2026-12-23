@@ -326,6 +326,6 @@
   - 只認 commit 網址，不認分支網址，所以程式碼不會在作者不知情時改變。沒有行號、寫在句子裡、或有自己連結文字的網址，照一般連結顯示。
   - `scripts/fetch-code-snippets.ts` 在 `next build` 之前從 `raw.githubusercontent.com` 抓取，寫入 `.generated/code-snippets.json`，拿掉各行共同的縮排。讀者的瀏覽器不會向 GitHub 發出請求。不帶 token，所以只支援公開的 repo。
   - 抓不到（網路問題、檔案不存在、行號超出檔案）時，build 印出 `::warning::`，那一段維持連結，不擋住內容發布。
-  - 只用於文章，關於頁的文字不抓。CMS 預覽不抓程式碼，在連結下方說明網站會顯示。
+  - 文章（含提示框與註腳）與關於頁的文字都可以用。CMS 預覽不抓程式碼，在連結下方說明網站會顯示。
   - 不支援 gist：repo 的 permalink 已經能達到同樣目的，少一種格式要維護。
 - **Consequences**：有嵌入的內容，每次 build 都重新抓取。嵌入的程式碼不在內容 repo 裡，來源 repo 刪除後，下次 build 起只剩連結；搜尋也找不到嵌入的程式碼。

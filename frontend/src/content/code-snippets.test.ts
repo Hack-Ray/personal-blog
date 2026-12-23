@@ -14,11 +14,22 @@ test("a permalink to lines of a file, alone in its paragraph, is a snippet", () 
   assert.deepEqual(others.map((s) => [s.from, s.to]), [[7, 9]]);
 });
 
+test("snippets are found wherever the site renders one: in lists, callouts and footnotes", () => {
+  const line = (n: number) => `${FILE}#L${n}`;
+  const markdown = `- a\n\n  ${line(1)}\n\n> [!NOTE]\n> ${line(2)}\n\nText[^1][^2]\n\n[^1]: ${line(3)}\n[^2]: Note\n\n    ${line(4)}\n`;
+  const found = snippetsIn(markdown).map((s) => s.from);
+  const html = renderMarkdown(markdown, "", {}, {}, Object.fromEntries([1, 2, 3, 4].map((n) => [line(n), `code ${n}`])));
+  assert.deepEqual(found, [1, 2, 3, 4]);
+  assert.equal(html.match(/class="snippet-source"/g)?.length, 4);
+});
+
 test("other links to GitHub stay links", () => {
   for (const md of [
     `see ${FILE}#L3`,
     `[the code](${FILE}#L3)`,
     FILE,
+    `https://github.com/me/repo/blob/${COMMIT}/../main/a.py#L3`,
+    `https://github.com/me/repo/blob/${COMMIT}/a/%2E%2e/%2e./main/a.py#L3`,
     "https://github.com/me/repo/blob/main/a.py#L3",
     `https://github.com.evil.example/me/repo/blob/${COMMIT}/a.py#L3`,
     `\`${FILE}#L3\``,
