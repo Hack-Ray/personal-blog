@@ -9,6 +9,8 @@
   "formatter": { "enabled": false },
   "assist": { "enabled": false },
   "linter": {
+    // Named here because Biome looks for these packages in a package.json next to this file.
+    "domains": { "next": "recommended", "react": "recommended" },
     "rules": {
       "a11y": {
         // The axe tests check the rendered pages. These rules read one JSX tag at a
@@ -35,16 +37,19 @@
         "noImgElement": "off"
       },
       "style": {
+        // Taste, not mistakes. `!` follows index access that the code has already checked.
         "noDescendingSpecificity": "off",
         "noNonNullAssertion": "off",
         "useTemplate": "off"
       },
       "suspicious": {
-        // The keys are positions in lists that are never reordered.
+        // The lists have no ids, and every input in them is controlled, so no state sticks to a position.
         "noArrayIndexKey": "off",
+        // Short callbacks and cached reads assign on purpose.
         "noAssignInExpressions": "off",
         // They match the characters that XML and URLs must not contain.
         "noControlCharactersInRegex": "off",
+        // `match?.[1]!` in article-syntax.ts: every match has that group.
         "noNonNullAssertedOptionalChain": "off",
         "useIterableCallbackReturn": { "level": "error", "options": { "checkForEach": false } }
       }
