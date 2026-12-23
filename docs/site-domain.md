@@ -53,6 +53,29 @@ RSS 的 GUID 使用 `urn:ulid:<docId>`，不再隨網域或 basePath 改變。�
 
 Cloudflare 預設只快取圖片、CSS、JS 等靜態副檔名，不快取 HTML 與 JSON，所以部署後不需要清除快取。安全標頭見下一節。
 
+## 舊的主題與標籤網址
+
+在 CMS 合併主題、標籤或系列後，舊的網址會變成 404（[`backlog.md`](backlog.md) 的「之後再做」）。改名稱不會改變網址。舊網址有外部連結，或 Search Console 的「網頁」報告列為「找不到 (404)」時，可以在 CDN 加上轉址，不需要改程式。沒有對應新網址的頁面讓它維持 404，搜尋引擎會自己移除。
+
+以 Cloudflare 的 Bulk Redirects 為例，免費方案就能用。
+
+1. 列出舊網址。在 Search Console 的「網頁」→「找不到 (404)」匯出清單，留下 `/tags/`、`/topics/`、`/series/` 開頭的網址。
+2. 做成一個 CSV 檔，每行依序是舊網址、新網址、狀態碼。**不要加標題列**。舊網址結尾有沒有斜線都要各寫一行：
+
+   ```csv
+   https://<網域>/tags/<舊 slug>/,https://<網域>/tags/<新 slug>/,301
+   https://<網域>/tags/<舊 slug>,https://<網域>/tags/<新 slug>/,301
+   ```
+
+3. 到 Cloudflare 帳號首頁 → **Bulk Redirects** → **Create Bulk Redirect List**，匯入這個 CSV，再建立一條使用這份清單的 Bulk Redirect Rule 並啟用。
+4. 用 `curl -sI https://<網域>/tags/<舊 slug>/` 確認回應是 `301`，`location` 是新網址。在 Search Console 按「驗證修正後的項目」。
+
+中文 slug 要用網址編碼後的樣子，例如從瀏覽器網址列複製。CSV 格式以 [Cloudflare 文件](https://developers.cloudflare.com/rules/url-forwarding/bulk-redirects/reference/csv-file-format/)為準。這些步驟尚未在真實網域實測。
+
+## security.txt
+
+有 `FEEDBACK_REPO`（預設是公開且開啟 Issues 的這個 repo）時，build 會產生 `/.well-known/security.txt`（[RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)），告訴發現安全問題的人到 `https://github.com/<FEEDBACK_REPO>/security/policy` 查看回報方式。到期日是建置後 11 個月，每次部署都會更新。只有網站在網域根目錄時，工具才找得到這個檔案。
+
 ## 安全標頭與 CSP
 
 CSP 分成兩部分（Addendum 04 FE-018）。
@@ -94,3 +117,11 @@ CDN 往 HTML 插入的 script 若不是來自同一個網域，或是沒有列�
 ### 快取標頭
 
 `out/cdn-headers.json` 也列出每個檔案建議的 `Cache-Control`，供可以逐路徑設定標頭的 CDN 使用。目前 Cloudflare 沿用 Pages 的快取時間（見上一節），不需要套用這份檔案。`_next/static/` 以及檔名是 64 位 SHA-256 的 `images/`、`thumbs/`、`banners/` 可以快取一年，其餘檔案每次重新驗證，CDN 最多快取 60 秒。若之後延長 HTML 的快取，部署後要清除 HTML、RSS、sitemap、robots 與搜尋資料的快取。不要把 CDN API token 寫入文章或 `cdn-headers.json`。
+
+HTML 不放進 CDN 快取，是為了讓「更新網站」與修正文章在部署後就看得到。2026-12-23 重新評估過短時間快取，結論是維持現狀：
+
+- Cloudflare 免費方案自訂的 Edge Cache TTL 最短是 2 小時（[Cloudflare 文件](https://developers.cloudflare.com/cache/how-to/edge-browser-cache-ttl/)），每次部署都要另外清除快取，也就需要多保管一個 API token。
+- 改成沿用 Pages 的標頭時，HTML 在 CDN 最多留 10 分鐘，加上瀏覽器自己的 10 分鐘，更新後可能要等 20 分鐘。
+- 換來的只是省下 CDN 到 GitHub Pages 的一段連線，而 Pages 本身已經是 CDN。
+
+讀者離 Pages 的節點很遠、首頁的 TTFB 長期偏高時，再考慮快取並在部署後自動清除。

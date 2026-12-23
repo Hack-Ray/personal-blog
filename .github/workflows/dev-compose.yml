@@ -1,0 +1,27 @@
+name: Development compose
+
+# Starts backend/compose.dev.yaml and signs in. Separate from cms-image.yml,
+# which cms-deploy.yml waits for: a deploy does not need this check.
+on:
+  pull_request:
+    paths: [Dockerfile, .dockerignore, backend/**, cms/**, .github/workflows/dev-compose.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  dev-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start the development CMS, set a password and sign in
+        working-directory: backend
+        run: |
+          docker compose -f compose.dev.yaml up --build --wait || { docker compose -f compose.dev.yaml logs; exit 1; }
+          docker compose -f compose.dev.yaml exec -T cms python -c '
+          from blog.auth import set_password
+          from blog.db import SessionLocal
+          with SessionLocal() as session:
+              set_password(session, "compose-test-only")'
+          curl -fsS -o /dev/null http://127.0.0.1:8010/admin/
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"password": "compose-test-only"}' http://127.0.0.1:8010/api/session
