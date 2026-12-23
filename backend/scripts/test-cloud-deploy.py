@@ -642,5 +642,61 @@ esac
                 self.assertEqual(self.run_step("external-links.yml", "Open, update or close the issue", issues, env), expected)
 
 
+class BuildTimesTest(unittest.TestCase):
+    """Run the step that lists build times against a stub gh with one deploy per given time, newest first."""
+
+    def report(self, times):
+        workflows = SCRIPT.parents[2] / ".github/workflows"
+        # The step finds the build by the name GitHub gives this line.
+        self.assertIn("\n      - run: npm run build\n", (workflows / "deploy.yml").read_text())
+        source = (workflows / "deploy-alert.yml").read_text()
+        shell = textwrap.dedent(source.split("      - name: Compare recent build times\n", 1)[1].split("        run: |\n", 1)[1])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            runs = []
+            for number, seconds in enumerate(times):
+                runs.append({"id": number, "html_url": f"u{number}", "created_at": "2026-12-01T00:00:00Z"})
+                step = {"name": "Run npm run build", "started_at": "2026-12-01T00:00:00Z"}
+                step["completed_at"] = f"2026-12-01T00:{(seconds or 0) // 60:02}:{(seconds or 0) % 60:02}Z"
+                build = {"name": "build", "steps": [] if seconds is None else [step]}
+                (root / f"{number}.json").write_text(json.dumps({"jobs": [{"name": "ci / frontend", "steps": [step]}, build]}))
+            (root / "runs.json").write_text(json.dumps({"workflow_runs": runs}))
+            stub = root / "gh"
+            stub.write_text("""#!/bin/bash
+case "$2" in
+  */actions/workflows/9/runs*) file=runs ;;
+  */actions/runs/*/jobs*) file=${2#*/actions/runs/}; file=${file%%/*} ;;
+esac
+jq -r "$4" "$ROOT/$file.json"
+""")
+            stub.chmod(0o755)
+            summary = root / "summary.md"
+            env = {"PATH": f"{temp}:{os.environ['PATH']}", "ROOT": temp, "GH_REPO": "o/r", "RUN_ID": "0", "WORKFLOW_ID": "9"}
+            env |= {"SHOWN": "10", "GITHUB_STEP_SUMMARY": str(summary)}
+            result = subprocess.run(["bash", "-e", "-c", shell], env=env, capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            rows = [line for line in summary.read_text().splitlines() if line.startswith("| [")] if summary.exists() else []
+            return rows, result.stdout
+
+    def test_the_newest_ten_builds_are_listed_without_runs_that_did_not_build(self):
+        rows, _ = self.report([12, None, 11] + [10] * 12)
+        self.assertEqual(rows[:2], ["| [2026-12-01](u0) | 12 |", "| [2026-12-01](u2) | 11 |"])
+        self.assertEqual(len(rows), 10)
+
+    def test_a_deploy_without_a_build_reports_nothing(self):
+        self.assertEqual(self.report([None, 10, 10]), ([], ""))
+
+    def test_only_a_build_far_slower_than_usual_is_a_warning(self):
+        for times, slow in (
+            ([100, 20, 21, 500, 19, 20], True),
+            ([100, 60, 60, 60, 60], False),
+            ([45, 20, 20, 20, 20], False),
+            ([100, 20, 20, 20], False),
+            ([100], False),
+        ):
+            with self.subTest(times=times):
+                self.assertEqual("::warning" in self.report(times)[1], slow)
+
+
 if __name__ == "__main__":
     unittest.main()
