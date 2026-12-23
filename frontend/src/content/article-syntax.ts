@@ -192,6 +192,9 @@ export function articleSyntax(): MarkedExtension {
   };
 }
 
+/** An image titled "wide" may be wider than the text. The word is an instruction, so it is not shown as a title. */
+export const isWide = (image: Pick<Tokens.Image, "title">) => image.title === "wide";
+
 /** The words after ```: a language, title="…", {2,4-6} for lines to mark, and showLineNumbers. */
 export interface CodeInfo {
   lang: string;

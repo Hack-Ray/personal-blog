@@ -12,6 +12,7 @@ import {
   diagramTitle,
   hasLineStyles,
   isMermaid,
+  isWide,
   mermaidConfig,
 } from "./article-syntax.ts";
 import { allowedImage, allowedLink } from "./url-policy.ts";
@@ -113,7 +114,7 @@ export function renderPreview(markdown: string, highlight?: Highlight, diagram?:
       image: ({ href, title, text }) =>
         href === ""
           ? escapeHtml(text)
-          : `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ""}>`,
+          : `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title && !isWide({ title }) ? ` title="${escapeHtml(title)}"` : ""}>`,
       paragraph({ tokens }) {
         const inner = this.parser.parseInline(tokens);
         if (codeSnippet(tokens)) return `<p>${inner}</p>\n<p class="code-title">（網站更新時會從 GitHub 抓取這段程式碼，顯示在這裡）</p>\n`;

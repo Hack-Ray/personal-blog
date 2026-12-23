@@ -61,3 +61,7 @@ test("the preview shows a code block's title and marked lines like the site", as
   assert.match(html, /^<p class="code-title">a&amp;b\.ts<\/p><pre class="shiki [^"]*numbered"/);
   assert.match(html, /class="line marked"/);
 });
+
+test('the word that makes an image wide on the site is not shown as its title', () => {
+  assert.equal(renderPreview('![圖](images/a.webp "wide")'), '<figure><img src="/api/images/a.webp" alt="圖"><figcaption>圖</figcaption></figure>\n');
+});
