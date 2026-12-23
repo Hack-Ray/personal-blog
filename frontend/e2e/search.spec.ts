@@ -259,7 +259,9 @@ test("search results can be narrowed to one topic, until a new query has none in
   await expect(results).toHaveCount(1);
   await page.getByRole("searchbox").first().fill("needle one");
   await expect(results).toHaveText(/Needle one/);
-  await expect(filter).toHaveCount(0);
+  await expect(filter.getByRole("button", { pressed: true })).toHaveText("全部1");
+  await page.getByRole("searchbox").first().fill("needle");
+  await expect(filter.getByRole("button", { pressed: true })).toHaveText("全部3");
 });
 
 test("the search box offers earlier searches, by keyboard too, until they are cleared", async ({ page }) => {
@@ -290,4 +292,28 @@ test("the search box offers earlier searches, by keyboard too, until they are cl
   await page.reload();
   await box.focus();
   await expect(recent).toHaveCount(0);
+});
+
+test("a topic found in an older year joins the filter without moving the results", async ({ page }) => {
+  const assets = buildSearchAssets(content(
+    article("new", 2026, { title: "Needle recent" }),
+    article("old", 2024, { title: "Older article", topic: { slug: "frontend" as Slug, name: "Frontend" }, markdown: "x".repeat(180) + " needle" }),
+  ));
+  const oldest = gate();
+  await mockSearch(page, assets, async (route, json, year) => {
+    if (year === 2024) await oldest.promise;
+    await route.fulfill({ contentType: "application/json", body: json });
+  });
+  try {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("search/?q=needle");
+    const first = page.locator("main .article-list li").first();
+    await expect(page.locator("main [role=status]")).toContainText("1/2 年全文");
+    const { y } = (await first.boundingBox())!;
+    oldest.release();
+    await expect(page.getByRole("button", { name: /^Frontend/ })).toBeVisible();
+    expect((await first.boundingBox())!.y).toBe(y);
+  } finally {
+    oldest.release();
+  }
 });

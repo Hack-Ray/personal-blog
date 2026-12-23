@@ -27,8 +27,9 @@ export function SearchResults({ children }: { children: ReactNode }) {
 
   const hits = useMemo(() => search(snapshot.docs, loadedQuery ?? ""), [snapshot.docs, loadedQuery]);
   const topics = useMemo(() => topicCounts(hits.map(({ doc }) => doc.topic)), [hits]);
-  // A new query may have no results in the picked topic; it then shows them all.
   const topic = topics.some(([name]) => name === picked) ? picked : undefined;
+  // A new query may have no results in the picked topic; it then goes back to showing them all.
+  if (picked !== topic && snapshot.phase === "complete") setPicked(undefined);
   const shown = topic === undefined ? hits : hits.filter(({ doc }) => doc.topic === topic);
   const wanted = terms(loadedQuery ?? "");
   const nothingFound = !!loadedQuery?.trim() && snapshot.phase === "complete" && hits.length === 0;
@@ -37,7 +38,8 @@ export function SearchResults({ children }: { children: ReactNode }) {
     <>
       {loadedQuery?.trim() === "" && <p className="meta">在上方搜尋列輸入關鍵字。</p>}
       <SearchStatus snapshot={snapshot} count={loadedQuery?.trim() ? shown.length : undefined} />
-      {topics.length > 1 && (
+      {/* Also for one topic: older years may add another, and a filter that came later would push the results down. */}
+      {topics.length > 0 && (
         <div role="group" aria-label="依主題篩選結果">
           <ul className="taxon-index">
             <li>

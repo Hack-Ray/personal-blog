@@ -2896,6 +2896,15 @@ input[type="search"] {
     border: 1px solid;
   }
 
+  .language-dot,
+  .language-bar {
+    forced-color-adjust: none;
+  }
+
+  .taxon-index button[aria-pressed="true"] {
+    text-decoration: underline 2px;
+  }
+
   .series-progress {
     border: 1px solid;
   }
