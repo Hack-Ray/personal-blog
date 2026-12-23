@@ -1,4 +1,4 @@
-/* A finger needs a larger target than a mouse pointer. Last, so it wins over the sizes above. */
+/* A finger needs a larger target than a mouse pointer. In the last layer, so it wins over the components' own sizes. */
 @media (pointer: coarse) {
   .share .icon-button,
   .toc-close,

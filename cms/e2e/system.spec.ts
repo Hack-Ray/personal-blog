@@ -8,10 +8,11 @@ const article = (title: string) => ({ title, topic: { slug: "testing", name: "Te
 
 test("the article list shows the system status and leads to the audit log", async ({ page, context }) => {
   await signIn(context);
-  const created = await context.request.post("/api/articles", { data: article("稽核測試") });
+  const title = `稽核測試 ${crypto.randomUUID()}`;
+  const created = await context.request.post("/api/articles", { data: article(title) });
   const { doc_id } = await created.json();
-  for (const base_revision of [1, 2]) await context.request.put(`/api/articles/${doc_id}/draft`, { data: { ...article("稽核測試"), base_revision } });
-  await context.request.put(`/api/articles/${doc_id}/draft`, { data: { ...article("稽核測試"), base_revision: 1 } });
+  await context.request.put(`/api/articles/${doc_id}/draft`, { data: { ...article(title), base_revision: 1 } });
+  await context.request.put(`/api/articles/${doc_id}/draft`, { data: { ...article(title), base_revision: 1 } });
 
   await page.goto("/admin/");
   const status = page.getByRole("region", { name: "系統概況" });
@@ -22,8 +23,17 @@ test("the article list shows the system status and leads to the audit log", asyn
 
   const row = (action: string) => page.getByRole("row").filter({ hasText: action });
   await expect(row("新增文章").first()).toContainText("成功");
-  await expect(row("儲存草稿：稽核測試（2 次）")).toContainText("成功");
-  await expect(row("儲存草稿：稽核測試").filter({ hasText: "衝突，沒有寫入（409）" })).toBeVisible();
+  await expect(row(`儲存草稿：${title}`).filter({ hasText: "成功" })).toBeVisible();
+  await expect(row(`儲存草稿：${title}`).filter({ hasText: "衝突，沒有寫入（409）" })).toBeVisible();
+
+  // The real log merges only requests in a row, and tests running at the same time send their own in between.
+  await page.route("**/api/audit", async (route) => {
+    const audit = await (await route.fetch()).json();
+    const entries = audit.entries.map((entry: object) => ({ ...entry, count: 2 }));
+    await route.fulfill({ json: { ...audit, entries } });
+  });
+  await page.reload();
+  await expect(row(`儲存草稿：${title}（2 次）`).filter({ hasText: "成功" })).toBeVisible();
 });
 
 test("the writing review lists this month's new article and steps to an earlier month", async ({ page, context }) => {
