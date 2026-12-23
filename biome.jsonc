@@ -9,7 +9,7 @@
   "formatter": { "enabled": false },
   "assist": { "enabled": false },
   "linter": {
-    // Named here because Biome looks for these packages in a package.json next to this file.
+    // Without this line, Biome does not run its React and Next.js rules with this config.
     "domains": { "next": "recommended", "react": "recommended" },
     "rules": {
       "a11y": {
@@ -57,7 +57,7 @@
   },
   "overrides": [
     {
-      // The only places that insert HTML. Each gets it from our own Markdown renderer or constants (FE-013).
+      // The only places that insert HTML. It comes from our Markdown renderer (FE-013), escaped JSON or a constant.
       "includes": [
         "frontend/src/app/article-body.tsx",
         "frontend/src/app/json-ld.tsx",
