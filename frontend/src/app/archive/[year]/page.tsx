@@ -7,6 +7,7 @@ import { collectionPage } from "../../../content/structured-data.ts";
 import { type YearReview, yearReviewPath, yearReviews } from "../../../content/year-review.ts";
 import { absoluteUrl, TIME_ZONE } from "../../../site.ts";
 import { JsonLd } from "../../json-ld.tsx";
+import { Icon } from "../../site-icon.tsx";
 import { Share } from "../../posts/[segment]/share.tsx";
 import { staticParams } from "../../static-params.ts";
 import { archiveMonths } from "../archive-months.ts";
@@ -78,9 +79,17 @@ export default async function YearReviewPage({ params }: Props) {
       </div>
       <Share url={absoluteUrl(yearReviewPath(year))} title={`${titleOf(year)} | ${loadSiteContent().profile.site.title}`} label="分享這份回顧" />
       <nav className="year-nav" aria-label="其他年份">
-        {older && <Link href={yearReviewPath(older.year)}>{`← ${titleOf(older.year)}`}</Link>}
+        {older && (
+          <Link href={yearReviewPath(older.year)}>
+            <Icon name="arrow-left" size={14} className="text-icon" /> {titleOf(older.year)}
+          </Link>
+        )}
         <Link href="/archive/">所有年份</Link>
-        {newer && <Link href={yearReviewPath(newer.year)}>{`${titleOf(newer.year)} →`}</Link>}
+        {newer && (
+          <Link href={yearReviewPath(newer.year)}>
+            {titleOf(newer.year)} <Icon name="arrow-right" size={14} className="text-icon" />
+          </Link>
+        )}
       </nav>
     </>
   );
