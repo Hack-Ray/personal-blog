@@ -790,6 +790,52 @@ test("a wrapped article title splits into lines of similar width on a phone", as
   expect(Math.min(...widths) / Math.max(...widths)).toBeGreaterThan(0.6);
 });
 
+test("the comments script loads only when the reader gets near the comments", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("https://giscus.app/**", (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(SYNTAX_POST, { waitUntil: "networkidle" });
+  const comments = page.locator(".comments");
+  expect(await comments.evaluate((section) => section.getBoundingClientRect().top)).toBeGreaterThan(844 + 800);
+  expect(requests).toEqual([]);
+  await page.locator(".post-nav").scrollIntoViewIfNeeded();
+  await expect.poll(() => requests).toEqual(["https://giscus.app/client.js"]);
+  // An observer reports once a frame, so leave and come back a few frames apart.
+  await comments.evaluate(async (section) => {
+    const frames = async () => {
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+    };
+    section.querySelector("script")!.dataset.first = "";
+    scrollTo(0, 0);
+    await frames();
+    scrollTo(0, document.documentElement.scrollHeight);
+    await frames();
+  });
+  await expect(comments.locator("script[data-first]")).toHaveCount(1);
+});
+
+test("comments use the theme picked before their script loads", async ({ page }) => {
+  await page.route("https://giscus.app/**", (route) => route.abort());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("theme", "light"));
+  await page.goto(SYNTAX_POST);
+  await page.locator(".theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.locator(".post-nav").scrollIntoViewIfNeeded();
+  await expect(page.locator(".comments script")).toHaveAttribute("data-theme", "dark");
+});
+
+test("the comments script loads at once when signing in to giscus returns to the article", async ({ page }) => {
+  const script = page.waitForRequest("https://giscus.app/client.js");
+  await page.route("https://giscus.app/**", (route) => route.abort());
+  await page.goto(`${SYNTAX_POST}?giscus=session`);
+  await script;
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
 test("the blocks after an article's text are each set off by a line and the same space", async ({ page }) => {
   await page.route("https://giscus.app/**", (route) => route.abort());
   await page.goto(FASTAPI_POST);

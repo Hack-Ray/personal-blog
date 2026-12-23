@@ -446,10 +446,19 @@ a:hover {
 
 .article-body a {
   color: var(--link);
+  text-decoration: underline 1px color-mix(in srgb, currentColor 80%, transparent);
+  text-underline-offset: 0.2em;
 }
 
 .article-body a:hover {
-  opacity: 0.75;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .article-body a {
+    transition: text-decoration-color 0.15s ease;
+  }
 }
 
 .meta {
@@ -1016,8 +1025,7 @@ pre {
   line-height: 0;
 }
 
-.footnote-ref a,
-.footnote-backref {
+.article-body .footnote-ref a {
   text-decoration: none;
 }
 
