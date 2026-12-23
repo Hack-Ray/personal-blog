@@ -790,6 +790,24 @@ test("a wrapped article title splits into lines of similar width on a phone", as
   expect(Math.min(...widths) / Math.max(...widths)).toBeGreaterThan(0.6);
 });
 
+test("the dark theme softens an article's images until the reader looks at one", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.goto(FASTAPI_POST);
+  const image = page.locator(".article-body img").first();
+  await expect(image).toHaveCSS("filter", "brightness(0.9)");
+  await image.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("dialog.image-zoom img")).toHaveCSS("filter", "none");
+  await page.keyboard.press("Escape");
+  await expect(image).toHaveCSS("filter", "none"); // focused again
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await image.hover();
+  await expect(image).toHaveCSS("filter", "none");
+  await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+  await page.mouse.move(0, 0);
+  await expect(image).toHaveCSS("filter", "none");
+});
+
 test("the comments script loads only when the reader gets near the comments", async ({ page }) => {
   const requests: string[] = [];
   await page.route("https://giscus.app/**", (route) => {

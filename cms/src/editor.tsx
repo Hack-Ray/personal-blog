@@ -11,6 +11,7 @@ import { isSaveShortcut } from "./save-shortcut.ts";
 import { SnapshotPanel } from "./snapshot-panel.tsx";
 import { imageIds } from "./cover.ts";
 import { brokenPostLinks, hasPostLinks } from "./article-links.ts";
+import { type Format, formatEdit, formatShortcut } from "./markdown-format.ts";
 import { emptyAltCount, imageInsertionPoint, nextEmptyAlt } from "./image-alt.ts";
 import { URL_POLICY, prePublishWarnings, urlProblems } from "./publish-checks.ts";
 import { readingMinutes, wordCount } from "./reading.ts";
@@ -44,6 +45,13 @@ function useDiagrams(markdown: string): Diagram {
   }, [markdown, rendered]);
   return useCallback((source) => rendered.get(source), [rendered]);
 }
+
+const FORMATS: { format: Format; label: string; title: string }[] = [
+  { format: "bold", label: "粗體", title: "粗體（Ctrl+B 或 ⌘+B）" },
+  { format: "link", label: "連結", title: "連結（Ctrl+K 或 ⌘+K）" },
+  { format: "code", label: "程式碼", title: "程式碼，選取多行時是程式碼區塊（Ctrl+E 或 ⌘+E）" },
+  { format: "callout", label: "提示框", title: "提示框，NOTE 可改成 TIP、IMPORTANT、WARNING 或 CAUTION" },
+];
 
 function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
@@ -214,6 +222,19 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
     }
   };
 
+  const applyFormat = (format: Format) => {
+    const el = textarea.current!;
+    const { from, to, insert, select } = formatEdit(el.value, el.selectionStart, el.selectionEnd, format);
+    el.focus();
+    el.setSelectionRange(from, to);
+    // Deprecated, but the only way to change the text that the browser's undo can take back.
+    if ((insert || from !== to) && !document.execCommand(insert ? "insertText" : "delete", false, insert)) {
+      const markdown = el.value.slice(0, from) + insert + el.value.slice(to);
+      flushSync(() => update({ ...latest.current, markdown }));
+    }
+    el.setSelectionRange(...select);
+  };
+
   /** Puts the caret in the brackets of the next image without alternative text, starting over after the last. */
   const goToEmptyAlt = () => {
     const el = textarea.current!;
@@ -351,12 +372,25 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
           </>
         )}
       </p>
+      <div className="format-bar" role="group" aria-label="Markdown 格式">
+        {FORMATS.map(({ format, label, title }) => (
+          <button key={format} type="button" title={title} onMouseDown={(e) => e.preventDefault()} onClick={() => applyFormat(format)}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="split">
         <textarea
           ref={textarea}
           aria-label="Markdown"
           value={content.markdown}
           onChange={(e) => update({ ...content, markdown: e.target.value })}
+          onKeyDown={(e) => {
+            const format = formatShortcut(e, /Mac|iP/.test(navigator.platform));
+            if (!format) return;
+            e.preventDefault(); // the browser's own shortcut
+            if (!e.repeat && !e.nativeEvent.isComposing) applyFormat(format);
+          }}
           onPaste={(e) => {
             const files = [...e.clipboardData.files];
             if (files.some((f) => f.type.startsWith("image/"))) {

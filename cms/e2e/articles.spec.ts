@@ -142,3 +142,36 @@ test("publishing warns about links to articles readers cannot open", async ({ pa
   expect(messages[0]).toContain(`站內連結 /posts/${target}/ 的文章還沒發布`);
   expect(messages[0]).toContain("站內連結 /posts/typo/ 找不到對應的文章");
 });
+
+test("the format buttons and shortcuts edit the Markdown, and undo takes the edit back", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "格式工具列");
+  const editor = markdown(page);
+  await editor.fill("這是重點");
+  await editor.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(2, 4));
+  await page.getByRole("button", { name: "粗體" }).click();
+  await expect(editor).toHaveValue("這是**重點**");
+  await expect(page.locator(".preview strong")).toHaveText("重點");
+  await expect(editor).toBeFocused();
+  await editor.press("ControlOrMeta+z");
+  await expect(editor).toHaveValue("這是重點");
+
+  await editor.press("End");
+  await editor.press("ControlOrMeta+k");
+  await page.keyboard.type("文件");
+  await expect(editor).toHaveValue("這是重點[文件]()");
+  await editor.press("End");
+  await editor.press("ControlOrMeta+b");
+  await editor.press("ControlOrMeta+b");
+  await expect(editor).toHaveValue("這是重點[文件]()");
+  await editor.press("ControlOrMeta+b");
+  await page.keyboard.type("粗");
+  await editor.press("ControlOrMeta+b");
+  await page.keyboard.type("細");
+  await expect(editor).toHaveValue("這是重點[文件]()**粗**細");
+  await page.getByRole("button", { name: "提示框" }).click();
+  await expect(page.locator(".preview .callout-note")).toContainText("這是重點");
+  await expect(status(page)).toHaveText("已儲存");
+  await page.reload();
+  await expect(editor).toHaveValue("> [!NOTE]\n> 這是重點[文件]()**粗**細");
+});

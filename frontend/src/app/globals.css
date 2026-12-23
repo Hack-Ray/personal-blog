@@ -66,6 +66,7 @@ main * {
     --mark: #5c4a00;
     --accent: #2dd4bf;
     --accent-soft: #0f2a2a;
+    --image-filter: brightness(0.9);
   }
 }
 
@@ -89,6 +90,7 @@ main * {
   --mark: #5c4a00;
   --accent: #2dd4bf;
   --accent-soft: #0f2a2a;
+  --image-filter: brightness(0.9);
 }
 
 /* The page runs to the screen's edges (viewport-fit=cover in layout.tsx), so the env() insets here and on
@@ -1566,6 +1568,11 @@ input[type="search"] {
 
 .article-body img:not(a img) {
   cursor: zoom-in;
+}
+
+/* The dark theme softens images, which are often white screenshots; the one being looked at shows as it is. */
+.article-body img:not(:hover, :focus-visible) {
+  filter: var(--image-filter, none);
 }
 
 .image-zoom {

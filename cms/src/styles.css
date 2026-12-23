@@ -256,6 +256,13 @@ td {
   max-width: 420px;
 }
 
+.format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 .split {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -281,6 +288,12 @@ td {
 .preview img {
   max-width: 100%;
   height: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  .preview img:not(:hover) {
+    filter: brightness(0.9);
+  }
 }
 
 .snapshots {
