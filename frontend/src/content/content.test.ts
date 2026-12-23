@@ -682,3 +682,11 @@ test("an article without an image gets a letter from its title and its topic's o
   assert.equal(hueOf(topic("backend")), hueOf(topic("backend")));
   assert.notEqual(hueOf(topic("backend")), hueOf(topic("frontend")));
 });
+
+test('an image titled "wide" makes a wide figure no wider than itself, and the word is not shown', () => {
+  const html = renderMarkdown('![圖](images/a.webp "wide")', "/blog", { "images/a.webp": { width: 800, height: 400 } });
+  assert.match(html, /^<figure class="wide" style="--image-width:800px"><img [^>]*alt="圖" width="800"/);
+  assert.doesNotMatch(html, /title=/);
+  assert.match(renderMarkdown('![圖](https://example.com/a.png "wide")', "/blog", {}), /^<figure class="wide"><img/);
+  assert.match(renderMarkdown('![圖](images/a.webp "說明")', "/blog", {}), /^<figure><img [^>]*title="說明"/);
+});

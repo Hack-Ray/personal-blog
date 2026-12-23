@@ -14,18 +14,22 @@ export interface ImageInfo {
 export const variantOf = (image: string, width: number, format: "webp" | "avif" = "webp"): string =>
   `resized/${image.slice("images/".length).replace(/\.[^.]+$/, "")}-${width}.${format}`;
 
-/** The width in `sizes` is the article column's (main in globals.css), and never more than the image's own. */
-const attrs = (srcset: string[], info: ImageInfo) =>
-  ` srcset="${srcset.join(", ")}" sizes="(min-width: 752px) ${Math.min(720, info.width)}px, calc(100vw - 32px)"`;
+/** The widths in `sizes` are the article column's and a wide figure's (globals.css), and never more than the image's own. */
+const attrs = (srcset: string[], info: ImageInfo, wide: boolean) => {
+  const sizes = wide
+    ? `(min-width: 1004px) ${Math.min(940, info.width)}px, (min-width: 752px) calc(100vw - 64px)`
+    : `(min-width: 752px) ${Math.min(720, info.width)}px`;
+  return ` srcset="${srcset.join(", ")}" sizes="${sizes}, calc(100vw - 32px)"`;
+};
 
 /** The <img> srcset and sizes attributes, or "" for an image without narrower copies. */
-export function responsiveAttrs(image: string, info: ImageInfo, basePath: string): string {
+export function responsiveAttrs(image: string, info: ImageInfo, basePath: string, wide = false): string {
   if (!info.widths?.length) return "";
-  return attrs([...info.widths.map((w) => `${basePath}/${variantOf(image, w)} ${w}w`), `${basePath}/${image} ${info.width}w`], info);
+  return attrs([...info.widths.map((w) => `${basePath}/${variantOf(image, w)} ${w}w`), `${basePath}/${image} ${info.width}w`], info, wide);
 }
 
 /** The <source> of the AVIF copies, or "" for an image without any. */
-export function avifSource(image: string, info: ImageInfo, basePath: string): string {
+export function avifSource(image: string, info: ImageInfo, basePath: string, wide = false): string {
   if (!info.avifWidths?.length) return "";
-  return `<source type="image/avif"${attrs(info.avifWidths.map((w) => `${basePath}/${variantOf(image, w, "avif")} ${w}w`), info)}>`;
+  return `<source type="image/avif"${attrs(info.avifWidths.map((w) => `${basePath}/${variantOf(image, w, "avif")} ${w}w`), info, wide)}>`;
 }

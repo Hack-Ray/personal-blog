@@ -56,7 +56,7 @@ A self-hosted blog: you write in your own CMS, and the public site is a static s
 - **壞掉的內容不會上線。** 建置時會檢查 Snapshot 是否完整（版本一致、圖片都在），任何一項不符就停止部署；CI 沒過也不部署。較舊的程式碼建置不會蓋掉較新的部署。
 - **網址穩定。** 文章網址預設是不會改變的 ULID（`/posts/<docId>/`），也可以在 CMS 設定英文 slug（`/posts/<slug>/`）。上線過的舊網址會留下轉址頁，giscus 留言一律綁 ULID，改標題或 slug 都不會讓連結或留言失效。
 - **讀者功能齊全。** 程式碼高亮（淺色與深色）、目錄、上一篇與下一篇、系列與相關文章、主題與標籤頁、歸檔、站內搜尋（顯示內文片段並標出搜尋字詞）、RSS、深淺色切換、Open Graph 預覽圖（沒有封面的文章自動用標題產生）、分享按鈕（Facebook、X、Threads、LINE，不載入任何平台的程式）、GitHub 釘選專案與 giscus 留言。
-- **文章語法。** Markdown 之外支援註腳（`[^1]`）、提示區塊（`> [!NOTE]`）與 Mermaid 圖表。圖表在建置時轉成 SVG，讀者端不載入 Mermaid；CMS 預覽看得到同樣的結果。
+- **文章語法。** Markdown 之外支援註腳（`[^1]`，寬螢幕上顯示在內文旁）、提示區塊（`> [!NOTE]`）、超出內文寬度的寬圖（`![說明](圖片 "wide")`）與 Mermaid 圖表。圖表在建置時轉成 SVG，讀者端不載入 Mermaid；CMS 預覽也看得到圖表。
 - **不追蹤讀者也看得到流量。** 公開網站沒有分析或追蹤程式。網站接上 Cloudflare 與 Google Search Console 後，CMS 的「流量數據」頁可以從它們的 API 讀取每日流量與搜尋字詞（選用，見 [`docs/analytics.md`](docs/analytics.md)）。
 - **圖片自動處理。** 上傳的圖片依內容判斷格式，縮到最寬 1440px 並轉成 WebP，同時移除 EXIF（例如照片的 GPS 位置）。沒被引用超過 7 天的圖片會自動清除。
 - **內容與程式分開。** 內容在獨立的 private repo，有完整的 git 歷史；程式碼可以公開，也可以換掉整個前端而不動內容。
@@ -216,7 +216,7 @@ The backend and the frontend talk only through the Snapshot. `frontend/src/conte
 - **Broken content never goes live.** The build checks that the Snapshot is complete (matching versions, every image present) and stops the deploy if anything is off. A failing CI run also stops it. A build of older code never overwrites a newer deployment.
 - **Stable URLs.** Articles live at a fixed ULID (`/posts/<docId>/`) or at an English slug set in the CMS (`/posts/<slug>/`). Every URL that went live keeps a redirect page, and giscus comments stay keyed on the ULID, so changing a title or slug breaks neither links nor comments.
 - **Reader features.** Code highlighting in light and dark themes, a table of contents, previous and next links, series and related posts, topic and tag pages, an archive, site search (with body snippets that highlight the matched terms), RSS, a theme toggle, Open Graph preview images (drawn from the title for articles without a cover), share buttons (Facebook, X, Threads, LINE, with no script from any of them), GitHub pinned repositories and giscus comments.
-- **Article syntax.** Beyond Markdown, articles support footnotes (`[^1]`), callouts (`> [!NOTE]`) and Mermaid diagrams. Diagrams become SVG at build time, so readers never load Mermaid, and the CMS preview shows the same result.
+- **Article syntax.** Beyond Markdown, articles support footnotes (`[^1]`, beside the text on wide screens), callouts (`> [!NOTE]`), images wider than the text (`![caption](image "wide")`) and Mermaid diagrams. Diagrams become SVG at build time, so readers never load Mermaid, and the CMS preview shows them too.
 - **Traffic data without tracking readers.** The public site has no analytics or tracking script. Once the site sits behind Cloudflare and Google Search Console, the CMS's "流量數據" (Traffic) page reads daily traffic and search queries from their APIs (optional, see [`docs/analytics.md`](docs/analytics.md)).
 - **Images handled for you.** Uploads are identified by their bytes, scaled to at most 1440px wide and re-encoded as WebP, which also strips EXIF data such as a photo's GPS location. Images nothing has referenced for 7 days are removed.
 - **Content separate from code.** Content sits in its own private repo with full git history. The code can be public, and the whole frontend could be replaced without touching the content.
