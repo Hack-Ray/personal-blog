@@ -111,6 +111,9 @@ export function ArticleList({ method }: { method: SignInMethod }) {
           <a className="button" href="#/taxa">
             分類管理
           </a>
+          <a className="button" href="#/images">
+            圖片管理
+          </a>
           <a className="button" href="#/profile">
             網站與關於
           </a>

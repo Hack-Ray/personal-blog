@@ -126,6 +126,18 @@ export interface SavedProfile {
   updated_at: string;
 }
 
+export type ImagePlace = "draft" | "snapshot" | "published";
+
+export interface ImageUsage {
+  id: string;
+  byte_size: number;
+  created_at: string;
+  articles: { doc_id: string; title: string; state: ArticleState; places: ImagePlace[] }[];
+  profile: ("intro" | "now" | "avatar")[];
+  /** null for a used image, and for an unused one until the next cleanup starts its grace period. */
+  delete_after: string | null;
+}
+
 export type AnalyticsSourceName = "cloudflare" | "search_console";
 
 export interface SourceStatus {
@@ -273,6 +285,7 @@ export const api = {
   /** Fetches the stale sources from Cloudflare and Google, or every configured one with `force`. */
   syncAnalytics: (force: boolean) => request<SourceStatus[]>("POST", "/analytics/sync", { force }),
   infrastructure: (days: number, refresh: boolean) => request<Infrastructure>("GET", `/infrastructure?days=${days}${refresh ? "&refresh=true" : ""}`),
+  images: () => request<ImageUsage[]>("GET", "/images"),
   uploadImage: (file: Blob) => {
     const form = new FormData();
     form.append("file", file);
