@@ -164,6 +164,19 @@ textarea {
   border-color: var(--ok);
 }
 
+/* Follows the page and sticks to the bottom of the screen, clear of the sticky toolbars at the top. */
+.session-notice {
+  position: sticky;
+  bottom: 12px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 0;
+  background: var(--bg);
+}
+
 .hint {
   color: var(--muted);
 }
@@ -268,7 +281,18 @@ td {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.split-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
+}
+
+.phone-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
 }
 
 .split {
@@ -295,6 +319,31 @@ td {
 .preview img {
   max-width: 100%;
   height: auto;
+}
+
+/* The preview as on a 390px phone: globals.css gives main 16px of padding on each side, which leaves 358px for the
+   text, and none of its phone media queries change what the preview shows. The scrollbar stays outside that width. */
+@media (min-width: 416.02px) {
+  .preview.phone {
+    padding: 0;
+    background: var(--panel);
+  }
+
+  .preview.phone > .article-body {
+    display: flow-root;
+    width: 358px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 0 clamp(0px, (100% - 358px) / 2, 16px);
+    background: var(--bg);
+  }
+}
+
+/* Up to here the preview is at most 358px wide anyway. */
+@media (max-width: 416px) {
+  .phone-toggle {
+    display: none;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -434,6 +483,10 @@ td {
   min-width: 0;
 }
 
+.profile-fields .field:only-child {
+  grid-column: 1 / -1;
+}
+
 .split.profile-intro {
   height: 320px;
 }
@@ -477,6 +530,7 @@ td {
 .overlay {
   position: fixed;
   inset: 0;
+  z-index: 20; /* over the sticky toolbar */
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--bg) 85%, transparent);
@@ -774,6 +828,7 @@ td {
   --code-bg: var(--panel);
   --link: var(--accent);
   line-height: 1.8;
+  overflow-wrap: break-word;
   text-autospace: normal;
 }
 

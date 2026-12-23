@@ -2077,6 +2077,12 @@ input::placeholder {
   text-overflow: ellipsis;
 }
 
+.snippet-source {
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--muted);
+  font-size: 0.875em;
+}
+
 .code-title {
   flex: 1;
   color: var(--fg);
@@ -2594,6 +2600,13 @@ input::placeholder {
   margin: 0;
 }
 
+.year-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-6);
+}
+
 .archive-list {
   margin: var(--space-1) 0 0;
   list-style: none;
@@ -2699,6 +2712,7 @@ input::placeholder {
   .pagination a,
   .taxon-tabs a,
   .taxon-index a,
+  .year-nav a,
   .series summary,
   .author-card p a,
   .breadcrumb a,

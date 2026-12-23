@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/copy-snapshot-images.ts && node scripts/generate-share-images.ts && node scripts/render-diagrams.ts && node scripts/fetch-github-pinned.ts && next dev",
-    "build": "node scripts/copy-snapshot-images.ts && node scripts/generate-share-images.ts && node scripts/render-diagrams.ts && node scripts/fetch-github-pinned.ts && next build && node scripts/create-cdn-config.ts",
+    "dev": "node scripts/copy-snapshot-images.ts && node scripts/generate-share-images.ts && node scripts/render-diagrams.ts && node scripts/fetch-github-pinned.ts && node scripts/fetch-code-snippets.ts && next dev",
+    "build": "node scripts/copy-snapshot-images.ts && node scripts/generate-share-images.ts && node scripts/render-diagrams.ts && node scripts/fetch-github-pinned.ts && node scripts/fetch-code-snippets.ts && next build && node scripts/create-cdn-config.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\"",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/**/*.test.ts\" --test-coverage-lines=97 --test-coverage-branches=95 --test-coverage-functions=95 \"src/**/*.test.ts\"",

@@ -70,7 +70,9 @@
   - Markdown 預覽使用與公開網站相同的 `marked` 版本。
   - Auto Save 停止輸入 1 秒後送出，按 Ctrl+S 或 ⌘+S 則立即送出（在 slug 欄位也會儲存 slug）；所有 Auto Save 與 Publish 請求經由同一個佇列依序送出（`cms/src/draft-sync.ts`），每個請求都帶上前一個回應的 revision。Publish 會等進行中的存檔完成，再送出作者目前看到的內容。存檔因網路或伺服器錯誤失敗時會重試，間隔逐次加倍、最長一分鐘；失敗期間新打的字不等這個間隔，仍在約 1 秒後送出。還原快照前先存檔；存不進去就不還原，避免蓋掉還沒存的文字。
   - 收到 409 時停止自動儲存並顯示「重新載入」；不自動合併。
-  - 新增文章時先填 Topic（Baseline 4.2）。Tags 以 `slug:名稱` 逗號分隔輸入。
+  - 新增文章時先填 Topic（Baseline 4.2），也可以選範本（`cms/src/article-templates.ts`），以它的小標題與提示文字作為草稿的開頭。Tags 以 `slug:名稱` 逗號分隔輸入。
+  - 文章列表的「複製」用原文章目前的草稿內容建立一篇新草稿，標題加上「（複本）」。slug、置頂與已發布的版本屬於原文章，不會複製。
+  - 最近一次有文章第一次發布（`first_published_at`）已滿 30 天時，「所有文章」上方提示過了幾天，以及還有幾篇草稿。
 - **Consequences**：同源讓登入可以直接用 cookie session（BE-009）或 Cloudflare Access（BE-026），不需處理 CORS。
 
 ### BE-007：圖片上傳、匯出與 GC
@@ -83,7 +85,7 @@
   - Markdown 以 `images/<id>` 引用，與 Snapshot 路徑相同；編輯器預覽由 `/api/images/<id>` 載入。
   - 引用是 Markdown parser 找出的圖片 token（行內或參考式），且 href 以 `images/` 開頭。code span、code block 內的文字、一般連結與 HTML `<img>` 都不算引用。後端（GC、Exporter）與前端（Snapshot 檢查）以同一份測試資料 `frontend/test-fixtures/image-refs.json` 確保規則一致。
   - `images.unreferenced_since`：上傳時為上傳時間；草稿每次寫入時，被引用的圖片設為 NULL；GC 時不再被引用者記下開始時間。距今滿 7 天才刪除。
-  - 有效引用：所有 Working Draft、Draft Snapshot（BE-008）、保留中的 Published Version（BE-011）與關於頁的自我介紹和頭像（BE-017）。待刪除文章的草稿與版本仍在，因此圖片在 30 天內受保護。
+  - 有效引用：所有 Working Draft、Draft Snapshot（BE-008）、保留中的 Published Version（BE-011）與關於頁的自我介紹、「最近在做的事」和頭像（BE-017）。待刪除文章的草稿與版本仍在，因此圖片在 30 天內受保護。
   - GC 在交易中以 SHARE 鎖鎖住 `working_drafts`、`draft_snapshots`、`published_versions` 與 `profile`，掃描與刪除之間無法新增引用。
   - GC 由 `python -m blog.maintenance` 執行（PUB-005）；可重複執行。
   - Exporter 只匯出已匯出文章所引用的圖片；引用的圖片不存在時整次匯出失敗、不寫入。
@@ -113,6 +115,7 @@
   - 登入節流存在資料庫的 `sign_in_attempts`，依來源位址計算，在檢查密碼前先計數。連續 5 次失敗後以 30 秒起倍增、最長 15 分鐘的間隔封鎖，成功登入即清除。同時驗證密碼的請求每個程序最多 2 個。
   - `COOKIE_SECURE` 的預設值由 `CMS_ENV` 決定（`cloud` 開啟、`local` 關閉）。開啟時 cookie 名稱為 `__Host-cms_session` 並加 HSTS。
   - CMS 在 session 過期時以覆蓋層顯示登入表單，不卸載編輯器；重新登入後自動補存未儲存的內容。
+  - `GET /api/session` 回傳 session 的 `expires_at`。剩下 30 分鐘以內時，CMS 每分鐘重新確認並顯示「登入將在 HH:MM 過期」，按「現在重新登入」可以不離開頁面就換一個新 session。閒置期限不提醒，因為寫作時的請求會讓 session 保持使用中。
 - **Consequences**：以 HTTPS 提供的 CMS 必須開啟 `COOKIE_SECURE`。節流存在資料庫，所以多個程序共用同一份計數。
 
 ### BE-010：從 CMS 更新網站與部署追蹤
@@ -212,9 +215,10 @@
   - `GET /api/profile` 回傳 `{revision, content, updated_at}`；`PUT /api/profile` 帶 `{revision, content}`，鎖定該列後比對 revision，成功時 revision +1，不符時回 409 與 `current_revision`（與 BE-002 相同的形狀）。和其他 `/api/*` 一樣需要登入。
   - API 以 Pydantic 驗證：字串去除前後空白；名字、連結名稱、經歷職稱、作品名稱、作品 tag 不可空白；網址必須是 `https://` 或 `mailto:` 開頭；長度上限為名字 100、標語與單行欄位 200、說明 2000、自我介紹 20000 字，每個清單最多 50 項，每個作品最多 20 個 tag。不合法回 422。
   - Exporter 在同一交易中讀取 profile，寫成 Snapshot 根目錄的 `profile.json`，鍵的順序固定。`profile.json` 是 Snapshot 路徑之一（BE-004），所以只修改介紹也會產生新的 release commit。
-  - 自我介紹引用的 `images/` 圖片一起匯出，並算作圖片 GC 的有效引用（BE-007）；儲存時清除這些圖片的 `unreferenced_since`。
+  - 自我介紹與「最近在做的事」引用的 `images/` 圖片一起匯出，並算作圖片 GC 的有效引用（BE-007）；儲存時清除這些圖片的 `unreferenced_since`。
   - `schema_version` 為 1；沒有 `profile.json` 的 Snapshot，前端使用預設內容。
   - 網站名稱與簡介（Addendum 04 FE-009）存在同一列的 `content.site`，形狀為 `{title, description}`：名稱不可空白、上限 100 字，簡介可空白、上限 300 字。沒有 `site` 鍵的資料，讀取時由 Pydantic 預設為 `{title: "Personal Blog", description: ""}`。`PUT` 省略 `site` 時同樣存成預設值。`profile.json` 中 `site` 排在最後，其他鍵的順序不變。頁尾文字 `site.footer`（FE-010）可空白、上限 200 字，沒有此鍵的資料讀取時預設為空字串。網站別名 `site.aliases`（FE-009）是最多 10 個、每個上限 100 字的清單，沒有此鍵時為空清單。
+  - 「最近在做的事」是 `content.now`，形狀為 `{text, updated_at}`，沒有內容時沒有這個鍵。`text` 上限 5000 字，網址與圖片規則和自我介紹相同。`updated_at` 由後端在 `text` 改變時設定，忽略 client 送來的值，所以改其他欄位不會讓它看起來是新的。
 - **Consequences**：
   - 關於頁沒有版本或快照紀錄；儲存即覆蓋，上線的版本以內容 repo 的 commit 歷史為準。
 
@@ -322,7 +326,7 @@
   - 設定 `CLOUDFLARE_ACCESS_TEAM_DOMAIN`、`CLOUDFLARE_ACCESS_AUD` 與 `CLOUDFLARE_ACCESS_EMAILS` 時，CMS 不接受密碼登入。三個要一起設定，否則 CMS 不啟動。沒有設定時，密碼與 session cookie 的行為完全不變。
   - `backend/blog/cloudflare_access.py` 每個請求都驗證 `Cf-Access-Jwt-Assertion` 的 JWT。只接受 RS256，檢查 AUD、issuer、`exp` 與 `iat`（容許 60 秒時鐘誤差），email 必須在 `CLOUDFLARE_ACCESS_EMAILS` 裡。公鑰從 team domain 的 `/cdn-cgi/access/certs` 取得並快取。
   - 除了 `/healthz`，所有路徑都要通過驗證，包括 `/admin/` 的檔案。沒有或無效的 JWT 回 403，取不到公鑰回 503。
-  - CMS 不發 session，也不存登入狀態。`GET /api/session` 多回 `method`（`password` 或 `cloudflare`）。這個模式下密碼登入與登出的 API 回 409，登出改到 `/cdn-cgi/access/logout`，撤銷在 Cloudflare 執行。
+  - CMS 不發 session，也不存登入狀態。`GET /api/session` 多回 `method`（`password` 或 `cloudflare`），`expires_at` 是 JWT 的 `exp`。過期前 30 分鐘的提醒請作者在過期後重新載入再登入，因為頁面內無法更新 Access 的 session。這個模式下密碼登入與登出的 API 回 409，登出改到 `/cdn-cgi/access/logout`，撤銷在 Cloudflare 執行。
   - 不安全方法仍檢查 Origin，audit log 多記 `user=<email>`。
 - **Consequences**：主機不能有繞過 Cloudflare 的入口，因為撤銷 session 只在 Cloudflare 生效，CMS 只看 JWT 本身。Access 應用程式要在 tunnel 的 hostname 上線前建立。主機要能對外連到 team domain，取不到公鑰時 CMS 無法使用。步驟見 [`cloud-ec2.md`](../cloud-ec2.md)。
 - **Rejected**：

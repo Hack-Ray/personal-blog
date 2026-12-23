@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildFeed } from "./feed.ts";
+import { buildJsonFeed, buildRss, siteChannel, topicChannel, topicFeedPath } from "./feed.ts";
 import type { DocId, SiteContent, Slug } from "./model.ts";
 import { DEFAULT_PROFILE } from "./parse.ts";
 
 const url = (path: string) => `https://example.com/blog${path}`;
+const buildFeed = (content: SiteContent, toUrl: typeof url) => buildRss(siteChannel(content), "/feed.xml", toUrl);
 const post = (n: number, overrides: Record<string, unknown> = {}) => ({
   state: "published" as const,
   docId: `01K7M4Y7P65BDCF8AHRTQY7Z${String(n).padStart(2, "0")}` as DocId,
@@ -91,4 +92,36 @@ test("an item links to the article's slug URL and keeps its docId guid", () => {
   const xml = buildFeed(site(post(1, { slug: "hello" as Slug })), url);
   assert.match(xml, /<link>https:\/\/example\.com\/blog\/posts\/hello\/<\/link>/);
   assert.match(xml, /<guid isPermaLink="false">urn:ulid:01K7M4Y7P65BDCF8AHRTQY7Z01<\/guid>/);
+});
+
+test("a topic's feed has only its articles, its own address and the topic page as its site", () => {
+  const go = { slug: "go" as Slug, name: "Go" };
+  const content = site(post(1), post(2, { topic: go }), ...Array.from({ length: 21 }, (_, i) => post(i + 3)));
+  const xml = buildRss(topicChannel(content, go), topicFeedPath(go), url);
+  assert.deepEqual(xml.match(/<title>.*<\/title>/g), ["<title>Go | Personal Blog</title>", "<title>Post 2</title>"]);
+  assert.match(xml, /<link>https:\/\/example\.com\/blog\/topics\/go\/<\/link>/);
+  assert.match(xml, /<atom:link href="https:\/\/example\.com\/blog\/topics\/go\/feed\.xml" rel="self"/);
+  assert.equal(topicChannel(content, { slug: "backend" as Slug, name: "Backend" }).articles.length, 20);
+});
+
+test("the JSON Feed carries the same articles, ids and text as the RSS feed", () => {
+  const updatedAt = new Date("2026-02-01T00:00:00Z");
+  const content = site(post(1, { tags: [{ slug: "go", name: "Go" }], updatedAt, markdown: "**b** [x](/y/)" }), post(2));
+  const feed = buildJsonFeed(siteChannel(content), "/feed.json", url, "Ray");
+  assert.equal(feed.version, "https://jsonfeed.org/version/1.1");
+  assert.equal(feed.home_page_url, "https://example.com/blog/");
+  assert.equal(feed.feed_url, "https://example.com/blog/feed.json");
+  assert.ok(!("description" in feed), "the default site has no description");
+  assert.deepEqual(feed.items.map((i) => i.title), ["Post 2", "Post 1"]);
+  assert.deepEqual(feed.items[1], {
+    id: "urn:ulid:01K7M4Y7P65BDCF8AHRTQY7Z01",
+    url: "https://example.com/blog/posts/01K7M4Y7P65BDCF8AHRTQY7Z01/",
+    title: "Post 1",
+    summary: "b x",
+    content_html: '<p><strong>b</strong> <a href="https://example.com/y/">x</a></p>\n',
+    date_published: "2026-01-01T00:00:00.000Z",
+    date_modified: "2026-02-01T00:00:00.000Z",
+    tags: ["Backend", "Go"],
+  });
+  assert.ok(!("date_modified" in feed.items[0]!));
 });

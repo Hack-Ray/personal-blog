@@ -68,7 +68,7 @@ Starlette 依註冊順序的**反向**執行 middleware。`api.py` 依序註冊 
 
 1. **`trusted_host`**：`Host` 不在 `ALLOWED_HOSTS` 回 400。`/healthz` 例外。用來擋 DNS rebinding。
 2. **`security_headers`**：回應時對 `/admin*`、`/api/*`、`/` 加上 CSP（`script-src 'self'`、`frame-ancestors 'none'` 等）、`nosniff`、`Referrer-Policy: same-origin`，`COOKIE_SECURE` 時加 HSTS。也替不安全方法的 `/api` 呼叫寫一行 `blog.audit` log。
-3. **`require_admin`**：只管 `/api/*`。不安全方法（POST/PUT/PATCH/DELETE）帶了 `Origin` 而且不等於 `CMS_ORIGIN`（未設定時用請求本身的 scheme://netloc）回 403。除了 `/api/session`，其他路徑都要 `auth.is_signed_in()` 通過，否則回 401。這個檢查在 threadpool 裡用自己的 `SessionLocal` 跑。
+3. **`require_admin`**：只管 `/api/*`。不安全方法（POST/PUT/PATCH/DELETE）帶了 `Origin` 而且不等於 `CMS_ORIGIN`（未設定時用請求本身的 scheme://netloc）回 403。除了 `/api/session`，其他路徑都要 `auth.session_expiry()` 有回傳到期時間，否則回 401。這個檢查在 threadpool 裡用自己的 `SessionLocal` 跑。
 4. **路由函式**：拿到 `SessionDep` 與 Pydantic body。例如 `DraftBody.content()` 轉成 `articles.DraftContent`，再交給領域模組。
 
 驗證是 middleware 不是 `Depends`，新增路由不用另外加驗證，也無法對單一路由豁免（除非改 `PUBLIC_API`）。
@@ -92,7 +92,7 @@ Starlette 依註冊順序的**反向**執行 middleware。`api.py` 依序註冊 
 
 **登入**（`auth.py`）：密碼以 scrypt（N=2^15，約 32 MiB）存在 `admin_credentials` 唯一一列。`sign_in` 先依 `request.client.host` 計失敗次數，先加一再驗密碼。5 次以上失敗後鎖定 `min(15 分鐘, 30 秒 × 2^(n−5))`。scrypt 外面有每個 process 2 個名額的 semaphore，等 10 秒拿不到回 503。成功後刪掉失敗紀錄與過期 session，建立 `admin_sessions`（只存 token 的 sha256）。cookie 為 httponly、`SameSite=Strict`、3 天；`COOKIE_SECURE` 時名稱是 `__Host-cms_session`，否則 `cms_session`。閒置超過 1 天也失效，`last_seen_at` 最多每 5 分鐘寫一次。`set_password` 會登出所有 session。CLI：`python -m blog.auth`。
 
-**Cloudflare Access 登入**（`cloudflare_access.py`，BE-026）：三個 `CLOUDFLARE_ACCESS_*` 都設定時，上面的密碼登入整個關閉。`require_cloudflare_access` middleware 對 `/healthz` 以外的每個請求驗證 `Cf-Access-Jwt-Assertion`：只收 RS256，檢查 AUD、issuer、`exp`、`iat`（60 秒誤差），email 要在白名單。公鑰以 `PyJWKClient` 從 team domain 取得並依 kid 快取。驗證失敗回 403，取不到公鑰回 503。通過時 email 放在 `request.state.access_email`，`require_admin` 以它判斷已登入，忽略 cookie。
+**Cloudflare Access 登入**（`cloudflare_access.py`，BE-026）：三個 `CLOUDFLARE_ACCESS_*` 都設定時，上面的密碼登入整個關閉。`require_cloudflare_access` middleware 對 `/healthz` 以外的每個請求驗證 `Cf-Access-Jwt-Assertion`：只收 RS256，檢查 AUD、issuer、`exp`、`iat`（60 秒誤差），email 要在白名單。公鑰以 `PyJWKClient` 從 team domain 取得並依 kid 快取。驗證失敗回 403，取不到公鑰回 503。通過時 email 與到期時間放在 `request.state.access`，`require_admin` 以它判斷已登入，忽略 cookie。
 
 ### 3.2 文章的生命週期
 
@@ -128,7 +128,7 @@ PURGE 靠 `ON DELETE CASCADE` 一起刪掉草稿、版本、快照、`release_ar
 4. 刪除這篇的所有 Draft Snapshot。
 5. 回傳 `{version, revision, published_at}`，`revision` 等於 `base_revision + 1`。
 
-連結與圖片網址政策（`url-policy`）有三處把關：後端發布與儲存 profile（`blog/url_policy.py`，違規回 422；profile 只檢查 `intro`）、CMS 的發布按鈕（`urlProblems` 會停用按鈕）、公開網站建置（`parseSnapshot` 的 `blockedUrls`，是最後一道防線）。
+連結與圖片網址政策（`url-policy`）有三處把關：後端發布與儲存 profile（`blog/url_policy.py`，違規回 422；profile 檢查 `intro` 與 `now`）、CMS 的發布按鈕（`urlProblems` 會停用按鈕）、公開網站建置（`parseSnapshot` 的 `blockedUrls`，是最後一道防線）。
 
 **置頂**：`set_pinned` 不建立新版本，下一次「更新網站」才會反映。
 
@@ -140,7 +140,7 @@ PURGE 靠 `ON DELETE CASCADE` 一起刪掉草稿、版本、快照、`release_ar
 
 **Taxon 管理**（`taxa.py`）：改名、合併、刪除。改名與合併會把使用該 Taxon 的草稿 revision +1（`_invalidate_drafts`），讓開著的編輯器下次儲存拿到 409，而不是把舊名稱寫回去。合併 Topic 或 Series 會直接 `UPDATE` 草稿與 Published Version 的 `topic_id`／`series_id`（migration 0010 為此放寬 trigger）。合併 Tag 是在兩張關聯表重插再刪除來源。仍被使用（含保留中的版本）的 Taxon 不能刪除，回 409。
 
-**Profile**（`profile.py`）：About 頁與網站標題、描述、footer，存在 `profile` 唯一一列的 JSONB。`PUT /api/profile` 帶 `{revision, content}`，revision 不符回 409。Pydantic 模型 `ProfileContent` 是後端的形狀定義。頭像存圖片 id，和自我介紹裡的圖片一樣算有效引用，匯出成 `images/<id>`。
+**Profile**（`profile.py`）：About 頁與網站標題、描述、footer，存在 `profile` 唯一一列的 JSONB。`PUT /api/profile` 帶 `{revision, content}`，revision 不符回 409。Pydantic 模型 `ProfileContent` 是後端的形狀定義。「最近在做的事」（`now`）的更新時間由後端在文字改變時設定。頭像存圖片 id，和自我介紹、「最近在做的事」裡的圖片一樣算有效引用，匯出成 `images/<id>`。
 
 ### 3.3 從「更新網站」到上線
 
@@ -246,10 +246,11 @@ stateDiagram-v2
 
 1. `scripts/copy-snapshot-images.ts`（`npm run build`／`dev` 之前）：刪除並重建 `public/images`、`public/thumbs`、`public/banners`、`public/resized`，用 sharp 產生 704 px 寬的 WebP 縮圖、內文圖片的多種寬度 WebP 與 AVIF，以及置頂文章與文章頁頂部封面的 1440 px 版本。接著 `scripts/render-diagrams.ts` 用 headless Chromium 把 Mermaid 區塊算繪成淺色與深色 SVG，寫入 `.generated/diagrams.json`；沒有圖表時不啟動瀏覽器（FE-023）。
 2. `scripts/generate-share-images.ts`：刪除並重建 `public/og`，替沒有封面也沒有上傳圖片的已發布文章，依標題畫 1200×630 的 `og/<docId>.png`（見下方「分享圖」）。
+   `scripts/fetch-code-snippets.ts` 抓取文章嵌入的 GitHub 程式碼，寫入 `.generated/code-snippets.json`；抓不到時只警告（FE-024）。
 3. `content/load.ts` 的 `loadSiteContent()` 讀檔並快取，交給 `content/parse.ts` 的 `parseSnapshot()`。
 4. `parseSnapshot` 是 Snapshot 格式的權威與驗證器：`schema_version` 必須是 1；`doc_id` 必須是大寫 ULID；每篇的 `doc_id`／`version` 必須與 manifest 一致；引用的圖必須存在；`blockedUrls` 必須為空；cover 必須在自己的引用中；`doc_id` 不能重複；`slug`／`redirect_from` 格式正確，且任一個 `/posts/<片段>/` 只屬於一篇文章；沒有 `profile.json` 時用 `DEFAULT_PROFILE`。任何錯誤丟 `ContentError`，建置失敗，什麼都不會部署。
 5. 產生 static params，server render 每一頁。
-6. route handler 產生 `feed.xml`、`sitemap.xml`、`llms.txt`、`latest-posts.json`、`search-metadata.json`、`search-data/<YYYY-hash>/chunk.json`，以及 `404.html`。
+6. route handler 產生 `feed.xml`、`topics/<slug>/feed.xml`、`feed.json`、`sitemap.xml`、`llms.txt`、`latest-posts.json`、`search-metadata.json`、`search-data/<YYYY-hash>/chunk.json`，以及 `404.html`。
 7. `scripts/create-cdn-config.ts`（`next build` 之後）：在每個 HTML 的 charset 之後插入 `<meta http-equiv="Content-Security-Policy">`，script 只允許 `'self'`、giscus 與該頁 inline script 的 SHA-256（`content/cdn-headers.ts`），找不到插入點時建置失敗；再寫出 `out/cdn-headers.json`，列出每個檔案的快取標頭與 CDN 要加的固定安全標頭（`frame-ancestors 'none'` 等，meta 不支援）。見 Addendum 04 FE-018。
 
 `content/model.ts` 定義網站看到的模型：`PublishedArticle`（`state: "published"`）與 `ArchivedArticle`（只有 `docId`），兩者都可帶 `slug` 與 `redirectFrom`。文章連結一律用 `queries.ts` 的 `postPath`；client component 不能 import 它，所以 `search-metadata.json` 與 `latest-posts.json` 直接帶 `path`。RSS 的 `<guid>` 與 giscus 仍以 `docId` 為鍵，換網址不影響。草稿與待刪除文章不會出現在 Snapshot。
@@ -264,9 +265,10 @@ stateDiagram-v2
 | `/posts/<redirect_from 的片段>/` | 轉址頁：`<meta http-equiv="refresh">` 到新網址（含 basePath）、canonical 指向新網址、`noindex`，並有一個手動連結。GitHub Pages 不能回 301，所以用這種頁面 |
 | `/topics/`、`/topics/<slug>/`、`/tags/`、`/tags/<slug>/`、`/series/`、`/series/<slug>/` | Taxon 索引與列表（只算已發布文章）。系列頁由舊到新排列；沒有任何系列時，分類頁籤、sitemap 與 `llms.txt` 不列出 `/series/` |
 | `/archive/` | 依台北時間分年。列表以純資料（新到舊）傳給 client component 一次，另一種排序在瀏覽器反轉，不再把兩棵樹都放進 RSC payload |
+| `/archive/<year>/` | 年度回顧：該年的篇數、字數、主題、系列與文章（`content/year-review.ts`） |
 | `/about/` | Profile |
 | `/search/` | 搜尋頁，`?q=` 同步 |
-| `/feed.xml`、`/sitemap.xml`、`/llms.txt`、`/latest-posts.json` | RSS 2.0 最新 20 篇（摘要與全文）、sitemap、給 AI 助理的網站說明與文章清單、404 頁用的清單 |
+| `/feed.xml`、`/topics/<slug>/feed.xml`、`/feed.json`、`/sitemap.xml`、`/llms.txt`、`/latest-posts.json` | RSS 2.0 最新 20 篇（摘要與全文）、單一主題的 RSS、JSON Feed、sitemap、給 AI 助理的網站說明與文章清單、404 頁用的清單 |
 
 文章頁包含 metadata（canonical、OG、Twitter）、閱讀進度、系列導覽、目錄、內文、相關文章（同系列權重 3，同 Topic 權重 2，每個共同 Tag +1，取 3 篇）、上一篇／下一篇、分享按鈕、回報錯誤的連結（有 `FEEDBACK_REPO` 時）、giscus 留言。封存文章不出現在列表、sitemap、feed 與搜尋中；轉址頁也不進 sitemap。沒有任何文章時，`static-params.ts` 回傳 `"_"` 佔位，CI 也會用 `test-fixtures/empty-site-data` 建置一次確認空站可以建。
 
@@ -294,10 +296,10 @@ stateDiagram-v2
 
 | 畫面（hash） | 呼叫的 endpoint |
 |---|---|
-| 啟動 | `GET /api/session` |
-| 登入覆蓋層 | `POST /api/session` |
-| 文章列表 `#/` | `GET /api/articles`（「待刪除」分頁加 `?state=pending_deletion`）、`PUT .../pinned`、`POST .../archive`、`DELETE /api/articles/{id}`、`POST .../restore`、`POST .../purge`、`DELETE /api/session`、`DELETE /api/sessions` |
-| 新文章 `#/new` | `POST /api/articles`，成功後 `location.replace('#/edit/<doc_id>')` |
+| 啟動；登入剩 30 分鐘以內時每分鐘（`session-expiry.ts`） | `GET /api/session` |
+| 登入覆蓋層（登入過期，或在到期提醒按「現在重新登入」） | `POST /api/session` |
+| 文章列表 `#/` | `GET /api/articles`（「待刪除」分頁加 `?state=pending_deletion`）、`PUT .../pinned`、`POST .../archive`、`DELETE /api/articles/{id}`、`POST .../restore`、`POST .../purge`、`GET .../draft` 與 `POST /api/articles`（複製文章）、`DELETE /api/session`、`DELETE /api/sessions` |
+| 新文章 `#/new` | `POST /api/articles`（內文是所選範本的骨架），成功後 `location.replace('#/edit/<doc_id>')` |
 | 編輯器 `#/edit/<doc_id>` | `GET .../draft`、`PUT .../draft`、`GET .../published`、`POST .../publish`、`PUT .../slug`、`POST /api/images`、`GET /api/images/{id}` |
 | 快照面板 | `GET .../snapshots`、`POST .../snapshots/{id}/restore` |
 | 分類 `#/taxa` | `GET /api/taxa`、`PUT /api/taxa/{kind}/{slug}`、`POST .../merge`、`DELETE ...` |
@@ -305,7 +307,7 @@ stateDiagram-v2
 | 網站發布 `#/releases` | `POST /api/releases/refresh`、`GET /api/github-token`、`GET /api/github-status`、`POST /api/release-jobs`、`GET /api/release-jobs` |
 | 流量數據 `#/analytics` | `GET /api/analytics?days=7\|28\|90`、`POST /api/analytics/sync` |
 
-`GET /api/articles` 不帶 `state` 時回傳所有狀態，「文章」分頁在前端濾掉 pending_deletion。`/healthz` 給 `scripts/start.sh` 和雲端部署的健康檢查用，CMS 介面沒有用到。
+`GET /api/articles` 不帶 `state` 時回傳所有狀態，「文章」分頁在前端濾掉 pending_deletion。回傳的 `first_published_at` 用來算距離上次發布新文章幾天（`writing-reminder.ts`）。`/healthz` 給 `scripts/start.sh` 和雲端部署的健康檢查用，CMS 介面沒有用到。
 
 **DraftSync**（`draft-sync.ts`）是編輯器的核心：
 
@@ -321,11 +323,11 @@ stateDiagram-v2
 
 **格式工具列**：內文上方的「粗體、連結、程式碼、提示框」按鈕，前三個也有快捷鍵 Ctrl+B、K、E（Mac 是 ⌘）。`markdown-format.ts` 算出要替換的範圍與新的選取，`editor.tsx` 用 `document.execCommand` 套用，所以瀏覽器的復原可以取消它。
 
-**發布按鈕**：`publish-checks.ts` 的警告（沒有 tag、圖片缺 alt、標題超過 60 字、`http://` 連結、原始 HTML、TODO、cover 不在文中）只要求確認，不擋發布。`urlProblems` 有問題時停用按鈕。發布走同一個 DraftSync 佇列，成功顯示「已發布第 N 版」並提醒到「網站發布」頁更新網站。
+**發布按鈕**：`publish-checks.ts` 的警告（沒有 tag、圖片缺 alt、標題超過 60 字、`http://` 連結、原始 HTML、TODO、範本的提示文字、cover 不在文中）只要求確認，不擋發布。`urlProblems` 有問題時停用按鈕。發布走同一個 DraftSync 佇列，成功顯示「已發布第 N 版」並提醒到「網站發布」頁更新網站。
 
 **未發布的修改**：已發布的文章載入時讀一次最新的已發布版本（`GET .../published`），發布後再讀一次。`published-diff.ts` 比較它和編輯器裡的內容，不同時列出改了哪些欄位，並可展開內文的逐行差異（`line-diff.ts`、`diff-view.tsx`）。
 
-**預覽**（`preview.ts`）是 `frontend/src/content/markdown.ts` 的手寫鏡像：同樣 21 種語言（Shiki 依語言延遲載入）、figure、外部連結標記、跳脫原始 HTML，註腳與提示框用 `article-syntax.ts` 的複本。草稿有 `mermaid` 區塊時才動態載入 Mermaid，在瀏覽器算繪。`images/<id>` 只在輸出的 HTML 中改寫成 `/api/images/<id>`。
+**預覽**（`preview.ts`）是 `frontend/src/content/markdown.ts` 的手寫鏡像：同樣 21 種語言（Shiki 依語言延遲載入）、figure、外部連結標記、跳脫原始 HTML，註腳與提示框用 `article-syntax.ts` 的複本。草稿有 `mermaid` 區塊時才動態載入 Mermaid，在瀏覽器算繪。`images/<id>` 只在輸出的 HTML 中改寫成 `/api/images/<id>`。「手機寬度預覽」把內容寬度設為 358px，數字來自 `globals.css` 裡 `main` 的 padding，改 padding 時要一起改 `cms/src/styles.css`。
 
 **離開保護**（`leave-guard.ts`）：`beforeunload` 加上 router 自己的 `confirm()`（hash 變更不觸發 `beforeunload`，取消時以 `history.replaceState` 還原）。
 
@@ -347,7 +349,7 @@ stateDiagram-v2
 
 - **`articles.purge_expired`**：待刪除滿 30 天的文章永久刪除（`FOR UPDATE SKIP LOCKED`）。
 - **`retention.cleanup_versions`**：還沒有任何 DEPLOYED Release 時不做事。受保護的版本是最新一個 DEPLOYED Release 與所有 exported／pushed／dispatched／building Release 中的版本。一個版本在以下條件都成立時才刪除：在該文章中排名第 4 以後（`KEEP_LATEST = 3`）、文章不是 pending_deletion、有一個較新版本的 `published_at` 不晚於上線 Release 的 `created_at`、不在受保護集合中。
-- **`images.collect_garbage`**：以 `LOCK TABLE ... IN SHARE MODE` 鎖住草稿、快照、版本、profile，解析所有 Markdown（含 profile 的 intro）與 profile 的頭像，設定或清除 `unreferenced_since`，刪除未被引用滿 7 天的圖。從未被引用的上傳也會在 7 天後刪除。
+- **`images.collect_garbage`**：以 `LOCK TABLE ... IN SHARE MODE` 鎖住草稿、快照、版本、profile，解析所有 Markdown（含 profile 的 intro 與 now）與 profile 的頭像，設定或清除 `unreferenced_since`，刪除未被引用滿 7 天的圖。從未被引用的上傳也會在 7 天後刪除。
 
 **備份與還原**：`backup.sh` 以 `pg_dump -Fc` 輸出並附 `.sha256`，目標可以是資料夾或 `s3://`。`restore.sh` 先停掉本機 CMS、把備份轉成 SQL，再用 `backup.sh` 備份目前資料（放到 `BACKUP_TARGET`，沒設定時放在備份檔旁；不套用 `BACKUP_KEEP`），然後把 SQL 連同 `DROP SCHEMA public CASCADE` 在同一個交易內執行（失敗時舊資料不變；`pg_restore` 17 以上寫出的 `SET transaction_timeout` 會先拿掉），接著 `alembic upgrade head`、清空 `admin_sessions`、把排隊或執行中的 `release_jobs` 標為 failed，最後執行 `python -m blog.content_repository after-restore`。它把內容 repo 目前的 HEAD 記成最新 Release，下一次「更新網站」就以它為 parent，用資料庫的內容覆蓋遠端（網站倒回備份時的內容）；沒設定 `CONTENT_REPO` 時不需要記錄。`backup.sh` 有 `BACKUP_KEEP` 時只保留資料夾中最新 N 份。CMS 執行期間，`blog/backups.py` 的 `Scheduler`（在 `api.py` 的 lifespan 啟動）每 10 分鐘看一次牆上時間，距離上次成功備份滿 `BACKUP_EVERY_HOURS`（本機預設 24，雲端預設 0 即關閉）就以子程序執行 `scripts/backup.sh`；起點是 CMS 啟動的時間，因為 `start.sh` 剛備份過。失敗只記 log，下次檢查再試。子程序在自己的 process group，CMS 關閉時整組送 SIGTERM（`backup.sh` 的 EXIT trap 會刪掉 `.partial`），`stop_cms` 等 CMS 程序結束（最多 30 秒）而不是只等 port 關閉，所以先停 CMS 的 `restore.sh` 與 `start.sh` 不會與排程備份的 `BACKUP_KEEP` 清理同時進行。例外是強制結束（第二次 Ctrl+C、SIGKILL、當機）：uvicorn 跳過 lifespan shutdown，正在跑的備份會自己跑完。`lib.sh` 以 `PGPASSWORD` 傳密碼，不放在 argv。圖片在 Postgres 裡，所以一份 `pg_dump` 涵蓋內容 repo 以外的所有資料。
 
@@ -422,17 +424,18 @@ infra/aws/cms-ec2.yaml  作者雲端 CMS 的 CloudFormation template（EC2、S3�
 cms/src/
   main.tsx          hash router、登入閘門
   api.ts            fetch 包裝與 wire type
+  session-expiry.ts 登入到期提醒的判斷與文字
   draft-sync.ts     自動儲存佇列
-  editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
+  editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、article-templates.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
   article-list.tsx、taxa-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx
   url-policy.ts     frontend 的逐字複本
 frontend/
   next.config.ts    basePath、SITE_ORIGIN、GISCUS_*
   src/content/      parse.ts（Snapshot 契約）、model.ts、load.ts、queries.ts、markdown.ts、
-                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、sitemap.ts、llms.ts、
+                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、year-review.ts、sitemap.ts、llms.ts、
                     cdn-headers.ts（CSP 與快取標頭）
   src/app/          路由與 client component
-  scripts/          copy-snapshot-images.ts、render-diagrams.ts、generate-share-images.ts、create-cdn-config.ts（CSP、`cdn-headers.json`、`security.txt`）、check-snapshot.ts、check-links.ts、check-external-links.ts、check-budget.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
+  scripts/          copy-snapshot-images.ts、render-diagrams.ts、fetch-code-snippets.ts、generate-share-images.ts、create-cdn-config.ts（CSP、`cdn-headers.json`、`security.txt`）、check-snapshot.ts、check-links.ts、check-external-links.ts、check-budget.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
   sample-site-data/ 本機與 CI 用的範例 Snapshot（3 篇已發布、1 篇封存、2 張圖）
   test-fixtures/    跨專案共用的測試資料
   e2e/              Playwright

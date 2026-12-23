@@ -48,3 +48,9 @@ flowchart LR
 ```markdown
 ![系統架構](images/… "wide")
 ```
+
+**GitHub 程式碼**：在 GitHub 的檔案頁選取幾行，按「Copy permalink」，把網址單獨貼成一段，網站就會顯示那幾行程式碼和來源連結。網址要含 commit（不能是分支），repo 要是公開的。網站更新時抓不到程式碼的話，那一段會顯示成一般連結。預覽只顯示連結和說明。
+
+```markdown
+https://github.com/使用者/repo/blob/<40 碼 commit>/src/app.py#L10-L20
+```

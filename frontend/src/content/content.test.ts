@@ -120,6 +120,18 @@ test("a project url is optional and kept when present", () => {
   assert.equal("url" in profile.projects[0]!, false);
 });
 
+test("a profile's now section needs a text and a date, and its images and links are checked like the intro's", () => {
+  const parse = (now: unknown, images: string[] = []) => parseSnapshot(snapshot({ profile: profileFile({ now }), images })).profile.now;
+  const updated_at = "2026-12-01T00:00:00Z";
+  assert.deepEqual(parse({ text: "Go", updated_at }), { text: "Go", updatedAt: new Date(updated_at) });
+  assert.equal(parse(undefined), undefined);
+  assert.throws(() => parse({ text: " ", updated_at }), /profile\.json\.now\.text: expected a non-empty string/);
+  assert.throws(() => parse({ text: "Go" }), /profile\.json\.now\.updated_at/);
+  assert.throws(() => parse({ text: "![x](images/a.webp)", updated_at }), /references missing image/);
+  assert.equal(parse({ text: "![x](images/a.webp)", updated_at }, ["a.webp"])?.text, "![x](images/a.webp)");
+  assert.throws(() => parse({ text: "[x](javascript:alert(1))", updated_at }), /URLs not allowed/);
+});
+
 test("a project exported before the outcome, demo and source fields existed has none of them", () => {
   const { profile } = parseSnapshot(snapshot({ profile: profileFile({ projects: [{ name: "A", description: "", tags: [] }] }) }));
   assert.deepEqual(profile.projects, [{ name: "A", description: "", outcome: "", tags: [] }]);

@@ -37,6 +37,8 @@ export interface ArticleSummary {
   series: Taxon | null;
   pinned: boolean;
   slug: string | null;
+  /** null before the first publish; publishing again does not move it. */
+  first_published_at: string | null;
   deleted_at: string | null;
   purge_after: string | null;
 }
@@ -100,6 +102,8 @@ export interface Profile {
   /** The id of an uploaded image. */
   avatar?: string;
   intro: string;
+  /** The backend sets updated_at when the text changes. */
+  now?: { text: string; updated_at?: string };
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
   projects: { name: string; url?: string; description: string; outcome: string; demo?: string; source?: string; tags: string[] }[];
@@ -231,7 +235,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const api = {
-  session: () => request<{ signed_in: boolean; method: SignInMethod }>("GET", "/session"),
+  session: () => request<{ signed_in: boolean; method: SignInMethod; expires_at: string | null }>("GET", "/session"),
   signIn: (password: string) => request<void>("POST", "/session", { password }),
   signOut: () => request<void>("DELETE", "/session"),
   signOutEverywhere: () => request<void>("DELETE", "/sessions"),
