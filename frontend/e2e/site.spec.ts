@@ -71,6 +71,16 @@ test("the older and newer article are cards side by side, and stacked on a phone
   expect(below.x).toBe(above.x);
 });
 
+test("related articles are cards that show a cover where the article has one", async ({ page }) => {
+  await page.goto("posts/01K7R6F2M8KD4S9V1YCX3BNQWE/");
+  const card = page.getByRole("region", { name: "相關文章" }).getByRole("link", { name: "用 FastAPI 打造個人部落格的後端" });
+  const image = card.locator("img");
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await card.click();
+  await expect(page).toHaveURL(new RegExp(FASTAPI_POST));
+});
+
 test("a reader can report a mistake in an article as a GitHub issue", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const url = new URL((await page.getByRole("link", { name: "到 GitHub 回報" }).getAttribute("href"))!);
