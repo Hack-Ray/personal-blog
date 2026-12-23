@@ -26,6 +26,17 @@ Lighthouse runs in CI only when performance-related files change: frontend sourc
 
 To force it, open Actions → CI → Run workflow and leave **run_lighthouse** checked. This runs CI only and does not publish the site. A reusable-workflow caller can also pass `run_lighthouse: true`.
 
+## Mutation testing
+
+Coverage says which lines ran, not whether a test would notice a mistake in them. [Stryker](https://stryker-mutator.io/) makes small mistakes on purpose and lists the ones that no test catches. It is not a dependency and not in CI, because a run takes about 6 minutes. Use it after larger changes to the core modules in `stryker.config.json`:
+
+```sh
+npx -p @stryker-mutator/core@10.2.0 stryker run                              # all of them; report in reports/mutation/
+npx -p @stryker-mutator/core@10.2.0 stryker run --mutate src/content/search.ts
+```
+
+On 2026-12-23 the tests caught 96% of 892 mistakes. Many of the rest change only an error's wording or nothing a reader could see, so 100% is not the goal.
+
 ## Snapshot format (schema_version 1, draft)
 
 ```text

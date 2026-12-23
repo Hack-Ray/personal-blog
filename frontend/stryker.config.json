@@ -1,0 +1,9 @@
+{
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --test src/content/content.test.ts src/content/search.test.ts src/content/search-assets.test.ts src/content/url-policy.test.ts"
+  },
+  "mutate": ["src/content/parse.ts", "src/content/queries.ts", "src/content/search.ts", "src/content/url-policy.ts"],
+  "reporters": ["clear-text", "html"],
+  "clearTextReporter": { "logTests": false }
+}

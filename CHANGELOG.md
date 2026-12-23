@@ -67,6 +67,10 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Issues open by themselves for a failed deploy, a site near the size limit and dead external links; pull requests get before-and-after screenshots and a comment that compares page weight and Lighthouse scores.
 - `backend/compose.dev.yaml` 一個指令啟動試用的 CMS；`check-fork.mjs` 檢查 fork 的 GitHub 設定。
   `backend/compose.dev.yaml` starts a CMS to try out with one command; `check-fork.mjs` checks a fork's GitHub settings.
+- 架構圖有英文版（`docs/architecture/diagrams.en.md`）；待決的設計問題改用 GitHub issue 追蹤（label `question`）。
+  The architecture diagrams have English versions (`docs/architecture/diagrams.en.md`); open design questions are GitHub issues labelled `question`.
+- `frontend/stryker.config.json` 可以跑 mutation testing，檢查核心模組的測試抓不抓得到錯（[`frontend/README.md`](frontend/README.md)）。
+  `frontend/stryker.config.json` runs mutation testing, which checks that the tests of the core modules notice mistakes ([`frontend/README.md`](frontend/README.md)).
 - CodeQL、OpenSSF Scorecard、CMS image 的漏洞掃描與套件清單。
   CodeQL, OpenSSF Scorecard, and a vulnerability scan and package list for the CMS image.
 

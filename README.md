@@ -184,6 +184,8 @@ Fork 不會自動更新，要由你把原 repo 的新版本拉進來。原 repo 
 
 ### Architecture
 
+More diagrams, in English: [the release flow, release states and the cloud CMS](docs/architecture/diagrams.en.md).
+
 ```text
 Your computer or a cloud host              GitHub
 ┌─────────────────────────────┐          ┌──────────────────────────────────┐
@@ -202,7 +204,7 @@ Your computer or a cloud host              GitHub
 | `backend/` | The CMS API, run locally or in a cloud container. Stores drafts, published versions, draft snapshots, images and the sign-in, and runs "更新網站" (Update site). | Python 3.12+, FastAPI, PostgreSQL 16, SQLAlchemy, Alembic, uv |
 | `cms/` | The CMS UI, served by the backend at `/admin/`. | Vite, React, TypeScript |
 | `frontend/` | The public site, generated as static pages from a content Snapshot. | Next.js (`output: "export"`), TypeScript, marked, shiki |
-| `docs/` | Fork and deploy guide, local setup guide, domain and CDN, traffic data, cloud CMS, the author's deployment notes; `docs/architecture/` is the architecture guide (how the system works and why it is built this way); `docs/design/` holds the design record (Baseline and Addendum 01–04); `docs/backlog.md` lists open work. Written in Traditional Chinese. | |
+| `docs/` | Fork and deploy guide, local setup guide, domain and CDN, traffic data, cloud CMS, the author's deployment notes; `docs/architecture/` is the architecture guide (how the system works and why it is built this way); `docs/design/` holds the design record (Baseline and Addendum 01–04); `docs/backlog.md` lists open work. Written in Traditional Chinese, except the [architecture diagrams](docs/architecture/diagrams.en.md). | |
 | `.github/workflows/` | `ci.yml` runs the three test suites; `deploy.yml` builds and deploys the site; `deploy-alert.yml` opens an issue when a deploy fails or the site gets close to the size limit of GitHub Pages, and lists recent build times; `token-expiry.yml` opens one when the content repo token is about to expire; `cms-image.yml` checks the CMS container; `codeql.yml` scans the code for security problems; `scorecard.yml` checks the repo's security settings; `sbom.yml` attaches the CMS container's package list to a release; `visual-diff.yml` lists the pages whose look a pull request changes and comments with the difference in page weight and Lighthouse scores; `external-links.yml` checks external links every week and opens an issue for broken ones; `cms-deploy.yml` deploys a cloud CMS on a `cms-v*` tag (off by default). | GitHub Actions |
 
 The site's content does not live in this repo. It lives in a private content repo you create. Publishing works like this:
