@@ -2363,6 +2363,20 @@ input[type="search"] {
   cursor: pointer;
 }
 
+/* One row that scrolls sideways: topics join while older years load, and a second row would push the results down.
+   The padding keeps focus rings inside the scroll box. */
+.topic-filter {
+  flex-wrap: nowrap;
+  margin: 10px -6px;
+  padding: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.topic-filter button {
+  scroll-margin-inline: 6px;
+}
+
 .taxon-index button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);

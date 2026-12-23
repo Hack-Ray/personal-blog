@@ -38,10 +38,11 @@ export function SearchResults({ children }: { children: ReactNode }) {
     <>
       {loadedQuery?.trim() === "" && <p className="meta">在上方搜尋列輸入關鍵字。</p>}
       <SearchStatus snapshot={snapshot} count={loadedQuery?.trim() ? shown.length : undefined} />
-      {/* Also for one topic: older years may add another, and a filter that came later would push the results down. */}
+      {/* Also for one topic: older years may add another, and a filter that came later would push the results down.
+          Browsers do not scroll to a focused button that is partly in view. */}
       {topics.length > 0 && (
         <div role="group" aria-label="依主題篩選結果">
-          <ul className="taxon-index">
+          <ul className="taxon-index topic-filter" onFocus={(e) => e.target.scrollIntoView({ block: "nearest", inline: "nearest" })}>
             <li>
               <button type="button" aria-pressed={topic === undefined} onClick={() => setPicked(undefined)}>
                 全部<span className="meta">{hits.length}</span>

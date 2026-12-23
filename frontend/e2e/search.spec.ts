@@ -294,26 +294,38 @@ test("the search box offers earlier searches, by keyboard too, until they are cl
   await expect(recent).toHaveCount(0);
 });
 
-test("a topic found in an older year joins the filter without moving the results", async ({ page }) => {
+test("topics found in older years join the filter without a second row, and their focus rings are whole", async ({ page }) => {
+  const names = ["Backend", "Frontend", "Databases", "Networking", "Career"];
   const assets = buildSearchAssets(content(
-    article("new", 2026, { title: "Needle recent" }),
-    article("old", 2024, { title: "Older article", topic: { slug: "frontend" as Slug, name: "Frontend" }, markdown: "x".repeat(180) + " needle" }),
+    ...names.map((name, i) => article(name, 2026 - i, { title: name, topic: { slug: name.toLowerCase() as Slug, name }, markdown: "x".repeat(180) + " needle" })),
   ));
-  const oldest = gate();
+  const older = gate();
   await mockSearch(page, assets, async (route, json, year) => {
-    if (year === 2024) await oldest.promise;
+    if (year < 2026) await older.promise;
     await route.fulfill({ contentType: "application/json", body: json });
   });
   try {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("search/?q=needle");
-    const first = page.locator("main .article-list li").first();
-    await expect(page.locator("main [role=status]")).toContainText("1/2 年全文");
-    const { y } = (await first.boundingBox())!;
-    oldest.release();
-    await expect(page.getByRole("button", { name: /^Frontend/ })).toBeVisible();
-    expect((await first.boundingBox())!.y).toBe(y);
+    const filter = page.getByRole("group", { name: "依主題篩選結果" });
+    await expect(filter.getByRole("button")).toHaveCount(2);
+    const { height } = (await filter.boundingBox())!;
+    older.release();
+    await expect(filter.getByRole("button")).toHaveCount(6);
+    expect((await filter.boundingBox())!.height).toBe(height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    for (const button of await filter.getByRole("button").all()) {
+      await button.focus();
+      const clear = await button.evaluate((el) => {
+        const box = el.closest("ul")!.getBoundingClientRect();
+        const { top, right, bottom, left } = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+        return Math.min(top - box.top, box.right - right, box.bottom - bottom, left - box.left) - ring;
+      });
+      expect(clear).toBeGreaterThanOrEqual(0);
+    }
   } finally {
-    oldest.release();
+    older.release();
   }
 });
