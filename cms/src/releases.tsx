@@ -1,20 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type Release, type ReleaseJob, type ReleaseStatus } from "./api.ts";
+import { RELEASE_LABEL } from "./labels.ts";
 import { jobPending, jobMessage } from "./release-job.ts";
 import { isSlow, SLOW_AFTER_MINUTES } from "./deploy-delay.ts";
 import { tokenWarning } from "./token-warning.ts";
 
-const LABEL: Record<ReleaseStatus, string> = {
-  exported: "已匯出",
-  push_failed: "push 失敗",
-  pushed: "已 push",
-  dispatch_failed: "無法啟動部署",
-  dispatched: "等待建置",
-  building: "建置中",
-  deployed: "已上線",
-  superseded: "已被較新的發布取代",
-  failed: "建置或部署失敗",
-};
 // exported and pushed only last while 更新網站 runs; one left there was cut off.
 const RETRYABLE: ReleaseStatus[] = ["exported", "push_failed", "pushed", "dispatch_failed", "failed", "superseded"];
 const PENDING: ReleaseStatus[] = ["dispatched", "building"];
@@ -128,7 +118,7 @@ export function Releases() {
           {releases.map((r, i) => (
             <tr key={r.id}>
               <td>{time.format(new Date(r.created_at))}</td>
-              <td data-label="狀態">{LABEL[r.status]}</td>
+              <td data-label="狀態">{RELEASE_LABEL[r.status]}</td>
               <td>
                 {r.detail}
                 {r.run_url && (

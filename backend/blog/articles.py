@@ -190,6 +190,24 @@ def list_articles(session: Session, state: ArticleState | None = None) -> list[A
     return list(session.scalars(query))
 
 
+@dataclass(frozen=True)
+class FirstPublication:
+    doc_id: str
+    title: str
+    published_at: datetime
+
+
+def first_published_between(session: Session, start: datetime, end: datetime) -> list[FirstPublication]:
+    """Articles published for the first time from `start` up to `end`, oldest first, without those in the bin."""
+    rows = session.execute(
+        select(Article.doc_id, WorkingDraft.title, Article.first_published_at)
+        .join(Article.draft)
+        .where(Article.first_published_at >= start, Article.first_published_at < end, Article.state != ArticleState.PENDING_DELETION)
+        .order_by(Article.first_published_at)
+    )
+    return [FirstPublication(*row) for row in rows]
+
+
 def _snapshot_before_overwrite(session: Session, draft: WorkingDraft, new_markdown: str, *, always: bool) -> None:
     """Keeps the Markdown an Auto Save is about to replace (Baseline 6.2):
     the first change of an editing cycle, then at most one per 10 minutes,

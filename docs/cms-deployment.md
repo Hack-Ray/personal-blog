@@ -101,6 +101,24 @@ docker run --rm --log-driver awslogs --log-opt awslogs-group=<log group> \
   --log-opt awslogs-region=<region> --log-opt awslogs-stream=test hello-world
 ```
 
+### 查稽核紀錄
+
+CMS 的「操作紀錄」頁只有這次啟動後的最近紀錄。更早的在 log 裡：每個修改與登入都有一行，`logger` 是 `blog.audit`，內容有方法、路徑、狀態碼、來源 IP 與（使用 Cloudflare Access 時）登入的 email，不含文章內容。
+
+log 送到 CloudWatch Logs 時，在主控台的 Logs Insights 選 CMS 的 log group，執行：
+
+```text
+fields time, user, method, path, status, client, request_id
+| filter logger = "blog.audit"
+| sort @timestamp desc
+```
+
+要看同一個請求的所有 log，改用 `filter request_id = "<id>"`。保存多久由 log group 的保存天數決定。
+
+沒有使用 CloudWatch 時，在主機執行 `docker logs blog-cms 2>&1 | grep blog.audit`。主機上的 log 最多保留 5 個 10 MB 的檔案，而且部署新版時隨舊容器刪除。
+
+這個格式需要 `LOG_FORMAT=json`，`CMS_ENV=cloud` 時是預設值。更早的版本寫純文字，查那時的紀錄用 `filter @message like "blog.audit"`。
+
 ### 使用 RDS
 
 RDS 需要驗證伺服器憑證。下載 [RDS 的 CA bundle](https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem) 存成 `/srv/blog/secrets/rds-global-bundle.pem`，讓 UID 1000 可讀，再在 `DATABASE_URL` 加上以下參數。

@@ -181,6 +181,19 @@ textarea {
   color: var(--muted);
 }
 
+.system-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.system-status strong {
+  color: var(--danger);
+}
+
 .tabs {
   display: flex;
   gap: 8px;
@@ -1322,6 +1335,19 @@ td {
 .taxon-list .hint-row {
   color: var(--danger);
   cursor: default;
+}
+
+.audit-table td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.audit-detail {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.audit-failed {
+  color: var(--danger);
 }
 
 @media (max-width: 640px) {

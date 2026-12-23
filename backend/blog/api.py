@@ -1,25 +1,22 @@
 import logging
 from contextlib import asynccontextmanager
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile, status
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from blog import analytics, articles, auth, backups, cloudflare_access, config, images, infra, profile, release, release_jobs, taxa
+from blog import analytics, articles, audit, auth, backups, cloudflare_access, config, images, infra, logs, profile, release, release_jobs, system_status, taxa
 from blog.db import SessionLocal, get_session
 from blog.models import Article, ArticleState, Profile, PublishedVersion, Release, ReleaseJob, ReleaseStatus, WorkingDraft
 
-# Logs go to stdout for the host (or CloudWatch) to collect.
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+logs.configure(config.settings.log_format)
 log = logging.getLogger(__name__)
-audit = logging.getLogger("blog.audit")
-audit.setLevel(logging.INFO)
 
 docs = {} if config.settings.enable_docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
 
@@ -39,6 +36,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Personal Blog CMS", lifespan=lifespan, **docs)
 
+MAX_REVIEW = timedelta(days=366)
 PUBLIC_API = {"/api/session"}
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -64,8 +62,10 @@ async def require_admin(request: Request, call_next):
         expected = config.settings.cms_origin or f"{request.url.scheme}://{request.url.netloc}"
         if request.method in UNSAFE_METHODS and origin and origin != expected:
             return JSONResponse({"detail": "cross-origin request refused"}, status_code=status.HTTP_403_FORBIDDEN)
-        if path not in PUBLIC_API and not await _is_admin(request):
-            return JSONResponse({"detail": "sign in required"}, status_code=status.HTTP_401_UNAUTHORIZED)
+        if path not in PUBLIC_API:
+            if not await _is_admin(request):
+                return JSONResponse({"detail": "sign in required"}, status_code=status.HTTP_401_UNAUTHORIZED)
+            request.state.signed_in = True
     return await call_next(request)
 
 
@@ -115,20 +115,25 @@ async def require_cloudflare_access(request: Request, call_next):
 # audit line too. /docs is left alone: its page loads Swagger UI from a CDN.
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    response = await call_next(request)
     path = request.url.path
+    status_code = status.HTTP_500_INTERNAL_SERVER_ERROR  # what Starlette answers when call_next raises
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+    finally:
+        # Every change, sign-in attempts included, leaves one line; bodies are not logged.
+        if path.startswith("/api/") and request.method in UNSAFE_METHODS:
+            client = request.client.host if request.client else "-"
+            access = getattr(request.state, "access", None)
+            user = (access.email if access else "-") if config.settings.access else None
+            signed_in = getattr(request.state, "signed_in", False) or (path in PUBLIC_API and request.method == "POST" and status_code < 400)
+            audit.record(request.method, path, status_code, client, user, datetime.now(UTC), signed_in=signed_in)
     if path.startswith(("/admin", "/api/")) or path == "/":
         response.headers.update(SECURITY_HEADERS)
-    # Every change, sign-in attempts included, leaves one line; bodies are not logged.
-    if path.startswith("/api/") and request.method in UNSAFE_METHODS:
-        client = request.client.host if request.client else "-"
-        access = getattr(request.state, "access", None)
-        user = f" user={access.email if access else '-'}" if config.settings.access else ""
-        audit.info("method=%s path=%s status=%d client=%s%s", request.method, path, response.status_code, client, user)
     return response
 
 
-# Added last so it runs first. A web page that rebinds its own domain to
+# Added after the others so it runs before them. A web page that rebinds its own domain to
 # 127.0.0.1 reaches the CMS with that domain as Host; refusing it keeps such a
 # page from trying passwords or locking sign-in. /healthz answers any host so
 # a load balancer or monitor can reach it by address.
@@ -138,6 +143,20 @@ async def trusted_host(request: Request, call_next):
     if request.url.path != "/healthz" and host not in config.settings.allowed_hosts:
         return PlainTextResponse("Invalid host header", status_code=status.HTTP_400_BAD_REQUEST)
     return await call_next(request)
+
+
+app.add_middleware(logs.RequestId)  # last, so it wraps the others
+
+
+# Starlette answers a crash outside every middleware, so this adds the id itself.
+@app.exception_handler(Exception)
+def _crashed(_request: Request, _exc: Exception) -> JSONResponse:
+    request_id = logs.request_id()
+    return JSONResponse(
+        {"detail": f"the CMS failed; its log has the reason under request_id {request_id}"},
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        headers={logs.HEADER: request_id},
+    )
 
 
 @app.get("/healthz", include_in_schema=False)
@@ -530,6 +549,8 @@ def list_release_jobs(session: SessionDep) -> list[ReleaseJobOut]:
 class TokenOut(BaseModel):
     configured: bool
     expires_at: datetime | None
+    # A GitHub App renews its own tokens; its private key does not expire.
+    app: bool = False
 
 
 @app.get("/api/github-token")
@@ -539,7 +560,7 @@ def github_token() -> TokenOut:
     A GitHub App's installation tokens are short-lived and renewed by the CMS,
     so there is nothing to ask GitHub about."""
     if config.settings.github_auth == "app":
-        return TokenOut(configured=False, expires_at=None)
+        return TokenOut(configured=False, expires_at=None, app=True)
     deployer = release.deployer_from_env()
     if not isinstance(deployer, release.GitHubActions):
         return TokenOut(configured=False, expires_at=None)
@@ -682,6 +703,80 @@ def get_infrastructure(days: int = 28, refresh: bool = False) -> InfrastructureO
     if days not in analytics.RANGES:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"days must be one of {', '.join(map(str, analytics.RANGES))}")
     return InfrastructureOut.model_validate(infra.report(days, datetime.now(UTC), refresh))
+
+
+class ReviewArticleOut(BaseModel, from_attributes=True):
+    doc_id: str
+    title: str
+    published_at: datetime
+
+
+class ReviewOut(BaseModel):
+    articles: list[ReviewArticleOut]
+    analytics: AnalyticsOut
+
+
+@app.get("/api/review")
+def get_review(session: SessionDep, start: AwareDatetime, end: AwareDatetime) -> ReviewOut:
+    """Articles first published from `start` up to `end`, and the stored traffic and search data of those days."""
+    if not timedelta(0) < end - start <= MAX_REVIEW:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"end must be after start, by at most {MAX_REVIEW.days} days")
+    # Traffic is stored by UTC day and searches by Pacific day, so at the edges these are the nearest days to the author's.
+    last_day = (end - timedelta(microseconds=1)).date()
+    return ReviewOut(
+        articles=[ReviewArticleOut.model_validate(a) for a in articles.first_published_between(session, start, end)],
+        analytics=AnalyticsOut.model_validate(analytics.between(session, start.date(), last_day, datetime.now(UTC))),
+    )
+
+
+class BackupStatusOut(BaseModel, from_attributes=True):
+    known: bool
+    at: datetime | None
+    late: bool
+    error: str | None
+
+
+class DeployStatusOut(BaseModel, from_attributes=True):
+    live_from: datetime | None
+    latest: ReleaseStatus | None
+    job_failed: bool
+
+
+class SystemStatusOut(BaseModel, from_attributes=True):
+    backup: BackupStatusOut
+    deploy: DeployStatusOut
+
+
+@app.get("/api/system-status")
+def get_system_status(session: SessionDep) -> SystemStatusOut:
+    """The latest backup and the latest website update that went live."""
+    release.refresh_in_flight(session, release.deployer_from_env())
+    return SystemStatusOut.model_validate(system_status.report(session, datetime.now(UTC)))
+
+
+class AuditEntryOut(BaseModel, from_attributes=True):
+    method: str
+    path: str
+    status: int
+    client: str
+    user: str | None
+    first_at: datetime
+    last_at: datetime
+    count: int
+
+
+class AuditOut(BaseModel):
+    since: datetime
+    entries: list[AuditEntryOut]
+
+
+STARTED_AT = datetime.now(UTC)
+
+
+@app.get("/api/audit")
+def get_audit() -> AuditOut:
+    """The latest changes and refused requests since the CMS started, newest first."""
+    return AuditOut(since=STARTED_AT, entries=[AuditEntryOut.model_validate(e) for e in audit.trail.newest_first()])
 
 
 class ProfileBody(BaseModel):

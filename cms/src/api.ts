@@ -84,6 +84,33 @@ export interface Release {
   dispatched_at: string | null;
 }
 
+export interface GitHubToken {
+  configured: boolean;
+  expires_at: string | null;
+  /** A GitHub App, whose tokens the CMS renews by itself. */
+  app: boolean;
+}
+
+export interface SystemStatus {
+  /** `known` is false when the CMS cannot see where its backups go. */
+  backup: { known: boolean; at: string | null; late: boolean; error: string | null };
+  /** `live_from` is when the update now live was started; `latest` is the newest update, live or not; `job_failed` also covers one that stopped before it got that far. */
+  deploy: { live_from: string | null; latest: ReleaseStatus | null; job_failed: boolean };
+}
+
+/** `count` equal requests, with none of another kind between them. */
+export interface AuditEntry {
+  method: string;
+  path: string;
+  status: number;
+  client: string;
+  /** null when the CMS signs in with a password. */
+  user: string | null;
+  first_at: string;
+  last_at: string;
+  count: number;
+}
+
 export interface ReleaseJob {
   id: string;
   action: "create" | "retry";
@@ -171,6 +198,13 @@ export interface AnalyticsReport {
   search_totals: { clicks: number; impressions: number; ctr: number | null; position: number | null };
   top_queries: SearchItem[];
   top_pages: SearchItem[];
+}
+
+/** One month or quarter. */
+export interface Review {
+  /** First published in the period, oldest first. */
+  articles: { doc_id: string; title: string; published_at: string }[];
+  analytics: AnalyticsReport;
 }
 
 export interface HostDay {
@@ -271,7 +305,10 @@ export const api = {
     request<Draft>("POST", `/articles/${docId}/snapshots/${snapshotId}/restore`, { base_revision: baseRevision }),
   /** Lists releases after asking GitHub how the dispatched ones are doing. */
   releases: () => request<Release[]>("POST", "/releases/refresh"),
-  githubToken: () => request<{ configured: boolean; expires_at: string | null }>("GET", "/github-token"),
+  githubToken: () => request<GitHubToken>("GET", "/github-token"),
+  systemStatus: () => request<SystemStatus>("GET", "/system-status"),
+  /** What changed since the CMS started, newest first. */
+  audit: () => request<{ since: string; entries: AuditEntry[] }>("GET", "/audit"),
   releaseJobs: () => request<ReleaseJob[]>("GET", "/release-jobs"),
   submitRelease: (releaseId?: string) => request<ReleaseJob>("POST", "/release-jobs", releaseId ? { action: "retry", release_id: releaseId } : { action: "create" }),
   githubStatus: () => request<{ incidents: { name: string; url: string }[] }>("GET", "/github-status"),
@@ -282,6 +319,7 @@ export const api = {
   mergeTaxon: (kind: TaxonKind, slug: string, into: string) => request<void>("POST", `/taxa/${kind}/${slug}/merge`, { into }),
   deleteTaxon: (kind: TaxonKind, slug: string) => request<void>("DELETE", `/taxa/${kind}/${slug}`),
   analytics: (days: number) => request<AnalyticsReport>("GET", `/analytics?days=${days}`),
+  review: (start: string, end: string) => request<Review>("GET", `/review?${new URLSearchParams({ start, end })}`),
   /** Fetches the stale sources from Cloudflare and Google, or every configured one with `force`. */
   syncAnalytics: (force: boolean) => request<SourceStatus[]>("POST", "/analytics/sync", { force }),
   infrastructure: (days: number, refresh: boolean) => request<Infrastructure>("GET", `/infrastructure?days=${days}${refresh ? "&refresh=true" : ""}`),
