@@ -316,3 +316,16 @@
   - CMS 預覽在草稿含圖表時才動態載入 Mermaid，停止輸入 0.4 秒後在瀏覽器算繪；語法錯誤顯示在預覽中。
   - `ci.yml` 在第一次 build 前安裝 Chromium。`deploy.yml` 先用同一個 parser 檢查內容有沒有圖表，有才安裝，沒有圖表的內容發布不多花時間。
 - **Consequences**：公開網站不載入任何 Mermaid 程式，CSP 不變。有圖表的 build 多約 4 秒（啟動 Chromium 與載入 Mermaid），之後每張圖約 0.2 秒；沒有圖表時約 0.2 秒。SVG 文字寬度是 build 機器的字型量出來的，讀者的字型較寬時文字可能略超出方框。網址檢查（`url-policy.ts` 與後端的複本）不認得註腳，`[^1]: see:this` 這種整段像網址的註腳會被當成連結定義擋下。
+
+### FE-024：文章嵌入 GitHub 上的程式碼
+
+- **Status**：Accepted (delegated)（#148 B99）
+- **Context**：文章要引用 repo 裡的程式碼時，複製貼上容易抄錯，也看不出是哪個版本。GitHub gist 的嵌入方式要在讀者的瀏覽器載入第三方 script，CSP 不允許（FE-018）。
+- **Decision**：
+  - 語法和 GitHub 留言相同：把檔案的 permalink（網址含 40 碼 commit 與 `#L10-L20` 這樣的行號，GitHub 的「Copy permalink」）單獨放一段。網站顯示那幾行程式碼、檔名，以及 repo 連結與行號。
+  - 只認 commit 網址，不認分支網址，所以程式碼不會在作者不知情時改變。沒有行號、寫在句子裡、或有自己連結文字的網址，照一般連結顯示。
+  - `scripts/fetch-code-snippets.ts` 在 `next build` 之前從 `raw.githubusercontent.com` 抓取，寫入 `.generated/code-snippets.json`，拿掉各行共同的縮排。讀者的瀏覽器不會向 GitHub 發出請求。不帶 token，所以只支援公開的 repo。
+  - 抓不到（網路問題、檔案不存在、行號超出檔案）時，build 印出 `::warning::`，那一段維持連結，不擋住內容發布。
+  - 只用於文章，關於頁的文字不抓。CMS 預覽不抓程式碼，在連結下方說明網站會顯示。
+  - 不支援 gist：repo 的 permalink 已經能達到同樣目的，少一種格式要維護。
+- **Consequences**：有嵌入的內容，每次 build 都重新抓取。嵌入的程式碼不在內容 repo 裡，來源 repo 刪除後，下次 build 起只剩連結；搜尋也找不到嵌入的程式碼。

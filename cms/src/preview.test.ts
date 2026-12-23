@@ -43,6 +43,12 @@ test("footnotes and callouts render as on the site", () => {
   assert.match(html, /<li id="fn_1"><p>來源 <a href="#fnref_1"/);
 });
 
+test("a GitHub permalink on its own says that the site will show the code there", () => {
+  const url = `https://github.com/a/b/blob/${"0".repeat(40)}/x.py#L1-L3`;
+  assert.match(renderPreview(url), /<p><a href="[^"]*#L1-L3".*<\/a><\/p>\n<p class="code-title">（網站更新時/);
+  assert.doesNotMatch(renderPreview(`見 ${url}`), /code-title/);
+});
+
 test("a Mermaid block is code until its diagram is rendered", () => {
   const md = "```mermaid\ngraph TD\n  A --> <b>\n```";
   assert.equal(renderPreview(md), "<pre><code>graph TD\n  A --&gt; &lt;b&gt;</code></pre>\n");

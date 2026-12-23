@@ -3,8 +3,9 @@ import { bundledLanguagesInfo, createHighlighter } from "shiki";
 import { existsSync, readFileSync } from "node:fs";
 import { SITE_ORIGIN } from "../site.ts";
 import { inlineText, slugger } from "./headings.ts";
-import { DIAGRAMS_FILE, IMAGE_SIZES_FILE } from "./load.ts";
-import { articleSyntax, type CodeInfo, codeInfo, codeLines, diagramHtml, hasLineStyles, isMermaid } from "./article-syntax.ts";
+import { languageOf, type Snippets } from "./code-snippets.ts";
+import { DIAGRAMS_FILE, IMAGE_SIZES_FILE, SNIPPETS_FILE } from "./load.ts";
+import { articleSyntax, type CodeInfo, codeInfo, codeLines, codeSnippet, diagramHtml, hasLineStyles, isMermaid } from "./article-syntax.ts";
 import { type Diagrams, diagramKey } from "./diagrams.ts";
 import { allowedImage, allowedLink } from "./url-policy.ts";
 import { avifSource, type ImageInfo, responsiveAttrs } from "./responsive-images.ts";
@@ -68,6 +69,7 @@ type ImageSizes = Record<string, ImageInfo>;
 // Written by the build; without it (unit tests, a fresh checkout) images get no size attributes.
 const imageSizes: ImageSizes = existsSync(IMAGE_SIZES_FILE) ? JSON.parse(readFileSync(IMAGE_SIZES_FILE, "utf8")) : {};
 const renderedDiagrams: Diagrams = existsSync(DIAGRAMS_FILE) ? JSON.parse(readFileSync(DIAGRAMS_FILE, "utf8")) : {};
+const fetchedSnippets: Snippets = existsSync(SNIPPETS_FILE) ? JSON.parse(readFileSync(SNIPPETS_FILE, "utf8")) : {};
 
 const isExternal = (href: string) => /^https?:\/\//i.test(href) && !(SITE_ORIGIN && href.startsWith(`${SITE_ORIGIN}/`));
 
@@ -78,6 +80,7 @@ export function renderMarkdown(
   basePath: string,
   sizes: ImageSizes = imageSizes,
   diagrams: Diagrams = renderedDiagrams,
+  snippets: Snippets = fetchedSnippets,
 ): string {
   const idFor = slugger();
   let imagesSeen = 0;
@@ -121,7 +124,18 @@ export function renderMarkdown(
         return source ? `<picture>${source}${img}</picture>` : img;
       },
       // An image alone in its paragraph is a figure, captioned with its alt text.
+      // A GitHub permalink to some lines, alone in its paragraph, is that code with a link to its source.
       paragraph({ tokens }) {
+        const snippet = codeSnippet(tokens);
+        const code = snippet && snippets[snippet.url];
+        if (snippet && code !== undefined) {
+          const { url, repo, path, from, to } = snippet;
+          const lines = from === to ? `第 ${from} 行` : `第 ${from}–${to} 行`;
+          return (
+            codeBlock(code, { lang: languageOf(path), title: path, marked: [], numbered: false }) +
+            `<p class="snippet-source">出自 <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="external">${escapeHtml(repo)}</a> ${lines}</p>\n`
+          );
+        }
         const inner = this.parser.parseInline(tokens);
         const image = tokens.length === 1 && tokens[0]!.type === "image" ? (tokens[0] as Tokens.Image) : undefined;
         if (!image?.text.trim() || image.href === "") return `<p>${inner}</p>\n`;
