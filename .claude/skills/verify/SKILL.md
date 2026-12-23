@@ -5,7 +5,7 @@ description: Drive the blog CMS web UI (React SPA served by FastAPI at /admin) i
 
 # Verify the CMS UI
 
-The CMS is a React SPA (`cms/`) built to `cms/dist` and served by the FastAPI backend (`backend/blog/api.py`) at `/admin/`. Routes are hash routes (`#/`, `#/edit/<doc_id>`, `#/new`, `#/profile`, `#/taxa`, `#/releases`, `#/analytics`; see `cms/src/main.tsx` `parseRoute`). The driver is Playwright from `frontend/node_modules` with its bundled Chromium.
+The CMS is a React SPA (`cms/`) built to `cms/dist` and served by the FastAPI backend (`backend/blog/api.py`) at `/admin/`. Routes are hash routes (`#/`, `#/edit/<doc_id>`, `#/new`, `#/profile`, `#/taxa`, `#/images`, `#/releases`, `#/analytics`; see `cms/src/main.tsx` `parseRoute`). The driver is Playwright from `frontend/node_modules` with its bundled Chromium.
 
 Never drive the author's real CMS (`cms.hackray.dev`, or a local CMS on port 8000). Only drive the instance `launch.sh` started: it reads no `.env`, so it has no GitHub, Cloudflare or AWS settings and cannot publish or reach external services.
 

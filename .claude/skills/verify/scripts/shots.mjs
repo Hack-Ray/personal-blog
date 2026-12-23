@@ -23,6 +23,7 @@ const ROUTES = {
   new: () => "#/new",
   profile: () => "#/profile",
   taxa: () => "#/taxa",
+  images: () => "#/images",
   releases: () => "#/releases",
   analytics: () => "#/analytics",
 };
