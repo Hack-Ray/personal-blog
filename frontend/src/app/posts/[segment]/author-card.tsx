@@ -3,9 +3,8 @@ import { authorImageOf } from "../../../content/card.ts";
 import type { Profile } from "../../../content/model.ts";
 import { BASE_PATH } from "../../../site.ts";
 
-/** Who wrote the article, after its text. Without a headline it would only repeat the byline at the top. */
+/** Who wrote the article, after its text, and how to follow what comes next. */
 export function AuthorCard({ author }: { author: Profile }) {
-  if (!author.headline) return null;
   return (
     <aside className="author-card" aria-label="作者">
       <img src={`${BASE_PATH}/${authorImageOf(author)}`} alt="" width="56" height="56" loading="lazy" />
@@ -13,7 +12,10 @@ export function AuthorCard({ author }: { author: Profile }) {
         <Link href="/about/" rel="author">
           {author.name}
         </Link>
-        <p>{author.headline}</p>
+        {author.headline && <p>{author.headline}</p>}
+        <p>
+          讀完了！用 <a href={`${BASE_PATH}/feed.xml`}>RSS</a> 訂閱，有新文章就會收到。
+        </p>
       </div>
     </aside>
   );

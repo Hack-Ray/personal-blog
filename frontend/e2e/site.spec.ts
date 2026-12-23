@@ -57,7 +57,11 @@ test("the home page offers a series to start from, with its first article", asyn
   const start = page.getByRole("region", { name: "從系列開始讀" });
   await expect(start.getByRole("listitem")).toContainText(["共 2 篇"]);
   await start.getByRole("listitem").first().getByRole("link").nth(1).click();
-  await expect(page.locator(".series .meta")).toHaveText("第 1 篇，共 2 篇");
+  const series = page.getByRole("navigation", { name: "系列：自建 CMS" });
+  await expect(series).toContainText("第 1 篇，共 2 篇");
+  await expect(series.getByRole("listitem")).toHaveCount(0);
+  await series.getByText("第 1 篇").click();
+  await expect(series.getByRole("listitem")).toHaveCount(2);
 });
 
 test("the older and newer article are cards side by side, and stacked on a phone", async ({ page }) => {
@@ -146,7 +150,8 @@ test("an article shows the author's excerpt under its title", async ({ page }) =
 
 test("article text holds at most 40 full-width characters a line, and is 16px with 14px code on phones", async ({ page }) => {
   await page.goto(FASTAPI_POST);
-  const paragraph = page.locator(".article-body > p").first();
+  // The first paragraph is larger.
+  const paragraph = page.locator(".article-body > p").nth(1);
   const size = (locator: typeof paragraph) => locator.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   const charsPerLine = async () => (await paragraph.boundingBox())!.width / (await size(paragraph));
   for (const width of [390, 600, 720, 752, 768, 1280, 1920]) {
@@ -548,7 +553,7 @@ test("on a touch screen, share buttons, contents links, page links and tag chips
   await page.goto("about/");
   await expectLargeTargets(".links a, .project-links a");
   await page.goto("tags/");
-  await expectLargeTargets(".taxon-index a, .taxon-tabs a");
+  await expectLargeTargets(".taxon-cards a, .taxon-tabs a");
   // The sample site has too few posts for a second page.
   await page.locator("main").evaluate((main) => {
     main.insertAdjacentHTML("beforeend", '<nav class="pagination"><a href="#1" class="button">← 上一頁</a><ol><li><a href="#1">1</a></li></ol><a href="#3" class="button">下一頁 →</a></nav>');
@@ -689,6 +694,8 @@ test("an article card lifts onto a surface on hover and opens its post from its 
   await expect.poll(async () => box.y - (await card.boundingBox())!.y).toBeCloseTo(2);
   // Below the last card nothing covers the 2px that a lifted card leaves, so a hover there would flicker.
   const last = page.locator(".article-card").last();
+  const scrollTo = (top: number) => page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), top);
+  await scrollTo(10_000);
   const lastBox = (await last.boundingBox())!;
   await last.evaluate((el) => {
     el.dataset.enters = "0";
@@ -702,6 +709,7 @@ test("an article card lifts onto a surface on hover and opens its post from its 
   }
   expect(Number(await last.getAttribute("data-enters"))).toBe(1);
 
+  await scrollTo(0);
   await page.mouse.move(box.x + 20, box.y + box.height - 1);
   const title = await card.locator(".post-link").textContent();
   await page.mouse.click(box.x + 20, box.y + box.height - 1);
@@ -743,13 +751,15 @@ test("pinned articles lead the home page as large cards, with the cover across t
 
 test("a reader goes from an article to its series page and on to every series", async ({ page }) => {
   await page.goto(FASTAPI_POST);
-  await page.getByRole("navigation", { name: "系列：自建 CMS" }).getByRole("link", { name: "自建 CMS" }).click();
+  const series = page.getByRole("navigation", { name: "系列：自建 CMS" });
+  await series.getByText("系列：自建 CMS").click();
+  await series.getByRole("link", { name: "系列介紹頁" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("自建 CMS");
   await expect(page.locator(".post-link")).toHaveText(["沒有標籤的短文", "用 FastAPI 打造個人部落格的後端"]);
   await page.goto("topics/");
   await page.getByRole("navigation", { name: "分類" }).getByRole("link", { name: "系列" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("系列");
-  await expect(page.locator(".taxon-index a")).toHaveText(["自建 CMS2"]);
+  await expect(page.locator(".taxon-cards a")).toHaveText(["自建 CMS2 篇最新：用 FastAPI 打造個人部落格的後端"]);
 });
 
 test("the header marks the section the reader is in, also after client navigation", async ({ page }) => {
@@ -830,7 +840,7 @@ test("the table of contents sits beside the article on wide screens and highligh
   await expect(toc).toBeVisible();
 });
 
-test("the table of contents is a drawer on narrow screens", async ({ page }) => {
+test("the table of contents slides up from the bottom on narrow screens", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(FASTAPI_POST);
   const toc = page.getByRole("navigation", { name: "目錄" });
@@ -838,6 +848,7 @@ test("the table of contents is a drawer on narrow screens", async ({ page }) => 
   await expect(toc).toBeHidden();
   await toggle.click();
   await expect(toc).toBeVisible();
+  await expect.poll(async () => { const box = (await toc.boundingBox())!; return [box.x, box.width, Math.round(box.y + box.height)]; }).toEqual([0, 390, 800]);
   await page.keyboard.press("Escape");
   await expect(toc).toBeHidden();
   await expect(toggle).toBeFocused();
@@ -1136,4 +1147,43 @@ test("the footer lists the site's pages and the author's links, and leads back t
   await page.setViewportSize({ width: 390, height: 500 });
   await footer.getByRole("link", { name: "回到頂端" }).click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
+test("the home page shows two columns of cards on wide screens and a list on phones", async ({ page }) => {
+  await page.goto("");
+  const grid = page.locator(".article-grid");
+  const width = async (selector: string) => Math.round((await grid.locator(selector).last().boundingBox())!.width);
+  const full = Math.round((await grid.boundingBox())!.width);
+  expect((await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns)).split(" ")).toHaveLength(2);
+  // Pinned articles, and the last of an odd number, have a row to themselves.
+  expect(await width(".pinned-card")).toBe(full);
+  expect(await width(".article-card:not(.pinned-card)")).toBe(full);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(grid).toHaveCSS("display", "block");
+});
+
+test("an article without an image shows its title's first letter instead", async ({ page }) => {
+  await page.goto("posts/");
+  const letter = page.locator(".article-card", { hasText: "Next.js Static Export" }).locator(".thumbnail-letter");
+  await expect(letter).toHaveText("N");
+  await expect(letter).toHaveAttribute("aria-hidden", "true");
+});
+
+test("the article list leads to each topic", async ({ page }) => {
+  await page.goto("posts/");
+  await page.getByRole("navigation", { name: "依主題瀏覽" }).getByRole("link", { name: "Backend" }).click();
+  await expect(page).toHaveURL(/\/topics\/backend\/$/);
+});
+
+test("cards move into place while scrolling, and not for readers who prefer reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.goto("posts/");
+  const last = page.locator(".article-card").last();
+  const offset = () => last.evaluate((el) => getComputedStyle(el).translate);
+  expect(await offset()).toBe("0px 24px");
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect.poll(offset).toMatch(/^(none|0px)$/);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await offset()).toBe("none");
 });

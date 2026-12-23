@@ -7,8 +7,8 @@ import type { Heading } from "../../../content/headings.ts";
 const ACTIVE_SLACK = 16;
 
 /**
- * The article's table of contents: a sidebar fixed left of the article on wide screens, a drawer
- * behind a 目錄 button on narrow ones. Highlights the section being read.
+ * The article's table of contents: a sidebar fixed left of the article on wide screens, a panel
+ * that slides up behind a 目錄 button on narrow ones. Highlights the section being read and fades the ones before it.
  */
 export function ArticleToc({ headings }: { headings: Heading[] }) {
   const [active, setActive] = useState<string | undefined>(headings[0]?.id);
@@ -49,6 +49,8 @@ export function ArticleToc({ headings }: { headings: Heading[] }) {
     return () => removeEventListener("keydown", onKey);
   }, [open]);
 
+  const activeIndex = headings.findIndex((h) => h.id === active);
+
   return (
     <>
       <nav className="toc" id="toc" aria-label="目錄" data-open={open || undefined} tabIndex={-1} ref={navRef}>
@@ -59,11 +61,12 @@ export function ArticleToc({ headings }: { headings: Heading[] }) {
           </button>
         </p>
         <ul>
-          {headings.map((h) => (
+          {headings.map((h, i) => (
             <li key={h.id} className={h.depth === 3 ? "toc-sub" : undefined}>
               <a
                 href={`#${h.id}`}
-                aria-current={h.id === active ? "location" : undefined}
+                aria-current={i === activeIndex ? "location" : undefined}
+                data-read={i < activeIndex || undefined}
                 onClick={() => setOpen(false)}
               >
                 {h.text}
