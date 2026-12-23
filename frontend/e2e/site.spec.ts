@@ -172,6 +172,35 @@ test("paragraphs are set looser than lists, and lists looser than code and headi
   expect(await lineHeight(".article-body h4")).toBe(1.3);
 });
 
+test("an article's headings have more room above than below", async ({ page }) => {
+  await page.goto(FASTAPI_POST);
+  for (const level of ["h2", "h3"]) {
+    const [above, below] = await page.locator(`.article-body > :not(h2) + ${level}`).first().evaluate((heading) => {
+      const box = heading.getBoundingClientRect();
+      return [box.top - heading.previousElementSibling!.getBoundingClientRect().bottom, heading.nextElementSibling!.getBoundingClientRect().top - box.bottom];
+    });
+    expect(above, level).toBeGreaterThan(below! * 1.5);
+  }
+});
+
+test("Chinese next to Latin letters or digits gets a gap, except in code, diagrams and footnote numbers", async ({ page }) => {
+  await page.goto(SYNTAX_POST);
+  const widened = (selector: string) =>
+    page.locator(selector).first().evaluate((parent) => {
+      const probe = parent.appendChild(Object.assign(document.createElement("span"), { textContent: "中a文1" }));
+      const width = () => probe.getBoundingClientRect().width;
+      const used = width();
+      probe.style.setProperty("text-autospace", "no-autospace");
+      const plain = width();
+      probe.remove();
+      return used > plain;
+    });
+  expect(await widened(".article-body > p")).toBe(true);
+  for (const selector of [".diagram", ".footnote-ref"]) expect(await widened(selector), selector).toBe(false);
+  await page.goto(FASTAPI_POST);
+  expect(await widened(".article-body pre code")).toBe(false);
+});
+
 test("a long identifier or URL in article text wraps instead of widening the page on phones", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(FASTAPI_POST);
@@ -1036,4 +1065,18 @@ test("a table too wide for a phone scrolls in its own box, by keyboard too, and 
   const firstRow = (await box.getByRole("cell").first().boundingBox())!;
   expect(printed.y + printed.height).toBeLessThanOrEqual(firstRow.y + 1);
   expect(await box.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+});
+
+test("the home page's HTML does not ask for code that only articles need", async ({ request }) => {
+  // From the HTML, because once a page has loaded, Next.js adds the scripts of the articles it links to.
+  const scripts = async (path: string) => {
+    const html = await (await request.get(path)).text();
+    const urls = [...html.matchAll(/<script[^>]* src="([^"]+)"/g)].map((m) => m[1]!);
+    return (await Promise.all(urls.map(async (url) => (await request.get(url)).text()))).join("\n");
+  };
+  // Text from the comments, the copy buttons, the share buttons and the table of contents. Update it when those change.
+  const articleOnly = ["https://giscus.app/client.js", "copy-code", "分享這篇文章", "目錄"];
+  const [article, home] = [await scripts(FASTAPI_POST), await scripts("")];
+  expect(articleOnly.filter((text) => !article.includes(text)), "not found on an article").toEqual([]);
+  expect(articleOnly.filter((text) => home.includes(text)), "found on the home page").toEqual([]);
 });

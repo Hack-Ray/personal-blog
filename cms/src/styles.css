@@ -768,6 +768,7 @@ td {
   --code-bg: var(--panel);
   --link: var(--accent);
   line-height: 1.8;
+  text-autospace: normal;
 }
 
 .article-body li {
@@ -788,6 +789,21 @@ td {
 
 .article-body h3 {
   font-size: 1.1em;
+}
+
+/* More room above than below, so a heading reads as part of the text that follows it. */
+.article-body h2 {
+  margin: 1.8em 0 0.7em;
+}
+
+.article-body :is(h3, h4, h5, h6) {
+  margin: 1.6em 0 0.6em;
+}
+
+/* At the top of the text or a callout, or right under another heading, there is nothing to set apart. */
+.article-body > :is(h2, h3, h4, h5, h6):first-child,
+.article-body :is(h2, h3, h4, h5, h6, .callout-title) + :is(h2, h3, h4, h5, h6) {
+  margin-top: 1em;
 }
 
 .article-body a {
@@ -817,6 +833,7 @@ td {
 .article-body :is(pre, code) {
   font-family: var(--font-mono);
   font-variant-ligatures: none;
+  text-autospace: no-autospace;
 }
 
 .article-body pre {
@@ -915,6 +932,7 @@ td {
 }
 
 .footnote-ref {
+  text-autospace: no-autospace;
   line-height: 0;
 }
 
@@ -929,6 +947,7 @@ td {
 }
 
 .footnotes h2 {
+  margin: 1em 0;
   font-size: 1em;
 }
 
@@ -940,6 +959,7 @@ td {
   margin: 1.5em 0;
   overflow-x: auto;
   text-align: center;
+  text-autospace: no-autospace;
 }
 
 .diagram-dark {

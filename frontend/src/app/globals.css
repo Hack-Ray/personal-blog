@@ -105,6 +105,8 @@ body {
   /* Latin from the system UI font; CJK from each platform's Traditional Chinese face, so Windows never falls back to a serif. */
   font-family: system-ui, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
   line-height: 1.7;
+  /* A thin gap between Chinese and Latin letters or digits, in browsers that support it. The text itself stays as written. */
+  text-autospace: normal;
 }
 
 /* No box of its own, so its nav can stick for the whole page while the site title scrolls away. */
@@ -186,6 +188,21 @@ h3 {
   font-size: 1.1em;
 }
 
+/* More room above than below, so a heading reads as part of the text that follows it. */
+.article-body h2 {
+  margin: 1.8em 0 0.7em;
+}
+
+.article-body :is(h3, h4, h5, h6) {
+  margin: 1.6em 0 0.6em;
+}
+
+/* At the top of the text or a callout, or right under another heading, there is nothing to set apart. */
+.article-body > :is(h2, h3, h4, h5, h6):first-child,
+.article-body :is(h2, h3, h4, h5, h6, .callout-title) + :is(h2, h3, h4, h5, h6) {
+  margin-top: 1em;
+}
+
 /* Shows where a link to a section landed, then fades. The shadow pads the colour without moving the text. */
 .article-body :is(h2, h3):target {
   border-radius: var(--radius-sm);
@@ -238,6 +255,7 @@ pre,
 code {
   font-family: var(--font-mono);
   font-variant-ligatures: none;
+  text-autospace: no-autospace;
 }
 
 .article-body pre {
@@ -1085,6 +1103,7 @@ pre {
 }
 
 .footnote-ref {
+  text-autospace: no-autospace;
   line-height: 0;
 }
 
@@ -1099,6 +1118,7 @@ pre {
 }
 
 .footnotes h2 {
+  margin: 1em 0;
   font-size: 1em;
 }
 
@@ -1110,6 +1130,8 @@ pre {
   margin: 1.5em 0;
   overflow-x: auto;
   text-align: center;
+  /* Its boxes were measured without the gaps. */
+  text-autospace: no-autospace;
 }
 
 .diagram-dark {
@@ -1232,6 +1254,7 @@ pre {
 .article-header h1 {
   margin: var(--space-3) 0 0;
   font-size: var(--step-5);
+  letter-spacing: -0.01em;
 }
 
 .topic-chip {
