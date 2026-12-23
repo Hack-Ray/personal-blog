@@ -1138,6 +1138,18 @@ test("a reader who asks for more contrast gets darker muted text and borders in 
   }
 });
 
+test("the search box's hint uses the muted text colour, which is readable in each theme", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("");
+    const [hint, muted] = await page.evaluate(() => [
+      getComputedStyle(document.querySelector("header input")!, "::placeholder").color,
+      getComputedStyle(document.querySelector(".meta")!).color,
+    ]);
+    expect(hint).toBe(muted);
+  }
+});
+
 test("the footer lists the site's pages and the author's links, and leads back to the top", async ({ page }) => {
   await page.goto("about/");
   const footer = page.getByRole("contentinfo");

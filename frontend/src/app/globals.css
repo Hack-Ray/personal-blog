@@ -494,6 +494,10 @@ header nav form {
   background: color-mix(in srgb, var(--accent) 80%, var(--fg));
 }
 
+.button .link-icon {
+  margin-right: 0;
+}
+
 .icon-button {
   --size: 40px;
   flex: none;
@@ -1823,6 +1827,12 @@ input[type="search"] {
   border-radius: var(--radius);
 }
 
+/* The browser's own grey is too faint on the dark theme's fields. */
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 .profile-card {
   display: flex;
   align-items: flex-start;
@@ -2689,6 +2699,7 @@ input[type="search"] {
   header nav,
   footer,
   .toc,
+  .toc-toggle,
   .related,
   .post-nav,
   .share,
