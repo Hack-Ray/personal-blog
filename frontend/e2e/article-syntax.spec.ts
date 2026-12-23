@@ -141,6 +141,14 @@ test("a diagram opens larger in a dialog, by mouse and keyboard, in the active t
   await expect(dialog).toBeVisible();
 });
 
+test("the contents button of narrow windows is left off paper", async ({ page }) => {
+  await page.setViewportSize({ width: 794, height: 1123 }); // A4
+  await page.goto("posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/");
+  await expect(page.locator(".toc-toggle")).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".toc-toggle")).toBeHidden();
+});
+
 test("on paper the article stands alone: light, with whole code and link addresses", async ({ page }) => {
   await page.emulateMedia({ media: "print", colorScheme: "dark" });
   await page.goto(POST);

@@ -3,6 +3,7 @@
 import { type MouseEvent, useEffect, useState } from "react";
 import { shareLinks } from "../../../content/share.ts";
 import { BRAND_ICONS } from "../../brand-icons.ts";
+import { Icon } from "../../site-icon.tsx";
 
 const COPIED_MS = 2000;
 
@@ -48,6 +49,7 @@ export function Share({ url, title, label = "分享這篇文章" }: { url: strin
       {shareLinks(url, title).map((l) => (
         <a
           key={l.name}
+          className="icon-button"
           href={l.href}
           target="_blank"
           rel="noopener noreferrer"
@@ -55,7 +57,7 @@ export function Share({ url, title, label = "分享這篇文章" }: { url: strin
           title={l.name}
           onClick={l.name === "Facebook" ? onFacebook : undefined}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
             <path d={BRAND_ICONS[l.name]} />
           </svg>
         </a>
@@ -63,6 +65,7 @@ export function Share({ url, title, label = "分享這篇文章" }: { url: strin
       {extra === "sheet" && (
         <button
           type="button"
+          className="icon-button"
           onClick={() =>
             navigator.share({ url, title }).catch((err) => {
               if (err.name !== "AbortError" && navigator.clipboard) onCopy();
@@ -71,25 +74,12 @@ export function Share({ url, title, label = "分享這篇文章" }: { url: strin
           aria-label="更多分享方式"
           title="更多分享方式"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="stroke">
-            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-            <path d="m16 6-4-4-4 4" />
-            <path d="M12 2v13" />
-          </svg>
+          <Icon name="share" />
         </button>
       )}
       {extra === "copy" && (
-        <button type="button" onClick={onCopy} aria-label={COPY_LABEL[copy]} title={COPY_LABEL[copy]}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="stroke">
-            {copy === "copied" ? (
-              <path d="M20 6 9 17l-5-5" />
-            ) : (
-              <>
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </>
-            )}
-          </svg>
+        <button type="button" className="icon-button" onClick={onCopy} aria-label={COPY_LABEL[copy]} title={COPY_LABEL[copy]}>
+          <Icon name={copy === "copied" ? "check" : "link"} />
         </button>
       )}
       <span className="share-status" aria-live="polite">
