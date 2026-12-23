@@ -22,15 +22,18 @@ const encode = (text: string) => encodeURIComponent(text.trim()).replaceAll("-",
 
 /**
  * The part of a URL that makes a browser scroll to a passage and mark it (https://wicg.github.io/scroll-to-text-fragment/).
- * `blocks` is all visible text of the page in order, since a browser takes the first match. Undefined for a blank passage.
+ * `blocks` is the article's text in order, with null where the page shows text that changes, such as a button's label.
+ * `earlier` is the page's text above the article. A browser takes the first match, so a passage that occurs before gets
+ * the words around it as context. Undefined for a blank passage.
  */
-export function textFragment(blocks: string[], start: TextPoint, end: TextPoint): string | undefined {
+export function textFragment(blocks: (string | null)[], start: TextPoint, end: TextPoint, earlier = ""): string | undefined {
+  const at = (block: number) => blocks[block] ?? "";
   let { block: first, offset: from } = start;
   let { block: last, offset: to } = end;
-  while (first < last && blocks[first]!.slice(from).trim() === "") [first, from] = [first + 1, 0];
-  while (last > first && blocks[last]!.slice(0, to).trim() === "") [last, to] = [last - 1, blocks[last - 1]!.length];
-  const head = blocks[first]!;
-  const tail = blocks[last]!;
+  while (first < last && at(first).slice(from).trim() === "") [first, from] = [first + 1, 0];
+  while (last > first && at(last).slice(0, to).trim() === "") [last, to] = [last - 1, at(last - 1).length];
+  const head = at(first);
+  const tail = at(last);
   if (head.slice(from, first === last ? to : undefined).trim() === "") return undefined;
   from = wordStart(head, head.length - head.slice(from).trimStart().length);
   to = wordEnd(tail, tail.slice(0, to).trimEnd().length);
@@ -38,13 +41,14 @@ export function textFragment(blocks: string[], start: TextPoint, end: TextPoint)
   const whole = first === last && to - from <= WHOLE_MAX;
   const opening = head.slice(from, whole ? to : wordEnd(head, Math.min(from + EDGE, head.length)));
   const closing = whole ? "" : `,${encode(tail.slice(wordStart(tail, Math.max(to - EDGE, 0)), to))}`;
-
   const needle = opening.trim().toLowerCase();
-  const repeats = [...blocks.slice(0, first), head.slice(0, from + needle.length - 1)].some((b) => b.toLowerCase().includes(needle));
-  let prefix = "";
-  if (repeats) {
-    const before = [...blocks.slice(0, first), head.slice(0, from)].findLast((b) => b.trim() !== "")?.trimEnd() ?? "";
-    prefix = before && `${encode(before.slice(wordStart(before, Math.max(before.length - EDGE, 0))))}-,`;
-  }
-  return `#:~:text=${prefix}${encode(opening)}${closing}`;
+  const occursIn = (text: string | null) => text?.toLowerCase().includes(needle);
+  const repeats = [earlier, ...blocks.slice(0, first), head.slice(0, from + needle.length - 1)].some(occursIn);
+  if (!repeats) return `#:~:text=${encode(opening)}${closing}`;
+
+  // The nearest text on either side, unless changing text is in between.
+  const before = [...blocks.slice(0, first), head.slice(0, from)].findLast((b) => b === null || b.trim() !== "")?.trimEnd();
+  if (before) return `#:~:text=${encode(before.slice(wordStart(before, Math.max(before.length - EDGE, 0))))}-,${encode(opening)}${closing}`;
+  const after = [tail.slice(to), ...blocks.slice(last + 1)].find((b) => b === null || b.trim() !== "")?.trimStart();
+  return `#:~:text=${encode(opening)}${closing}${after ? `,-${encode(after.slice(0, wordEnd(after, Math.min(EDGE, after.length))))}` : ""}`;
 }

@@ -38,6 +38,18 @@ test("a passage whose words occur earlier on the page gets the words before it a
   assert.equal(fragment("[Setup]", "Setup"), "Setup");
 });
 
+test("text above the article counts as a repeat, but only article text is context", () => {
+  const point = (offset: number) => ({ block: 1, offset });
+  assert.equal(decodeURIComponent(textFragment(["The end.", "Setup"], point(0), point(5), "Contents Setup")!), "#:~:text=The end.-,Setup");
+});
+
+test("next to text that changes, the words after the passage are the context", () => {
+  const link = (blocks: (string | null)[]) => decodeURIComponent(textFragment(blocks, { block: 2, offset: 0 }, { block: 2, offset: 5 })!);
+  assert.equal(link(["Again.", null, "Again.", "Then more."]), "#:~:text=Again,-.");
+  assert.equal(link(["Again", null, "Again", "Then more."]), "#:~:text=Again,-Then more.");
+  assert.equal(link(["Again", null, "Again", null]), "#:~:text=Again");
+});
+
 test("characters that separate the parts of a fragment are encoded", () => {
   assert.equal(textFragment(["a-b, c & d"], { block: 0, offset: 0 }, { block: 0, offset: 10 }), "#:~:text=a%2Db%2C%20c%20%26%20d");
 });

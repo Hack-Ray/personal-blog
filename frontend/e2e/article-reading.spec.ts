@@ -95,7 +95,8 @@ test("selected text can be copied as a link that leads back to it", async ({ pag
 
 test("a heading that the table of contents repeats is linked with the words before it", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // Hidden in this window, but not in a wider one.
+  await page.setViewportSize({ width: 1000, height: 800 });
   await page.goto(IMAGE_POST);
   await page.locator(".article-body h2", { hasText: "發布流程" }).evaluate((h) => getSelection()!.selectAllChildren(h));
   await page.getByRole("button", { name: "複製這段的連結" }).click();
@@ -104,9 +105,32 @@ test("a heading that the table of contents repeats is linked with the words befo
   expect(fragment).toMatch(/交給前端。-,發布流程$/);
 });
 
-test("code, which has its own copy button, and text outside the article offer no link", async ({ page }) => {
+test("a link to a note opens where the note is in the margin", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto(NOTES_POST);
-  for (const selector of [".code-block code", ".article-header h1, article h1"]) {
+  await page.locator(".footnotes.in-margin").waitFor({ state: "attached" });
+  // Far above the end of the article, where the note was.
+  await page.route(`**/${NOTES_POST}`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace('<section class="footnotes"', '<p style="height: 3000px"></p>$&') });
+  });
+  await page.goto("about:blank");
+  await page.goto(`${NOTES_POST}#fn_1`);
+  await expect(page.locator(".footnotes")).toHaveClass(/in-margin/);
+  await expect(page.locator("#fn_1")).toBeInViewport();
+});
+
+test("a triple click on the last paragraph offers the link, which stays inside a narrow window", async ({ page }) => {
+  await page.setViewportSize({ width: 500, height: 800 });
+  await page.goto(IMAGE_POST);
+  await page.locator(".article-body > p").last().click({ clickCount: 3, position: { x: 5, y: 10 } });
+  await expect(page.locator(".quote-link")).toBeVisible();
+  expect((await box(page, ".quote-link")).x).toBeGreaterThanOrEqual(0);
+});
+
+test("code, which has its own copy button, notes and text outside the article offer no link", async ({ page }) => {
+  await page.goto(NOTES_POST);
+  for (const selector of [".code-block code", "#fn_1", ".article-header h1, article h1"]) {
     await page.locator(selector).first().evaluate((el) => getSelection()!.selectAllChildren(el));
     await page.waitForTimeout(400);
     await expect(page.locator(".quote-link")).toBeHidden();

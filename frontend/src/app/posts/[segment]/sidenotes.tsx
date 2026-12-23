@@ -27,18 +27,23 @@ export function Sidenotes({ html }: { html: string }) {
       const figures = [...body.querySelectorAll(":scope > .wide")].map(span);
       let free = 0;
       items.forEach((note, i) => {
-        const line = span(body.querySelector(`#fnref_${i + 1}`)!.parentElement!);
+        const reference = body.querySelector(`#fnref_${i + 1}`)?.parentElement;
         const height = note.offsetHeight;
-        let top = Math.max(line.top, free);
+        let top = reference ? Math.max(span(reference).top, free) : free;
         for (const f of figures) if (top < f.bottom + GAP && top + height > f.top - GAP) top = f.bottom + GAP;
         note.style.setProperty("--note-top", `${top}px`);
         free = top + height + GAP;
       });
     };
 
-    // Images that load, code that unfolds and a new window size all move the references.
+    place();
+    // The browser went to a linked note before it moved. After a reload it restores the reader's place instead.
+    const [visit] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    if (room.matches && visit?.type === "navigate") notes.querySelector("li:target")?.scrollIntoView();
+
+    // Images that load and code that unfolds, also in a note, move what is below them.
     const observer = new ResizeObserver(place);
-    observer.observe(body);
+    for (const el of [body, ...items]) observer.observe(el);
     room.addEventListener("change", place);
     return () => {
       observer.disconnect();
