@@ -13,7 +13,7 @@
 - **Status**：Accepted (delegated)
 - **Context**：Baseline 7.1（封存頁 noindex、不列入 Sitemap）。
 - **Decision**：
-  - Build 時產生 `sitemap.xml`：首頁、文章列表與各分頁、歸檔、關於頁、分類總覽、所有 published 文章、Topic 與 Tag 頁，有系列時再加上系列總覽與各系列頁。Archived、不存在的文章、轉址頁與只有 1 篇文章的 Tag 頁不列入。`lastmod` 是文章的更新時間（沒更新過就是發布時間）；列表、歸檔與分類頁用其中最晚的一個；關於頁沒有時間資料，不輸出。
+  - Build 時產生 `sitemap.xml`：首頁、文章列表與各分頁、歸檔與年度回顧、關於頁、分類總覽、所有 published 文章、Topic 與 Tag 頁，有系列時再加上系列總覽與各系列頁。Archived、不存在的文章、轉址頁與只有 1 篇文章的 Tag 頁不列入。`lastmod` 是文章的更新時間（沒更新過就是發布時間）；列表、歸檔與分類頁用其中最晚的一個；關於頁沒有時間資料，不輸出。
   - 每頁有 canonical URL。絕對網址由 `SITE_ORIGIN` 加 basePath 組成，兩者由部署環境提供（FE-014）。文章網址見 FE-015。
   - 文章頁有 description（有摘要時用摘要，否則是 Markdown 轉純文字的前 120 字，FE-011）與 Open Graph article metadata。
   - 首頁、文章列表各分頁、Topic、Tag 與系列頁有 JSON-LD `CollectionPage`，內含依顯示順序列出文章名稱與網址的 `ItemList`。
@@ -53,6 +53,8 @@
   - 文章頁底部顯示上一篇（較舊）與下一篇（較新），依發佈時間在已發佈文章中排序，各是一張有縮圖的卡片，手機上下堆疊；封存文章頁不顯示。
   - 頁尾有 RSS 連結；頁尾文字與其他連結見 FE-010。
   - `/feed.xml` 為 RSS 2.0，內容是最新 20 篇已發佈文章（標題、連結、發佈時間、FE-001 的摘要、Topic，以及 `content:encoded` 的全文）。全文由文章頁的 HTML 轉成適合閱讀器的樣子（`content/feed-html.ts`）：網址都是絕對網址，拿掉按鈕、圖示、class 與語法色，Mermaid 圖換成連回文章的連結。`lastBuildDate` 取最新文章的發佈時間而不是 build 時間，讓輸出可重現。每頁 `<head>` 帶 feed 的 autodiscovery 連結。
+  - 每個主題另有 `/topics/<slug>/feed.xml`，格式與 `/feed.xml` 相同，只有該主題的最新 20 篇。主題頁有訂閱連結，`<head>` 也帶這個 feed 的 autodiscovery 連結。
+  - `/feed.json` 是 JSON Feed 1.1，文章、id 與全文和 `/feed.xml` 相同，給不讀 RSS 的工具使用。只在 `<head>` 提供 autodiscovery 連結，頁面上不另外放按鈕，避免讀者要在兩種格式中選擇。
 - **Consequences**：build 時多載入 shiki 與語法檔，build 時間略增；清單外的語言不會高亮，需要時再擴充清單。Feed 原本只放摘要，2026-12 起附全文，讀者可以在閱讀器內讀完。
 
 ### FE-006：giscus 留言
@@ -72,10 +74,11 @@
 - **Status**：Confirmed（使用者 2026-10-21 指定）
 - **Context**：Baseline 3.1 的個人介紹／作品集。作者希望和文章一樣在 CMS 編輯，不必改程式碼。
 - **Decision**：
-  - `/about/` 頁讀取 Snapshot 根目錄的 `profile.json`：名字、標語、所在地、頭像、自我介紹、連結、經歷、作品；空的清單不顯示該區塊。經歷以垂直時間軸顯示。
+  - `/about/` 頁讀取 Snapshot 根目錄的 `profile.json`：名字、標語、所在地、頭像、自我介紹、最近在做的事、連結、經歷、作品；空的清單不顯示該區塊。經歷以垂直時間軸顯示。
   - 頁面頂部是個人卡片：頭像、名字、標語、所在地與連結按鈕，`mailto:` 連結用主要按鈕樣式。`avatar` 是 `images/<id>`，和 `location` 都可省略；沒有頭像時顯示網站圖示。文章頁的作者列用同一張圖。
   - 自我介紹是 Markdown，以文章相同的 renderer 產生，可引用 `images/` 圖片。
   - 前端解析的嚴格程度與文章相同：名字、連結名稱、經歷職稱、作品名稱不可空白；連結與作品網址必須是 `https://` 或 `mailto:`；作品沒有網址時省略 `url`；作品可另有一行 `outcome`（挑戰與成果）與 `demo`、`source` 兩個連結，都可省略；自我介紹引用的圖片必須存在。不符合時 build 失敗、不部署。
+  - 自我介紹之後可有「最近在做的事」（`now: {text, updated_at}`，Markdown，可省略），寫目前在做的事或使用的工具，並顯示這段文字的更新日期，讓讀者知道內容多舊。放在關於頁而不是獨立的 `/now/`：內容只有幾行，獨立頁面需要另一個導覽入口。連結可用 `/about/#now`。圖片與網址規則和自我介紹相同。
   - Snapshot 沒有 `profile.json` 時（例如 `test-fixtures/empty-site-data`），使用預設內容（名字 Hack-Ray、GitHub 連結）。
   - CMS 新增「關於」頁，以「儲存」按鈕明確存檔，不自動儲存。修改要到「網站發布 → 更新網站」才會上線。後端與匯出規則見 Addendum 03 BE-017。
 - **Consequences**：介紹的修改不需要改程式碼。預設內容同時存在於 migration 0008 的 seed 與 `frontend/src/content/parse.ts`，後端測試檢查兩者一致。
@@ -136,6 +139,7 @@
   - 從系列開始讀：首頁文章列表之後列出最多 3 個有 2 篇以上已發布文章的系列（最近更新的在前），各連到系列頁與第一篇，給第一次來的讀者。不需要在 CMS 設定；沒有這樣的系列時不顯示。
   - 分頁：`/posts/` 每頁 10 篇，第 2 頁起為 `/posts/page/<n>/`，只有一頁時不顯示分頁列。分頁列有上一頁、下一頁與頁碼：第一頁、最後一頁、目前頁與它的前後各一頁，中間省略的以「…」表示。`/posts/` 不切換排序；Baseline 3.1 的新到舊／舊到新排序由歸檔頁提供。
   - 歸檔：`/archive/` 依年、月分組列出所有已發布文章（以台北時間判斷年月），可切換新到舊／舊到新；`/posts/` 頂部有連結。歸檔與各分頁加入 sitemap。每頁頁尾也有「歸檔」連結；頁首導覽不放，以免手機的一列放不下。
+  - 年度回顧：有文章的每一年有一頁 `/archive/<year>/`，從歸檔的年份標題下方連過去。內容是該年的篇數與總字數、各主題與系列的篇數、依月份的文章列表，以及分享按鈕與前後年份的連結。全部由 Snapshot 算出，不需要在 CMS 設定；當年的頁面隨著每次更新網站而增加。流量數字不公開，所以不列出熱門文章。
   - 閱讀進度與回到頂端：文章頁頂端有細進度條；捲動超過一個畫面高度後右下角出現回到頂端按鈕，使用者偏好減少動態時不使用平滑捲動。
   - 內文行長：文章內文的字級隨視窗寬度從 16px（480px 以下）放大到 18px（約 750px 以上），內容欄維持 720px，所以一行最多 40 個全形字。用字級而不是縮窄內文，讓文字、程式碼、表格與圖片左右對齊；不用 `ch`，因為它依各平台字型的「0」寬度，全形字則固定是 1em。程式碼是內文的 0.875 倍（手機 14px）。
   - 行高：內文 1.8、列表 1.7、表格與程式碼 1.6、標題 1.3；文章以外的介面維持 1.7。
@@ -315,3 +319,16 @@
   - CMS 預覽在草稿含圖表時才動態載入 Mermaid，停止輸入 0.4 秒後在瀏覽器算繪；語法錯誤顯示在預覽中。
   - `ci.yml` 在第一次 build 前安裝 Chromium。`deploy.yml` 先用同一個 parser 檢查內容有沒有圖表，有才安裝，沒有圖表的內容發布不多花時間。
 - **Consequences**：公開網站不載入任何 Mermaid 程式，CSP 不變。有圖表的 build 多約 4 秒（啟動 Chromium 與載入 Mermaid），之後每張圖約 0.2 秒；沒有圖表時約 0.2 秒。SVG 文字寬度是 build 機器的字型量出來的，讀者的字型較寬時文字可能略超出方框。網址檢查（`url-policy.ts` 與後端的複本）不認得註腳，`[^1]: see:this` 這種整段像網址的註腳會被當成連結定義擋下。
+
+### FE-024：文章嵌入 GitHub 上的程式碼
+
+- **Status**：Accepted (delegated)（#148 B99）
+- **Context**：文章要引用 repo 裡的程式碼時，複製貼上容易抄錯，也看不出是哪個版本。GitHub gist 的嵌入方式要在讀者的瀏覽器載入第三方 script，CSP 不允許（FE-018）。
+- **Decision**：
+  - 語法和 GitHub 留言相同：把檔案的 permalink（網址含 40 碼 commit 與 `#L10-L20` 這樣的行號，GitHub 的「Copy permalink」）單獨放一段。網站顯示那幾行程式碼、檔名，以及 repo 連結與行號。
+  - 只認 commit 網址，不認分支網址，所以程式碼不會在作者不知情時改變。沒有行號、寫在句子裡、或有自己連結文字的網址，照一般連結顯示。
+  - `scripts/fetch-code-snippets.ts` 在 `next build` 之前從 `raw.githubusercontent.com` 抓取，寫入 `.generated/code-snippets.json`，拿掉各行共同的縮排。讀者的瀏覽器不會向 GitHub 發出請求。不帶 token，所以只支援公開的 repo。
+  - 抓不到（網路問題、檔案不存在、行號超出檔案）時，build 印出 `::warning::`，那一段維持連結，不擋住內容發布。
+  - 文章（含提示框與註腳）與關於頁的文字都可以用。CMS 預覽不抓程式碼，在連結下方說明網站會顯示。
+  - 不支援 gist：repo 的 permalink 已經能達到同樣目的，少一種格式要維護。
+- **Consequences**：有嵌入的內容，每次 build 都重新抓取。嵌入的程式碼不在內容 repo 裡，來源 repo 刪除後，下次 build 起只剩連結；搜尋也找不到嵌入的程式碼。

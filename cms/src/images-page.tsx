@@ -61,7 +61,7 @@ export function ImagesPage() {
         <a href="#/">← 文章列表</a>
         <h1>圖片管理</h1>
       </div>
-      <p className="hint">文章草稿、草稿快照、已發布版本，以及「網站與關於」的自我介紹和頭像，用到的圖片都會保留。沒有地方使用的圖片，7 天後自動刪除。</p>
+      <p className="hint">文章草稿、草稿快照、已發布版本，以及「網站與關於」的自我介紹、最近在做的事和頭像，用到的圖片都會保留。沒有地方使用的圖片，7 天後自動刪除。</p>
       {error && <p className="banner">{error}</p>}
       {!images && !error && <p>載入中…</p>}
       {images && (

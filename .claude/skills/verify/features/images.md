@@ -6,7 +6,7 @@ A read-only list of every uploaded image: thumbnail, size, upload date, and whic
 
 - Filter buttons with counts: 全部, 未使用 (`aria-pressed`), with a count and total size of what is shown.
 - Article links to the editor (plain text for an article pending deletion), labelled 只在已發布版本 / 只在草稿快照 when the current draft dropped the image.
-- Profile links 自我介紹 and 頭像.
+- Profile links 自我介紹, 最近在做的事 and 頭像.
 
 ## How to get to it (user POV)
 

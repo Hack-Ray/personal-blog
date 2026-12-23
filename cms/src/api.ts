@@ -102,6 +102,8 @@ export interface Profile {
   /** The id of an uploaded image. */
   avatar?: string;
   intro: string;
+  /** The backend sets updated_at when the text changes. */
+  now?: { text: string; updated_at?: string };
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
   projects: { name: string; url?: string; description: string; outcome: string; demo?: string; source?: string; tags: string[] }[];
@@ -131,7 +133,7 @@ export interface ImageUsage {
   byte_size: number;
   created_at: string;
   articles: { doc_id: string; title: string; state: ArticleState; places: ImagePlace[] }[];
-  profile: ("intro" | "avatar")[];
+  profile: ("intro" | "now" | "avatar")[];
   /** null for a used image, and for an unused one until the next cleanup starts its grace period. */
   delete_after: string | null;
 }

@@ -148,7 +148,7 @@ def mark_referenced(session: Session, ids: set[str]) -> None:
 
 
 Place = Literal["draft", "snapshot", "published"]
-ProfilePart = Literal["intro", "avatar"]
+ProfilePart = Literal["intro", "now", "avatar"]
 
 
 @dataclass(frozen=True)
@@ -179,7 +179,7 @@ class ImageUsage:
 
 def references(session: Session) -> dict[str, References]:
     """What points at each image: every Working Draft, Draft Snapshot and retained Published
-    Version, and the profile intro and avatar. Garbage collection keeps exactly these ids.
+    Version, and the profile's intro, now section and avatar. Garbage collection keeps exactly these ids.
     """
 
     def source(place: Place, model: type[WorkingDraft | DraftSnapshot | PublishedVersion]):
@@ -200,10 +200,9 @@ def references(session: Session) -> dict[str, References]:
         for image_id in parse(markdown):
             articles.setdefault(image_id, {}).setdefault(doc_id, (title or "", state, set()))[2].add(place)
 
-    intro, avatar = session.execute(select(Profile.content["intro"].astext, Profile.content["avatar"].astext)).one()
-    profile: dict[str, set[ProfilePart]] = {image_id: {"intro"} for image_id in parse(intro or "")}
-    if avatar:
-        profile.setdefault(avatar, set()).add("avatar")
+    content = Profile.content
+    intro, now, avatar = session.execute(select(content["intro"].astext, content["now"]["text"].astext, content["avatar"].astext)).one()
+    parts: dict[ProfilePart, set[str]] = {"intro": parse(intro or ""), "now": parse(now or ""), "avatar": {avatar} if avatar else set()}
 
     return {
         image_id: References(
@@ -211,9 +210,9 @@ def references(session: Session) -> dict[str, References]:
                 ArticleReference(doc_id, title, state, tuple(p for p in get_args(Place) if p in places))
                 for doc_id, (title, state, places) in sorted(articles.get(image_id, {}).items())
             ),
-            profile=tuple(p for p in get_args(ProfilePart) if p in profile.get(image_id, ())),
+            profile=tuple(part for part, ids in parts.items() if image_id in ids),
         )
-        for image_id in articles.keys() | profile.keys()
+        for image_id in articles.keys() | set().union(*parts.values())
     }
 
 

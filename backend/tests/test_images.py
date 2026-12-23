@@ -222,7 +222,11 @@ def test_image_kept_while_a_published_version_references_it(client):
 
 
 def profile_with_intro(client, intro):
-    content = {**client.get("/api/profile").json()["content"], "intro": intro}
+    save_profile(client, intro=intro)
+
+
+def save_profile(client, **changes):
+    content = {**client.get("/api/profile").json()["content"], **changes}
     r = client.put("/api/profile", json={"revision": client.get("/api/profile").json()["revision"], "content": content})
     assert r.status_code == 200, r.text
 
@@ -233,6 +237,18 @@ def test_image_kept_while_the_profile_intro_references_it(client):
     profile_with_intro(client, ref["markdown"])
     assert gc(days_from_now=30) == []
     profile_with_intro(client, "no image")
+    assert gc() == []
+    assert gc(days_from_now=8) == [ref["id"]]
+
+
+def test_image_kept_and_exported_while_the_now_section_references_it(client, content):
+    ref = upload(client, PNG).json()
+    set_unreferenced_since(ref["id"], 30)
+    save_profile(client, now={"text": ref["markdown"]})
+    assert gc(days_from_now=30) == []
+    content.release()
+    assert content.images() == [ref["id"]]
+    save_profile(client, now=None)
     assert gc() == []
     assert gc(days_from_now=8) == [ref["id"]]
 
@@ -433,9 +449,11 @@ def test_list_says_when_the_profile_uses_an_image(client):
     ref = upload(client, PNG).json()
     profile_with_intro(client, ref["markdown"])
     assert listing(client)[ref["id"]]["profile"] == ["intro"]
+    save_profile(client, now={"text": ref["markdown"]})
+    assert listing(client)[ref["id"]]["profile"] == ["intro", "now"]
     assert put_avatar(client, ref["id"]).status_code == 200
     image = listing(client)[ref["id"]]
-    assert (image["profile"], image["articles"], image["delete_after"]) == (["intro", "avatar"], [], None)
+    assert (image["profile"], image["articles"], image["delete_after"]) == (["intro", "now", "avatar"], [], None)
 
 
 def test_list_gives_an_unused_image_its_deletion_date(client):

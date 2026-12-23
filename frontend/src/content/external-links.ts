@@ -20,12 +20,12 @@ function urlsIn(markdown: string, legacyRoots: readonly string[]): string[] {
 /** Every http(s) address the published articles and the About page link to or load, without its #fragment,
  * with the pages it is on. */
 export function externalLinks(content: SiteContent, legacyRoots: readonly string[] = []): Map<string, Set<string>> {
-  const { intro, links, projects } = content.profile;
+  const { intro, now, links, projects } = content.profile;
   const pages = [
     ...published(content).map((a) => ({ page: absoluteUrl(postPath(a)), urls: urlsIn(a.markdown, legacyRoots) })),
     {
       page: absoluteUrl("/about/"),
-      urls: [...urlsIn(intro, legacyRoots), ...links.map((l) => l.url), ...projects.flatMap((p) => [p.url, p.demo, p.source].filter((u) => u !== undefined))],
+      urls: [...urlsIn(intro, legacyRoots), ...urlsIn(now?.text ?? "", legacyRoots), ...links.map((l) => l.url), ...projects.flatMap((p) => [p.url, p.demo, p.source].filter((u) => u !== undefined))],
     },
   ];
   const found = new Map<string, Set<string>>();

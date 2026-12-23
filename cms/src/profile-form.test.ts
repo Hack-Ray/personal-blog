@@ -53,6 +53,16 @@ test("fromForm trims the site fields, splits the aliases and keeps empty ones", 
   assert.deepEqual(fromForm(form).site.aliases, []);
 });
 
+test("the now section is sent as text only, is left out when blank, and follows the backend's rules", () => {
+  assert.equal(toForm(profile).now, "");
+  const form = toForm({ ...profile, now: { text: "Learning Go", updated_at: "2026-12-01T00:00:00Z" } });
+  assert.equal(form.now, "Learning Go");
+  assert.deepEqual(fromForm(form).now, { text: "Learning Go" });
+  assert.equal("now" in fromForm({ ...form, now: "  " }), false);
+  assert.equal(validate({ ...form, now: "x".repeat(5001) }).now, "最多 5000 字");
+  assert.match(validate({ ...form, now: "[x](javascript:alert(1))" }).now ?? "", /^不允許的網址/);
+});
+
 test("removing the avatar leaves it out of the saved profile and makes the form unsaved", () => {
   const form = { ...toForm(profile), avatar: "" };
   assert.equal("avatar" in fromForm(form), false);
