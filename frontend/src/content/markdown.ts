@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { SITE_ORIGIN } from "../site.ts";
 import { inlineText, slugger } from "./headings.ts";
 import { DIAGRAMS_FILE, IMAGE_SIZES_FILE } from "./load.ts";
-import { articleSyntax, type CodeInfo, codeInfo, codeLines, diagramHtml, hasLineStyles, isMermaid } from "./article-syntax.ts";
+import { articleSyntax, type CodeInfo, codeInfo, codeLines, diagramHtml, hasLineStyles, isMermaid, isWide } from "./article-syntax.ts";
 import { type Diagrams, diagramKey } from "./diagrams.ts";
 import { allowedImage, allowedLink } from "./url-policy.ts";
 import { avifSource, type ImageInfo, responsiveAttrs } from "./responsive-images.ts";
@@ -113,11 +113,12 @@ export function renderMarkdown(
         if (href === "") return escapeHtml(text);
         const path = href.startsWith(`${basePath}/images/`) ? href.slice(basePath.length + 1) : "";
         const size = sizes[path];
-        const dims = size ? ` width="${size.width}" height="${size.height}"${responsiveAttrs(path, size, basePath)}` : "";
+        const wide = isWide({ title });
+        const dims = size ? ` width="${size.width}" height="${size.height}"${responsiveAttrs(path, size, basePath, wide)}` : "";
         // The first image is often near the top and the page's largest paint, so it loads right away.
         const loading = imagesSeen++ === 0 ? ' fetchpriority="high"' : ' loading="lazy"';
-        const source = size ? avifSource(path, size, basePath) : "";
-        const img = `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ""}${dims}${loading} decoding="async">`;
+        const source = size ? avifSource(path, size, basePath, wide) : "";
+        const img = `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title && !wide ? ` title="${escapeHtml(title)}"` : ""}${dims}${loading} decoding="async">`;
         return source ? `<picture>${source}${img}</picture>` : img;
       },
       // An image alone in its paragraph is a figure, captioned with its alt text.
@@ -125,7 +126,9 @@ export function renderMarkdown(
         const inner = this.parser.parseInline(tokens);
         const image = tokens.length === 1 && tokens[0]!.type === "image" ? (tokens[0] as Tokens.Image) : undefined;
         if (!image?.text.trim() || image.href === "") return `<p>${inner}</p>\n`;
-        return `<figure>${inner}<figcaption>${escapeHtml(image.text)}</figcaption></figure>\n`;
+        const width = sizes[image.href.slice(basePath.length + 1)]?.width;
+        const wide = isWide(image) ? ` class="wide"${width ? ` style="--image-width:${width}px"` : ""}` : "";
+        return `<figure${wide}>${inner}<figcaption>${escapeHtml(image.text)}</figcaption></figure>\n`;
       },
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
