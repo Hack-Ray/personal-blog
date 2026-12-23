@@ -31,3 +31,9 @@ test("AVIF copies come first in a picture, with the same img as the fallback", (
   assert.equal(html.replace(/<picture>.*?(<img[^>]*>)<\/picture>/, "$1"), img(info));
   assert.doesNotMatch(img({ ...info, avifWidths: [] }), /<picture>/);
 });
+
+test("a wide image asks for a copy as wide as it is shown, and no wider than itself", () => {
+  const wide = (width: number) => renderMarkdown('![a](images/abc.webp "wide")', "/blog", { "images/abc.webp": { width, height: 100, widths: [480] } });
+  assert.ok(wide(1440).includes('sizes="(min-width: 1004px) 940px, (min-width: 752px) calc(100vw - 64px), calc(100vw - 32px)"'));
+  assert.ok(wide(800).includes('sizes="(min-width: 1004px) 800px, '));
+});

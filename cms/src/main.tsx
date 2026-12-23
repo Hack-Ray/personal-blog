@@ -1,12 +1,15 @@
-import { StrictMode, useCallback, useEffect, useState } from "react";
+import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { AnalyticsPage } from "./analytics-page.tsx";
 import { EMPTY_METADATA, SIGNED_IN, SIGNED_OUT, api, isAccessError, type Draft, type SignInMethod } from "./api.ts";
 import { ArticleList } from "./article-list.tsx";
+import { TEMPLATES, templateMarkdown } from "./article-templates.ts";
 import { Editor } from "./editor.tsx";
 import { confirmLeave } from "./leave-guard.ts";
 import { ProfilePage } from "./profile-page.tsx";
 import { Releases } from "./releases.tsx";
+import { CHECK_INTERVAL_MS, endsSoon, expiryNotice } from "./session-expiry.ts";
 import { AccessExpired, SignIn } from "./sign-in.tsx";
 import { TaxaPage } from "./taxa-page.tsx";
 import { isSlug } from "./taxa.ts";
@@ -52,12 +55,13 @@ function useRoute(): Route {
 function NewArticle() {
   const [title, setTitle] = useState("");
   const [topic, setTopic] = useState({ slug: "", name: "" });
+  const [template, setTemplate] = useState(TEMPLATES[0]!.id);
   const [error, setError] = useState("");
   const valid = isSlug(topic.slug) && topic.name.trim() !== "";
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const d = await api.create({ title, topic, tags: [], markdown: "", ...EMPTY_METADATA });
+      const d = await api.create({ title, topic, tags: [], markdown: templateMarkdown(template), ...EMPTY_METADATA });
       location.replace(`#/edit/${d.doc_id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -77,6 +81,16 @@ function NewArticle() {
       <label className="field">
         <span>Topic 名稱</span>
         <input value={topic.name} onChange={(e) => setTopic({ ...topic, name: e.target.value })} placeholder="Backend" />
+      </label>
+      <label className="field">
+        <span>範本</span>
+        <select value={template} onChange={(e) => setTemplate(e.target.value)}>
+          {TEMPLATES.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </select>
       </label>
       {error && <p className="banner">{error}</p>}
       <button type="submit" disabled={!valid}>
@@ -121,38 +135,76 @@ function App() {
   const route = useRoute();
   const [signedIn, setSignedIn] = useState<boolean>();
   const [method, setMethod] = useState<SignInMethod>("password");
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [endingSoon, setEndingSoon] = useState(false);
+  const [renewing, setRenewing] = useState(false);
+  const renewButton = useRef<HTMLButtonElement>(null);
+  const sessionRequest = useRef(0);
+  const checkSession = useCallback(async () => {
+    const request = ++sessionRequest.current;
+    const s = await api.session();
+    if (request !== sessionRequest.current) return; // not an answer from before a sign-in
+    const soon = endsSoon(s.expires_at, Date.now());
+    setMethod(s.method);
+    setSignedIn(s.signed_in);
+    setExpiresAt(s.expires_at);
+    setEndingSoon(soon);
+    if (!soon) setRenewing(false); // renewed in another tab
+  }, []);
   useEffect(() => {
-    api.session().then(
-      (s) => {
-        setMethod(s.method);
-        setSignedIn(s.signed_in);
-      },
-      (e) => {
-        if (isAccessError(e)) setMethod("cloudflare");
-        setSignedIn(false);
-      },
-    );
+    if (!signedIn) return;
+    // Compared with the clock each time, because a long timeout stands still while a laptop sleeps.
+    const timer = setInterval(() => {
+      if (!endsSoon(expiresAt, Date.now())) return;
+      setEndingSoon(true);
+      checkSession().catch(() => {}); // asks again next time; api.ts reports a session that ended
+    }, CHECK_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [signedIn, expiresAt, checkSession]);
+  useEffect(() => {
+    checkSession().catch((e) => {
+      if (isAccessError(e)) setMethod("cloudflare");
+      setSignedIn(false);
+    });
     const onSignedOut = () => setSignedIn(false);
     addEventListener(SIGNED_OUT, onSignedOut);
     return () => removeEventListener(SIGNED_OUT, onSignedOut);
-  }, []);
+  }, [checkSession]);
   // Keeps the page mounted under the sign-in overlay, so an editor whose
   // session expired keeps its unsaved text.
   const [everSignedIn, setEverSignedIn] = useState(false);
   if (signedIn && !everSignedIn) setEverSignedIn(true);
+  const closeRenewal = () => {
+    flushSync(() => setRenewing(false)); // the button is inert until then
+    renewButton.current?.focus();
+  };
   if (signedIn === undefined) return <p>載入中…</p>;
   return (
     <>
       {everSignedIn && (
-        <div inert={!signedIn}>
+        <div inert={!signedIn || renewing}>
           <Page route={route} method={method} />
+          {signedIn && endingSoon && expiresAt && (
+            <p className="banner session-notice" role="status">
+              {expiryNotice(expiresAt, method)}
+              {method === "password" && (
+                <button ref={renewButton} type="button" onClick={() => setRenewing(true)}>
+                  現在重新登入
+                </button>
+              )}
+            </p>
+          )}
         </div>
       )}
       {!signedIn && method === "cloudflare" && <AccessExpired />}
-      {!signedIn && method === "password" && (
+      {(!signedIn || renewing) && method === "password" && (
         <SignIn
+          onClose={signedIn ? closeRenewal : undefined}
           onSignedIn={() => {
             setSignedIn(true);
+            setRenewing(false);
+            setEndingSoon(false);
+            checkSession().catch(() => {});
             dispatchEvent(new Event(SIGNED_IN));
           }}
         />
