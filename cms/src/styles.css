@@ -256,6 +256,13 @@ td {
   max-width: 420px;
 }
 
+.format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 .split {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -319,6 +319,8 @@ stateDiagram-v2
 
 **網址 slug 欄位**：不走 DraftSync。欄位失焦時，值有變才先用 `slug.ts` 檢查格式，再 `PUT .../slug`；留空表示清除。409 時顯示「這個 slug 已被其他文章使用」與「改用 <suggestion>」按鈕。成功後顯示公開網址，並提醒下次更新網站後生效、舊網址會自動轉址。
 
+**格式工具列**：內文上方的「粗體、連結、程式碼、提示框」按鈕，前三個也有快捷鍵 Ctrl／⌘+B、K、E。`markdown-format.ts` 算出要替換的範圍與新的選取，`editor.tsx` 用 `document.execCommand` 套用，所以瀏覽器的復原可以取消它。
+
 **發布按鈕**：`publish-checks.ts` 的警告（沒有 tag、圖片缺 alt、標題超過 60 字、`http://` 連結、原始 HTML、TODO、cover 不在文中）只要求確認，不擋發布。`urlProblems` 有問題時停用按鈕。發布走同一個 DraftSync 佇列，成功顯示「已發布第 N 版」並提醒到「網站發布」頁更新網站。
 
 **預覽**（`preview.ts`）是 `frontend/src/content/markdown.ts` 的手寫鏡像：同樣 21 種語言（Shiki 依語言延遲載入）、figure、外部連結標記、跳脫原始 HTML，註腳與提示框用 `article-syntax.ts` 的複本。草稿有 `mermaid` 區塊時才動態載入 Mermaid，在瀏覽器算繪。`images/<id>` 只在輸出的 HTML 中改寫成 `/api/images/<id>`。
@@ -416,7 +418,7 @@ cms/src/
   main.tsx          hash router、登入閘門
   api.ts            fetch 包裝與 wire type
   draft-sync.ts     自動儲存佇列
-  editor.tsx        編輯器；preview.ts、publish-checks.ts、cover.ts、snapshot-panel.tsx
+  editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、cover.ts、snapshot-panel.tsx
   article-list.tsx、taxa-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx
   url-policy.ts     frontend 的逐字複本
 frontend/
