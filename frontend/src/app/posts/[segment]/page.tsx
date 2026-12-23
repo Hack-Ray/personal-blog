@@ -55,6 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: excerptOf(a),
       publishedTime: a.publishedAt.toISOString(),
       modifiedTime: a.updatedAt?.toISOString(),
+      section: a.topic.name,
       tags: a.tags.map((t) => t.name),
       images,
     },
