@@ -9,7 +9,7 @@ import { findArticle, inSeries, neighbors, postPath, postSegments, related } fro
 import { blogPosting, breadcrumbList } from "../../../content/structured-data.ts";
 import { feedbackUrl } from "../../../content/feedback.ts";
 import { readingMinutes } from "../../../content/reading.ts";
-import { coverOf, excerptOf, thumbnailOf } from "../../../content/card.ts";
+import { excerptOf } from "../../../content/card.ts";
 import { hasGeneratedShareImage, SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageOf } from "../../../content/share-image.ts";
 import { ArticleHeader } from "./article-header.tsx";
 import { AuthorCard } from "./author-card.tsx";
@@ -17,6 +17,7 @@ import { absoluteUrl, BASE_PATH, siteOg } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
 import { JsonLd } from "../../json-ld.tsx";
 import { ArticleBody } from "../../article-body.tsx";
+import { Thumbnail } from "../../article-list.tsx";
 import { ArticleToc } from "./article-toc.tsx";
 import { Comments } from "./comments.tsx";
 import { ReadingProgress } from "./reading-progress.tsx";
@@ -69,11 +70,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function Thumbnail({ article }: { article: PublishedArticle }) {
-  const image = coverOf(article);
-  return image && <img src={`${BASE_PATH}/${thumbnailOf(image)}`} alt="" loading="lazy" />;
-}
-
 function NeighborCard({ article, rel, label }: { article: PublishedArticle; rel: "prev" | "next"; label: string }) {
   return (
     <Link href={postPath(article)} rel={rel}>
@@ -112,6 +108,7 @@ export default async function PostPage({ params }: Props) {
   const { newer, older } = neighbors(loadSiteContent(), a.docId);
   const relatedArticles = related(loadSiteContent(), a.docId);
   const series = a.series && inSeries(loadSiteContent(), a.series.slug);
+  const part = (series?.findIndex((s) => s.docId === a.docId) ?? 0) + 1;
   return (
     <article>
       <JsonLd data={blogPosting(a, loadSiteContent().profile)} />
@@ -120,23 +117,29 @@ export default async function PostPage({ params }: Props) {
       <ArticleHeader article={a} author={loadSiteContent().profile} readingMinutes={readingMinutes(a.markdown)} />
       {a.series && series && (
         <nav className="series" aria-label={`系列：${a.series.name}`}>
-          <p className="series-title">
-            系列：<Link href={`/series/${a.series.slug}/`}>{a.series.name}</Link>
-            <span className="meta">
-              {` 第 ${series.findIndex((s) => s.docId === a.docId) + 1} 篇，共 ${series.length} 篇`}
-            </span>
-          </p>
-          <ol>
-            {series.map((s) => (
-              <li key={s.docId}>
-                {s.docId === a.docId ? (
-                  <span aria-current="page">{s.title}</span>
-                ) : (
-                  <Link href={postPath(s)}>{s.title}</Link>
-                )}
-              </li>
-            ))}
-          </ol>
+          <details>
+            <summary>
+              <span className="series-title">系列：{a.series.name}</span>
+              <span className="meta">{`第 ${part} 篇，共 ${series.length} 篇`}</span>
+              <span className="series-progress" aria-hidden="true">
+                <span style={{ width: `${(part / series.length) * 100}%` }} />
+              </span>
+            </summary>
+            <ol>
+              {series.map((s) => (
+                <li key={s.docId}>
+                  {s.docId === a.docId ? (
+                    <span aria-current="page">{s.title}</span>
+                  ) : (
+                    <Link href={postPath(s)}>{s.title}</Link>
+                  )}
+                </li>
+              ))}
+            </ol>
+            <p>
+              <Link href={`/series/${a.series.slug}/`}>系列介紹頁</Link>
+            </p>
+          </details>
         </nav>
       )}
       {toc.length > 0 && <ArticleToc headings={toc} />}

@@ -1,4 +1,4 @@
-import type { Profile, PublishedArticle, SiteContent } from "./model.ts";
+import type { Profile, PublishedArticle, SiteContent, Taxon } from "./model.ts";
 import { imagePaths } from "./parse.ts";
 import { pinned, published } from "./queries.ts";
 import { summary } from "./summary.ts";
@@ -13,7 +13,14 @@ export const coverOf = (a: PublishedArticle): string | undefined => a.cover ?? i
 export const headerCoverOf = (a: PublishedArticle): string | undefined =>
   /^\s*\[?!\[/.test(a.markdown) && imagePaths(a.markdown)[0] === a.cover ? undefined : a.cover;
 
-export const THUMBNAIL_WIDTH = 320;
+/** The hue, in degrees, that stands for a topic: always the same one, whatever other topics there are. */
+export const hueOf = (topic: Taxon): number => [...topic.slug].reduce((hash, c) => (hash * 31 + c.codePointAt(0)!) % 360, 0);
+
+/** The first letter or digit of a title, as a capital. */
+export const initialOf = (title: string): string => /[\p{L}\p{N}]/u.exec(title)?.[0].toUpperCase() ?? "";
+
+/** Twice the 350px or so of a home page card, for sharp screens. */
+export const THUMBNAIL_WIDTH = 704;
 
 /**
  * The build writes a THUMBNAIL_WIDTH-wide WebP of every raster image to

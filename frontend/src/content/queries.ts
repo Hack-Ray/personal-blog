@@ -59,12 +59,15 @@ export function withTag(content: SiteContent, slug: Slug): PublishedArticle[] {
 export const isThinTag = (content: SiteContent, slug: Slug): boolean => withTag(content, slug).length < 2;
 
 /** Every topic, tag or series with its published article count, most articles first. */
-export function taxonCounts(content: SiteContent, of: (a: PublishedArticle) => Taxon[]): { taxon: Taxon; count: number }[] {
-  const counts = new Map<Slug, { taxon: Taxon; count: number }>();
-  for (const t of published(content).flatMap(of)) {
-    const entry = counts.get(t.slug) ?? { taxon: t, count: 0 };
-    entry.count++;
-    counts.set(t.slug, entry);
+export function taxonCounts(content: SiteContent, of: (a: PublishedArticle) => Taxon[]): { taxon: Taxon; count: number; latest: PublishedArticle }[] {
+  const counts = new Map<Slug, { taxon: Taxon; count: number; latest: PublishedArticle }>();
+  // published() is newest first, so the first article seen is the latest.
+  for (const a of published(content)) {
+    for (const t of of(a)) {
+      const entry = counts.get(t.slug) ?? { taxon: t, count: 0, latest: a };
+      entry.count++;
+      counts.set(t.slug, entry);
+    }
   }
   return [...counts.values()].sort((a, b) => b.count - a.count || a.taxon.name.localeCompare(b.taxon.name));
 }

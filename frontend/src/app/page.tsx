@@ -9,7 +9,7 @@ import { JsonLd } from "./json-ld.tsx";
 
 export const metadata: Metadata = { alternates: { canonical: absoluteUrl("/") } };
 
-const LATEST = 5;
+const LATEST = 6;
 const SERIES = 3;
 
 export default function HomePage() {
@@ -41,7 +41,7 @@ export default function HomePage() {
         </div>
       </section>
       <h2>最新文章</h2>
-      <ArticleList articles={listed} showPinned />
+      <ArticleList articles={listed} showPinned grid />
       <p>
         <Link href="/posts/">所有文章</Link>
       </p>

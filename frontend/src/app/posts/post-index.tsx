@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSiteContent } from "../../content/load.ts";
-import { page, pageNumbers } from "../../content/queries.ts";
+import { page, pageNumbers, taxonCounts } from "../../content/queries.ts";
 import { collectionPage } from "../../content/structured-data.ts";
 import { ArticleList } from "../article-list.tsx";
 import { JsonLd } from "../json-ld.tsx";
@@ -10,6 +10,7 @@ export const pageHref = (n: number) => (n === 1 ? "/posts/" : `/posts/page/${n}/
 /** One page of /posts/; page 1 is /posts/ itself. */
 export function PostIndex({ n }: { n: number }) {
   const { articles, pages } = page(loadSiteContent(), n);
+  const topics = taxonCounts(loadSiteContent(), (a) => [a.topic]);
   return (
     <>
       <JsonLd data={collectionPage("文章", pageHref(n), articles)} />
@@ -17,6 +18,20 @@ export function PostIndex({ n }: { n: number }) {
       <p className="meta">
         <Link href="/archive/">依年份瀏覽所有文章（可由舊到新排序）</Link>
       </p>
+      {topics.length > 1 && (
+        <nav aria-label="依主題瀏覽">
+          <ul className="taxon-index">
+            {topics.map(({ taxon, count }) => (
+              <li key={taxon.slug}>
+                <Link href={`/topics/${taxon.slug}/`}>
+                  {taxon.name}
+                  <span className="meta">{count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <ArticleList articles={articles} />
       {pages > 1 && (
         <nav className="pagination" aria-label="分頁">

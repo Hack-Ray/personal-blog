@@ -1,6 +1,7 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { PublishedArticle } from "../content/model.ts";
-import { bannerOf, coverOf, excerptOf, thumbnailOf } from "../content/card.ts";
+import { bannerOf, coverOf, excerptOf, hueOf, initialOf, thumbnailOf } from "../content/card.ts";
 import { postPath } from "../content/queries.ts";
 import { BASE_PATH } from "../site.ts";
 import { PostDate } from "./post-date.tsx";
@@ -21,9 +22,21 @@ function ArticleMeta({ article }: { article: PublishedArticle }) {
   );
 }
 
-export function ArticleList({ articles, showPinned = false }: { articles: PublishedArticle[]; showPinned?: boolean }) {
+/** The article's image, or its title's first letter on its topic's colour, so lists keep their rhythm. */
+export function Thumbnail({ article }: { article: PublishedArticle }) {
+  const image = coverOf(article);
+  if (image) return <img className="thumbnail" src={`${BASE_PATH}/${thumbnailOf(image)}`} alt="" loading="lazy" />;
   return (
-    <ul className="article-list">
+    <span className="thumbnail thumbnail-letter" style={{ "--hue": hueOf(article.topic) } as CSSProperties} aria-hidden="true">
+      {initialOf(article.title)}
+    </span>
+  );
+}
+
+/** With `grid`, wide screens show two columns of cards, and pinned articles across both. */
+export function ArticleList({ articles, showPinned = false, grid = false }: { articles: PublishedArticle[]; showPinned?: boolean; grid?: boolean }) {
+  return (
+    <ul className={grid ? "article-list article-grid" : "article-list"}>
       {articles.map((a, i) => {
         const image = coverOf(a);
         const isPinned = showPinned && a.pinnedAt !== undefined;
@@ -37,12 +50,8 @@ export function ArticleList({ articles, showPinned = false }: { articles: Publis
               <ArticleMeta article={a} />
               <p className="excerpt">{excerptOf(a)}</p>
             </div>
-            {image &&
-              (isPinned ? (
-                <img className="banner" src={`${BASE_PATH}/${bannerOf(image)}`} alt="" loading={i === 0 ? "eager" : "lazy"} />
-              ) : (
-                <img className="thumbnail" src={`${BASE_PATH}/${thumbnailOf(image)}`} alt="" loading="lazy" />
-              ))}
+            {!isPinned && <Thumbnail article={a} />}
+            {isPinned && image && <img className="banner" src={`${BASE_PATH}/${bannerOf(image)}`} alt="" loading={i === 0 ? "eager" : "lazy"} />}
           </li>
         );
       })}

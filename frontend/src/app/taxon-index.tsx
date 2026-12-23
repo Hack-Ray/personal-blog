@@ -30,12 +30,15 @@ export function TaxonIndex({ kind }: { kind: keyof typeof KINDS }) {
       {counts.length === 0 ? (
         <p>{`還沒有任何${label}。`}</p>
       ) : (
-        <ul className="taxon-index">
-          {counts.map(({ taxon, count }) => (
+        <ul className="taxon-cards">
+          {counts.map(({ taxon, count, latest }) => (
             <li key={taxon.slug}>
               <Link href={`/${kind}/${taxon.slug}/`}>
-                {kind === "tags" ? `#${taxon.name}` : taxon.name}
-                <span className="meta">{count}</span>
+                <span>
+                  <strong>{kind === "tags" ? `#${taxon.name}` : taxon.name}</strong>
+                  <span className="meta">{`${count} 篇`}</span>
+                </span>
+                <span className="meta">{`最新：${latest.title}`}</span>
               </Link>
             </li>
           ))}

@@ -15,7 +15,7 @@ export function SortableList({ years }: { years: ArchiveYears }) {
   const shown = newestFirst ? years : reversed(years);
   return (
     <>
-      <button type="button" onClick={() => setNewestFirst((v) => !v)}>
+      <button type="button" className="button archive-sort" onClick={() => setNewestFirst((v) => !v)}>
         {newestFirst ? "由新到舊" : "由舊到新"}
       </button>
       {shown.map(({ year, months }) => (

@@ -6,7 +6,7 @@ import { renderMarkdown } from "./markdown.ts";
 import type { DocId, Slug, PublishedArticle, SiteContent } from "./model.ts";
 import { ContentError, DEFAULT_PROFILE, DEFAULT_SITE, parseSnapshot, type Snapshot } from "./parse.ts";
 import { archive, findArticle, inSeries, inTopic, neighbors, page, pageNumbers, PAGE_SIZE, pinned, postPath, postSegments, published, readingPaths, related, tags, taxonCounts, topics, withTag } from "./queries.ts";
-import { authorImageOf, bannerImages, bannerOf, coverOf, excerptOf, headerCoverOf, thumbnailOf } from "./card.ts";
+import { authorImageOf, bannerImages, bannerOf, coverOf, excerptOf, headerCoverOf, hueOf, initialOf, thumbnailOf } from "./card.ts";
 import { sitemapEntries } from "./sitemap.ts";
 
 const A = "01K7M4Y7P65BDCF8AHRTQY7ZQA";
@@ -361,6 +361,7 @@ test("taxonCounts counts published articles per topic or tag, most first", () =>
       },
     }),
   );
+  assert.equal(taxonCounts(content, (a) => [a.topic])[0]!.latest, published(content).find((a) => a.topic.slug === "backend"));
   const flat = (counts: ReturnType<typeof taxonCounts>) => counts.map((c) => [c.taxon.slug, c.count]);
   assert.deepEqual(flat(taxonCounts(content, (a) => [a.topic])), [["backend", 2], ["frontend", 1]]);
   assert.deepEqual(flat(taxonCounts(content, (a) => a.tags)), [["python", 2], ["go", 1]]);
@@ -673,4 +674,11 @@ test("banners are made for pinned cards and for every chosen cover an article pa
     { state: "archived" },
   ];
   assert.deepEqual(new Set(bannerImages({ articles } as unknown as SiteContent)), new Set([image("a"), image("b"), image("d")]));
+});
+
+test("an article without an image gets a letter from its title and its topic's own hue", () => {
+  assert.deepEqual(["〈react〉 入門", "用 Go", "3 件事", "…"].map(initialOf), ["R", "用", "3", ""]);
+  const topic = (slug: string) => ({ slug: slug as Slug, name: slug });
+  assert.equal(hueOf(topic("backend")), hueOf(topic("backend")));
+  assert.notEqual(hueOf(topic("backend")), hueOf(topic("frontend")));
 });
