@@ -18,6 +18,8 @@ type Year = { year: number; asset: string };
 type Metadata = { docs: PreparedSearchDoc[]; years: Year[]; positions: Map<string, number> };
 type MetadataJson = { version: number; docs: (SearchMetadata & { text: string })[]; years: Year[] };
 type ChunkJson = { docs: { docId: string; text: string }[] };
+/** A deploy replaces the files the metadata names, so an older prefetch is downloaded again. */
+const PREFETCH_MAX_AGE_MS = 60_000;
 const IDLE: SearchSnapshot = { phase: "idle", docs: [] };
 
 // The metadata is fetched fresh, so a tab opened before a deploy can meet a newer format.
@@ -40,6 +42,7 @@ export function createSearchStore(fetcher: typeof fetch = (...args) => fetch(...
   let snapshot = IDLE;
   let metadata: Metadata | undefined;
   let metadataRequest: Promise<Metadata> | undefined;
+  let requestedAt = 0;
   let docs: readonly PreparedSearchDoc[] = [];
   let cursor = 0;
   let active: Promise<void> | undefined;
@@ -62,13 +65,16 @@ export function createSearchStore(fetcher: typeof fetch = (...args) => fetch(...
 
   /** One download, shared by a prefetch and the search that follows it; a failed one can be tried again. */
   function loadMetadata(): Promise<Metadata> {
-    metadataRequest ??= request<MetadataJson>("/search-metadata.json", { cache: "no-store" })
+    if (metadataRequest && Date.now() - requestedAt < PREFETCH_MAX_AGE_MS) return metadataRequest;
+    requestedAt = Date.now();
+    const started = request<MetadataJson>("/search-metadata.json", { cache: "no-store" })
       .then(readMetadata)
       .catch((error) => {
-        metadataRequest = undefined;
+        if (metadataRequest === started) metadataRequest = undefined;
         throw error;
       });
-    return metadataRequest;
+    metadataRequest = started;
+    return started;
   }
 
   async function run() {
@@ -102,7 +108,7 @@ export function createSearchStore(fetcher: typeof fetch = (...args) => fetch(...
     getServerSearchSnapshot: () => IDLE,
     /** Downloads only the metadata, ahead of a likely search. A failure shows when the search starts. */
     prefetchSearch() {
-      loadMetadata().catch(() => {});
+      if (!metadata) loadMetadata().catch(() => {});
     },
     startSearch(): Promise<void> {
       if (snapshot.phase === "complete") return Promise.resolve();

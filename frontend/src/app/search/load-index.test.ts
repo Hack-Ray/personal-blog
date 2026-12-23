@@ -110,6 +110,23 @@ test("a prefetch downloads the metadata once, quietly, for the search that follo
   assert.deepEqual(store.requests.map((r) => r.url), ["/search-metadata.json", `/search-data/${metadata.years[0].asset}/chunk.json`]);
 });
 
+test("a search a minute after the prefetch downloads the metadata again, as a deploy may have replaced it", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const store = controlled();
+  store.prefetchSearch();
+  store.requests[0].resolve(Response.json({ ...metadata, years: [{ year: 2026, asset: "replaced" }] }));
+  await setImmediate();
+  t.mock.timers.tick(60_000);
+  void store.startSearch();
+  await setImmediate();
+  store.requests[1].resolve(Response.json(metadata));
+  await setImmediate();
+  assert.equal(store.requests[2].url, `/search-data/${metadata.years[0].asset}/chunk.json`);
+  t.mock.timers.tick(60_000);
+  store.prefetchSearch(); // the search has its metadata, so pointing at the box again needs none
+  assert.equal(store.requests.length, 3);
+});
+
 test("a failed prefetch stays quiet, and the search tries again", async () => {
   const store = controlled();
   store.prefetchSearch();
