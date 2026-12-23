@@ -1,4 +1,4 @@
-import { Marked, type Tokens } from "marked";
+import { Marked, type Token, type Tokens } from "marked";
 import type { MouseEvent } from "react";
 import {
   articleSyntax,
@@ -15,6 +15,7 @@ import {
   isWide,
   mermaidConfig,
 } from "./article-syntax.ts";
+import { sourceMark } from "./scroll-points.ts";
 import { allowedImage, allowedLink } from "./url-policy.ts";
 
 // Mirrors frontend/src/content/markdown.ts so the preview looks like the
@@ -93,8 +94,23 @@ export function loadMermaid(): Promise<RenderDiagram> {
   return mermaid;
 }
 
+// Tokens that show nothing where they are written; "footnotes" is put together from all of the article.
+const NOT_A_BLOCK = new Set(["space", "def", "footnoteDef", "footnotes"]);
+
+/** Puts a mark with its place in the Markdown before each block, for scroll-sync.tsx. */
+function markBlocks(tokens: Token[]): Token[] {
+  let offset = 0;
+  return tokens.flatMap((token) => {
+    const at = offset;
+    offset += token.raw.length;
+    return NOT_A_BLOCK.has(token.type) ? [token] : [{ type: "sourceMark", raw: "", offset: at }, token];
+  });
+}
+
 export function renderPreview(markdown: string, highlight?: Highlight, diagram?: Diagram): string {
   const marked = new Marked(articleSyntax(), {
+    hooks: { processAllTokens: markBlocks },
+    extensions: [{ name: "sourceMark", renderer: (token) => sourceMark((token as Tokens.Generic).offset) }],
     renderer: {
       code({ text, lang }) {
         if (isMermaid(lang)) return diagram?.(text) ?? `<pre><code>${escapeHtml(text)}</code></pre>\n`;

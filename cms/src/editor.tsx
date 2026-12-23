@@ -8,6 +8,7 @@ import { useLeaveGuard } from "./leave-guard.ts";
 import { mermaidSources } from "./article-syntax.ts";
 import { type Diagram, type Highlight, loadHighlighter, loadMermaid, renderPreview, scrollToAnchor } from "./preview.ts";
 import { isSaveShortcut } from "./save-shortcut.ts";
+import { useScrollSync } from "./scroll-sync.tsx";
 import { SnapshotPanel } from "./snapshot-panel.tsx";
 import { imageIds } from "./cover.ts";
 import { brokenPostLinks, hasPostLinks } from "./article-links.ts";
@@ -133,10 +134,13 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   const [showDiff, setShowDiff] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [phonePreview, setPhonePreview] = useState(lastPhonePreview);
+  const [previewing, setPreviewing] = useState(false); // on a narrow screen, which shows one pane at a time
   const [showSnapshots, setShowSnapshots] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const sync = useRef<DraftSync>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const previewPane = useRef<HTMLDivElement>(null);
+  useScrollSync(textarea, previewPane);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -261,6 +265,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
 
   /** Puts the caret in the brackets of the next image without alternative text, starting over after the last. */
   const goToEmptyAlt = () => {
+    flushSync(() => setPreviewing(false));
     const el = textarea.current!;
     const at = nextEmptyAlt(content.markdown, el.selectionStart);
     if (at !== undefined) el.setSelectionRange(at, at);
@@ -287,10 +292,6 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
     <div className="editor">
       <div className="toolbar">
         <a href="#/">← 文章列表</a>
-        <span className={`status status-${label.kind}`} role="status" title="Ctrl+S 或 ⌘+S 立即儲存">
-          {label.text}
-        </span>
-        <span className="state">{STATE_LABEL[state]}</span>
         <button type="button" aria-expanded={showSnapshots} onClick={() => setShowSnapshots((v) => !v)}>
           快照
         </button>
@@ -309,9 +310,26 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
             e.target.value = "";
           }}
         />
-        <button type="button" className="button-primary" onClick={publish} disabled={status.kind === "conflict" || !topicValid || badUrls.length > 0}>
-          發布
-        </button>
+        <div className="editor-actions">
+          <span className={`status status-${label.kind}`} role="status" title="Ctrl+S 或 ⌘+S 立即儲存">
+            {label.text}
+          </span>
+          <span className="state">{STATE_LABEL[state]}</span>
+          <button
+            type="button"
+            className="preview-toggle"
+            aria-pressed={previewing}
+            onClick={() => {
+              flushSync(() => setPreviewing(!previewing));
+              previewPane.current!.scrollIntoView({ block: "start" });
+            }}
+          >
+            預覽
+          </button>
+          <button type="button" className="button-primary" onClick={publish} disabled={status.kind === "conflict" || !topicValid || badUrls.length > 0}>
+            發布
+          </button>
+        </div>
       </div>
       {status.kind === "conflict" && (
         <p className="banner">
@@ -412,7 +430,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
       {showDiff && published && unpublished.length > 0 && published.markdown !== content.markdown && (
         <DiffView label={`和已發布的第 ${published.version} 版的內文差異`} before={published.markdown} after={content.markdown} />
       )}
-      <div className="split-tools">
+      <div className={previewing ? "split-tools previewing" : "split-tools"}>
         <div className="format-bar" role="group" aria-label="Markdown 格式">
           {FORMATS.map(({ format, label, title }) => (
             <button key={format} type="button" title={title} onMouseDown={(e) => e.preventDefault()} onClick={() => applyFormat(format)}>
@@ -433,7 +451,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
           手機寬度預覽
         </button>
       </div>
-      <div className="split">
+      <div className={previewing ? "split previewing" : "split"}>
         <textarea
           ref={textarea}
           aria-label="Markdown"
@@ -463,7 +481,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
           spellCheck={false}
         />
         {/* Preview of the author's own Markdown, same renderer as the public site. */}
-        <div className={phonePreview ? "preview phone" : "preview"}>
+        <div ref={previewPane} className={phonePreview ? "preview phone" : "preview"}>
           <div className="article-body" onClick={scrollToAnchor} dangerouslySetInnerHTML={{ __html: preview }} />
         </div>
       </div>

@@ -138,6 +138,23 @@ textarea {
   border-bottom: 1px solid var(--border);
 }
 
+.editor-actions {
+  display: contents;
+}
+
+.preview-toggle {
+  display: none;
+}
+
+/* The status comes after the back link, though in the DOM it is with the buttons of the phone's bottom bar. */
+.editor > .toolbar > a {
+  order: -2;
+}
+
+.editor-actions > :is(.status, .state) {
+  order: -1;
+}
+
 .status {
   flex: 1;
   color: var(--muted);
@@ -576,7 +593,11 @@ td {
   .meta-fields,
   .profile-fields,
   .split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field .hint {
+    overflow-wrap: anywhere;
   }
 
   .split,
@@ -586,6 +607,68 @@ td {
 
   .split textarea {
     min-height: 300px;
+  }
+
+  /* The status, the preview and publishing stay in reach at the bottom, so the toolbar can scroll away. */
+  .editor > .toolbar {
+    position: static;
+  }
+
+  .editor-actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--editor-actions);
+    box-sizing: border-box;
+    padding: var(--space-2) var(--space-4);
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+
+  .editor-actions > .status {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .editor-actions > :not(.status) {
+    flex: none;
+  }
+
+  .preview-toggle {
+    display: block;
+  }
+
+  :root:has(.editor) {
+    --editor-actions: 56px;
+    scroll-padding-bottom: calc(var(--editor-actions) + var(--space-2));
+  }
+
+  #root:has(.editor) {
+    padding-bottom: calc(var(--editor-actions) + var(--space-4));
+  }
+
+  :root:has(.editor) .session-notice {
+    bottom: calc(var(--editor-actions) + 12px);
+  }
+
+  /* One pane at a time, in the same place. The other keeps its size, so it still scrolls along. */
+  .editor > .split {
+    height: calc(100dvh - var(--editor-actions) - var(--space-5));
+  }
+
+  .editor > .split > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .editor > .split:not(.previewing) > .preview,
+  .editor > .split.previewing > textarea,
+  .split-tools.previewing > .format-bar {
+    visibility: hidden;
   }
 }
 

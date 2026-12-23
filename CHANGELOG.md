@@ -56,13 +56,15 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Word count, Ctrl+S, format buttons, article filters and an unpublished-changes notice; restoring a snapshot can be undone.
 - 文章範本、複製文章、手機寬度預覽；登入到期前與太久沒發布新文章時會提醒。
   Article templates, article copies and a phone-width preview; reminders before the sign-in expires and after a long gap between new articles.
+- 內文與預覽一起捲動；手機上儲存狀態、預覽切換與發布固定在畫面底部，內文與預覽一次顯示一個。
+  The Markdown and the preview scroll together; on a phone the save status, a preview switch and publishing stay at the bottom, with one pane shown at a time.
 - CMS 的顏色、字體、間距與深色模式和公開網站一致。改了網站的設計變數時，`cms/src/tokens.css` 要一起改。
   The CMS shares the site's colours, fonts, spacing and dark mode. If you change the site's design tokens, change `cms/src/tokens.css` too.
 
 ### 維運 / Operations
 
-- 部署失敗、網站太大與外部連結失效時自動開 issue；PR 會附上畫面前後對照。
-  Issues open by themselves for a failed deploy, a site near the size limit and dead external links; pull requests get before-and-after screenshots.
+- 部署失敗、網站太大與外部連結失效時自動開 issue；PR 會附上畫面前後對照，並留言比較頁面大小與 Lighthouse 分數。
+  Issues open by themselves for a failed deploy, a site near the size limit and dead external links; pull requests get before-and-after screenshots and a comment that compares page weight and Lighthouse scores.
 - `backend/compose.dev.yaml` 一個指令啟動試用的 CMS；`check-fork.mjs` 檢查 fork 的 GitHub 設定。
   `backend/compose.dev.yaml` starts a CMS to try out with one command; `check-fork.mjs` checks a fork's GitHub settings.
 - CodeQL、OpenSSF Scorecard、CMS image 的漏洞掃描與套件清單。
