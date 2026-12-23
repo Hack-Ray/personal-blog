@@ -40,6 +40,16 @@ test("headings, callouts, tables and footnotes keep their content without site m
   assert.doesNotMatch(html, /class=|id=|style=|<svg|<button|<div|<span|aria-/);
 });
 
+test("task lists show what is done without form fields", () => {
+  assert.equal(render("- [x] a\n- [ ] b"), "<ul>\n<li>☑ a</li>\n<li>☐ b</li>\n</ul>\n");
+});
+
+test("text that looks like an attribute stays inside its quotes", () => {
+  const html = render("![x href=](images/p.png) [a](https://x.example/ 'y href=')", { "images/p.png": { width: 10, height: 5 } });
+  assert.match(html, /alt="x href=" width="10" height="5">/);
+  assert.match(html, /<a href="https:\/\/x\.example\/" title="y href=">a<\/a>/);
+});
+
 test("a diagram becomes a link to the article", () => {
   const svg = '<svg id="m" role="img" aria-label="流程"><g><text>A</text></g></svg>';
   const html = render("前\n\n```mermaid\ngraph TD; A-->B\n```\n\n後", {}, { [diagramKey("graph TD; A-->B")]: { light: svg, dark: svg } });

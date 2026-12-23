@@ -13,10 +13,13 @@ export function feedHtml(html: string, pageUrl: string): string {
       .replace(/<div class="code-bar">[\s\S]*?<\/button><\/div>/g, "")
       .replace(/<a class="heading-link"[^>]*><\/a>/g, "")
       .replace(/<svg\b[\s\S]*?<\/svg>/g, "")
+      // Task list boxes; many readers drop form fields.
+      .replace(/<input\b([^>]*)>/g, (_, attributes: string) => (attributes.includes("checked") ? "☑" : "☐"))
       .replace(/<\/?(?:span|div|section|picture|source)\b[^>]*>/g, "")
       .replace(/<([a-z][a-z0-9]*)(\s[^>]*)>/g, (_, name: string, attributes: string) => {
         const kept = (attributes.match(ATTRIBUTES) ?? []).join("");
-        return `<${name}${kept.replace(/ href="(?![a-z][a-z0-9+.-]*:)([^"]*)"/i, (_, href: string) => ` href="${new URL(href, pageUrl)}"`)}>`;
+        // renderMarkdown writes href first; a quoted " href=" further on is the author's text.
+        return `<${name}${kept.replace(/^ href="(?![a-z][a-z0-9+.-]*:)([^"]*)"/i, (_, href: string) => ` href="${new URL(href, pageUrl)}"`)}>`;
       })
   );
 }
