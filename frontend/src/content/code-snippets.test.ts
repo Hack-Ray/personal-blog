@@ -32,6 +32,7 @@ test("other links to GitHub stay links", () => {
     // fetch reads a backslash as a slash.
     `https://github.com/me/repo/blob/${COMMIT}/..\\main/a.py#L3`,
     `https://github.com/me/repo/blob/${COMMIT}/a/%2E%2e/%2e./main/a.py#L3`,
+    `https://github.com/../repo/blob/${COMMIT}/main/a.py#L3`,
     "https://github.com/me/repo/blob/main/a.py#L3",
     `https://github.com.evil.example/me/repo/blob/${COMMIT}/a.py#L3`,
     `\`${FILE}#L3\``,
