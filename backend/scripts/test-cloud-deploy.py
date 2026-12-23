@@ -561,5 +561,69 @@ class PagesCodeHeadTest(unittest.TestCase):
                 self.assertEqual(result.stderr, "")
 
 
+class IssueAlertTest(unittest.TestCase):
+    """Run the steps that open and close issues against a stub gh that knows the REST paths they read."""
+
+    def run_step(self, workflow, name, issues, env):
+        source = (SCRIPT.parents[2] / f".github/workflows/{workflow}").read_text()
+        shell = textwrap.dedent(source.split(f"      - name: {name}\n", 1)[1].split("        run: |\n", 1)[1])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "issues.json").write_text(json.dumps(issues))
+            (root / "jobs.json").write_text(
+                json.dumps({"jobs": [{"name": "deploy", "conclusion": "success", "steps": [{"name": "Deploy to GitHub Pages", "conclusion": "success"}]}]})
+            )
+            (root / "report.md").write_text(env.pop("report", ""))
+            stub = root / "gh"
+            stub.write_text("""#!/bin/bash
+for last; do :; done
+case "$*" in
+  *"/issues?state=open&creator=app/github-actions"*) jq -r "$last" "$ROOT/issues.json" ;;
+  *"/actions/runs/7/jobs"*) jq -c "$last" "$ROOT/jobs.json" ;;
+  "issue list"*) ;;
+  *) echo "$1 $2 $3" >> "$ROOT/writes" ;;
+esac
+""")
+            stub.chmod(0o755)
+            env = {
+                "PATH": f"{temp}:{os.environ['PATH']}",
+                "ROOT": temp,
+                "RUNNER_TEMP": temp,
+                "GH_REPO": "o/r",
+                "RUN_ID": "7",
+                "RUN_URL": "u",
+                "SHA": "s",
+                **env,
+            }
+            result = subprocess.run(["bash", "-e", "-c", shell], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            writes = root / "writes"
+            return writes.read_text().splitlines() if writes.exists() else []
+
+    def test_a_deploy_alert_comments_on_and_closes_its_own_issue(self):
+        ours, other = {"number": 5, "title": "網站部署失敗"}, {"number": 6, "title": "其他"}
+        for conclusion, issues, expected in (
+            ("success", [other, ours], ["issue close 5"]),
+            ("success", [other], []),
+            ("failure", [other, ours], ["issue comment 5"]),
+            ("failure", [other], ["issue create --title"]),
+        ):
+            with self.subTest(conclusion=conclusion, issues=len(issues)):
+                env = {"TITLE": ours["title"], "CONCLUSION": conclusion}
+                self.assertEqual(self.run_step("deploy-alert.yml", "Open, comment on or close the issue", issues, env), expected)
+
+    def test_the_external_link_check_updates_and_closes_its_own_issue(self):
+        ours = {"number": 5, "title": "網站上有失效的外部連結"}
+        for report, issues, expected in (
+            ("broken", [ours], ["issue edit 5"]),
+            ("broken", [], ["issue create --title"]),
+            ("", [ours], ["issue close 5"]),
+            ("", [], []),
+        ):
+            with self.subTest(report=report, issues=len(issues)):
+                env = {"TITLE": ours["title"], "report": report}
+                self.assertEqual(self.run_step("external-links.yml", "Open, update or close the issue", issues, env), expected)
+
+
 if __name__ == "__main__":
     unittest.main()

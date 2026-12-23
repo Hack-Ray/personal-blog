@@ -36,7 +36,8 @@ jobs:
           TITLE: 網站部署失敗
         run: |
           # The issue this workflow opened, not one a person gave the same title.
-          issue=$(gh issue list --state open --app github-actions --limit 200 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          # Not `gh issue list --app`, which finds none here.
+          issue=$(gh api "repos/$GH_REPO/issues?state=open&creator=app/github-actions&per_page=100" --jq 'map(select(.title == env.TITLE))[0].number // empty')
           jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[]')
           if [ "$CONCLUSION" = success ]; then
             # A run also succeeds when it had nothing to deploy, which fixes nothing.
