@@ -5,6 +5,7 @@ import {
   type CodeInfo,
   codeInfo,
   codeLines,
+  codeSnippet,
   type DiagramTheme,
   diagramHtml,
   diagramSvg,
@@ -116,6 +117,7 @@ export function renderPreview(markdown: string, highlight?: Highlight, diagram?:
           : `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title && !isWide({ title }) ? ` title="${escapeHtml(title)}"` : ""}>`,
       paragraph({ tokens }) {
         const inner = this.parser.parseInline(tokens);
+        if (codeSnippet(tokens)) return `<p>${inner}</p>\n<p class="code-title">（網站更新時會從 GitHub 抓取這段程式碼，顯示在這裡）</p>\n`;
         const image = tokens.length === 1 && tokens[0]!.type === "image" ? (tokens[0] as Tokens.Image) : undefined;
         if (!image?.text.trim() || image.href === "") return `<p>${inner}</p>\n`;
         return `<figure>${inner}<figcaption>${escapeHtml(image.text)}</figcaption></figure>\n`;

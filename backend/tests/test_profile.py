@@ -140,6 +140,32 @@ def test_profile_requires_sign_in(anon):
     assert put(anon, EDITED).status_code == 401
 
 
+def test_the_now_section_keeps_its_date_until_its_text_changes(client):
+    def saved(revision, **content):
+        r = put(client, {**SEED, **content}, revision=revision)
+        assert r.status_code == 200, r.text
+        return r.json()["content"].get("now")
+
+    first = saved(1, now={"text": " Learning **Go** ", "updated_at": "2001-01-01T00:00:00Z"})
+    assert first["text"] == "Learning **Go**"
+    assert not first["updated_at"].startswith("2001")
+    assert saved(2, now={"text": "Learning **Go**"}, name="Ray") == first
+    second = saved(3, now={"text": "Learning Rust"})
+    assert second["updated_at"] > first["updated_at"]
+    assert saved(4) is None
+
+
+@pytest.mark.parametrize("text", [" ", "x" * 5001, "[x](javascript:alert(1))"])
+def test_the_now_section_rejects_blank_long_or_unsafe_text(client, text):
+    assert put(client, {**SEED, "now": {"text": text}}).status_code == 422
+
+
+def test_images_in_the_now_section_must_exist(client):
+    gone = f"![x](images/{'0' * 64}.png)"
+    assert put(client, {**SEED, "now": {"text": gone}}).status_code == put(client, {**SEED, "intro": gone}).status_code
+    assert client.get("/api/profile").json()["revision"] == 1
+
+
 def test_export_writes_profile_json(client, content):
     put(client, EDITED)
     content.release()
@@ -172,5 +198,11 @@ def test_frontend_parses_the_exported_profile_and_falls_back_to_the_seed(client,
         return json.loads(r.stdout.splitlines()[1])
 
     assert parsed() == EDITED
+    now = put(client, {**EDITED, "now": {"text": "Learning Go"}}, revision=2).json()["content"]["now"]
+    content.release()
+    repo = content.checkout(tmp_path / "with-now")
+    parsed_now = parsed()["now"]
+    assert parsed_now["text"] == "Learning Go"
+    assert parsed_now["updatedAt"][:19] == now["updated_at"][:19]
     (repo / "profile.json").unlink()
     assert parsed() == SEED

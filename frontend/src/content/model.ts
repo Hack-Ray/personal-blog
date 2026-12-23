@@ -48,6 +48,8 @@ export interface Profile {
   /** The images/ path of the author's picture; the site icon stands in without one. */
   avatar?: string;
   intro: string;
+  /** What the author is working on or using these days, in Markdown. */
+  now?: { text: string; updatedAt: Date };
   links: { label: string; url: string }[];
   experience: { role: string; organization: string; period: string; description: string }[];
   /** outcome is one line on the challenge and result, "" when not set; demo and source are links of their own. */

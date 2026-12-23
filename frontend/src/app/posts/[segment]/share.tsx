@@ -15,7 +15,7 @@ type Extra = "sheet" | "copy" | "none";
 const pickExtra = (): Extra =>
   typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches ? "sheet" : navigator.clipboard ? "copy" : "none";
 
-export function Share({ url, title }: { url: string; title: string }) {
+export function Share({ url, title, label = "分享這篇文章" }: { url: string; title: string; label?: string }) {
   const [extra, setExtra] = useState<Extra>("none");
   const [copy, setCopy] = useState<Copy>("idle");
 
@@ -43,7 +43,7 @@ export function Share({ url, title }: { url: string; title: string }) {
   };
 
   return (
-    <section className="share" aria-label="分享這篇文章">
+    <section className="share" aria-label={label}>
       <span className="meta">分享</span>
       {shareLinks(url, title).map((l) => (
         <a

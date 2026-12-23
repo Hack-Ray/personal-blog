@@ -1,8 +1,9 @@
 """The About page profile, a single row exported as profile.json."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -55,6 +56,22 @@ class Site(BaseModel):
     aliases: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]] = Field(default=[], max_length=10)
 
 
+def _allowed_urls(markdown: str) -> str:
+    if bad := url_policy.blocked(markdown):
+        raise ValueError(f"links or images not allowed: {', '.join(bad)}")
+    return markdown
+
+
+class Now(BaseModel):
+    """What the author is working on or using these days."""
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+    # Set by save() when the text changes; a client's value is ignored.
+    updated_at: AwareDatetime | None = None
+
+    _text_urls_allowed = field_validator("text")(_allowed_urls)
+
+
 class ProfileContent(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     headline: Line = ""
@@ -62,25 +79,23 @@ class ProfileContent(BaseModel):
     # The id of an uploaded image; None shows the site icon on the public site.
     avatar: ImageId | None = None
     intro: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20000)] = ""
+    # None leaves the section out of the About page.
+    now: Now | None = None
     links: list[Link] = Field(default=[], max_length=50)
     experience: list[Experience] = Field(default=[], max_length=50)
     projects: list[Project] = Field(default=[], max_length=50)
     # Rows saved before the site fields existed have no "site" key and read as the default.
     site: Site = Field(default_factory=lambda: Site(title=DEFAULT_SITE_TITLE))
 
-    @field_validator("intro")
-    @classmethod
-    def _intro_urls_allowed(cls, intro: str) -> str:
-        if bad := url_policy.blocked(intro):
-            raise ValueError(f"links or images not allowed: {', '.join(bad)}")
-        return intro
+    _intro_urls_allowed = field_validator("intro")(_allowed_urls)
 
     @property
     def image_ids(self) -> set[str]:
-        return images.refs(self.intro) | ({self.avatar} if self.avatar else set())
+        now = images.refs(self.now.text) if self.now else set()
+        return images.refs(self.intro) | now | ({self.avatar} if self.avatar else set())
 
     def public(self) -> dict:
-        return self.model_dump(exclude_none=True)
+        return self.model_dump(mode="json", exclude_none=True)
 
 
 class ProfileConflict(Exception):
@@ -105,6 +120,10 @@ def save(session: Session, revision: int, content: ProfileContent) -> Profile:
     # Every release exports the profile, so a missing image would fail them all.
     if gone := images.missing(session, content.image_ids):
         raise MissingImages(f"images not found: {', '.join(sorted(gone))}")
+    if content.now:
+        before = ProfileContent.model_validate(row.content).now
+        unchanged = before is not None and before.text == content.now.text
+        content.now.updated_at = before.updated_at if unchanged else datetime.now(UTC)
     row.content = content.public()
     row.revision += 1
     row.updated_at = func.now()

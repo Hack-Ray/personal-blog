@@ -42,7 +42,7 @@ test("sitemap lists published pages and leaves out archived articles", () => {
   const entries = sitemapEntries(content());
   assert.deepEqual(
     entries.map((e) => e.path),
-    ["/", "/posts/", "/archive/", "/about/", "/topics/", "/tags/", `/posts/${B}/`, `/posts/${A}/`, "/topics/backend/"],
+    ["/", "/posts/", "/archive/", "/archive/2026/", "/about/", "/topics/", "/tags/", `/posts/${B}/`, `/posts/${A}/`, "/topics/backend/"],
   );
   assert.equal(entries[0]!.lastModified?.toISOString(), "2026-03-01T00:00:00.000Z");
   assert.ok(!entries.some((e) => e.path.includes(C)));
@@ -58,7 +58,7 @@ test("sitemap dates a list by the latest publication or update of the articles i
   assert.equal(before.get("/tags/"), "2026-01-01", "the newest article has no tag");
   assert.equal(before.get("/topics/backend/"), "2026-03-01");
   const after = dates({ ...base, articles });
-  for (const path of ["/", "/posts/", "/archive/", "/topics/", "/tags/", "/topics/backend/", `/posts/${A}/`]) {
+  for (const path of ["/", "/posts/", "/archive/", "/archive/2026/", "/topics/", "/tags/", "/topics/backend/", `/posts/${A}/`]) {
     assert.equal(after.get(path), "2026-05-01", path);
   }
   assert.equal(after.get(`/posts/${B}/`), "2026-03-01");

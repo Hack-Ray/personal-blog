@@ -3,6 +3,10 @@
   "headline": "後端工程師，偏好簡單、好維護的系統",
   "location": "台灣台北",
   "intro": "我主要寫 **Python** 與 TypeScript，這個部落格記錄自建 CMS 與靜態網站的過程。\n\n- 喜歡把流程自動化\n- 相信測試是文件的一部分",
+  "now": {
+    "text": "- 用 [FastAPI](https://fastapi.tiangolo.com/) 改寫舊的排程服務\n- 讀《Designing Data-Intensive Applications》",
+    "updated_at": "2026-10-12T08:00:00Z"
+  },
   "links": [
     {
       "label": "GitHub",
