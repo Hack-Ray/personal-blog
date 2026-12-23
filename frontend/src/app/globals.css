@@ -1420,6 +1420,72 @@ kbd {
   background: var(--code-bg);
 }
 
+/* Beside the text, mirroring the table of contents; sidenotes.tsx sets the class and each note's place. */
+@media screen and (min-width: 1240px) {
+  .article-body {
+    position: relative;
+  }
+
+  .footnotes.in-margin {
+    margin: 0;
+    border: 0;
+    font-size: 0.8em;
+  }
+
+  .footnotes.in-margin h2 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .footnotes.in-margin > ol {
+    margin: 0;
+  }
+
+  .footnotes.in-margin > ol > li {
+    position: absolute;
+    top: var(--note-top);
+    left: calc(100% + 28px);
+    width: 208px;
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .footnotes.in-margin > ol > li > :first-child {
+    margin-top: 0;
+  }
+
+  .footnotes.in-margin > ol > li > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* A passage that a link with a text fragment points at. */
+::target-text {
+  background: var(--mark);
+  color: var(--fg);
+}
+
+.quote-link {
+  position: absolute;
+  z-index: 10;
+  translate: -100% var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: var(--shadow-1);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.quote-link:hover {
+  color: var(--link);
+}
+
 .diagram {
   margin: 1.5em 0;
   overflow-x: auto;
@@ -2108,6 +2174,22 @@ input[type="search"] {
   font-size: 0.9em;
 }
 
+/* Into the margins up to 940px, but not above the image's own width. */
+@media screen {
+  .article-body > .wide {
+    --wide: max(100%, min(var(--image-width, 940px), 940px, 100vw - 64px));
+    width: var(--wide);
+    margin-inline: calc((100% - var(--wide)) / 2);
+  }
+}
+
+/* The table of contents is in the left margin. */
+@media screen and (min-width: 1240px) {
+  .article-body > .wide {
+    margin-inline: 0;
+  }
+}
+
 .article-body img:not(a img),
 .diagram[role="button"] {
   cursor: zoom-in;
@@ -2751,6 +2833,7 @@ input[type="search"] {
   .heading-link,
   .back-to-top,
   .reading-progress,
+  .quote-link,
   .github-pinned {
     display: none;
   }
