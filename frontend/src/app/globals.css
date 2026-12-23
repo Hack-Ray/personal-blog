@@ -555,6 +555,7 @@ header > nav {
 ::view-transition-new(.cover) {
   height: 100%;
   object-fit: cover;
+  overflow: clip;
 }
 
 /* Clicks reach the new page while it fades in. */
