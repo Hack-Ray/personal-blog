@@ -526,10 +526,48 @@ header nav form {
   margin-left: auto;
 }
 
-/* The new colours fade in when the mode changes. */
+/* The new colours fade in when the mode changes, and a page opened from a link fades in over the last one. */
 ::view-transition-old(root),
-::view-transition-new(root) {
+::view-transition-new(root),
+::view-transition-old(.page),
+::view-transition-new(.page),
+::view-transition-old(site-nav),
+::view-transition-new(site-nav) {
   animation-duration: 0.2s;
+}
+
+/* The nav stays above the page that fades out, and doesn't slide when it was stuck to the top. */
+header > nav {
+  view-transition-name: site-nav;
+}
+
+::view-transition-group(site-nav) {
+  z-index: 1;
+  animation: none;
+}
+
+/* An article's image moves between its card and the top of its page, cropped to each one's shape on the way. */
+::view-transition-group(.cover) {
+  animation-duration: 0.3s;
+}
+
+::view-transition-old(.cover),
+::view-transition-new(.cover) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Clicks reach the new page while it fades in. */
+::view-transition {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }
 
 .search-preview {
