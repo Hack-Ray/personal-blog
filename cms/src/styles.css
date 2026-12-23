@@ -15,6 +15,8 @@
   --callout-important: #8250df;
   --callout-warning: #9a6700;
   --callout-caution: #d1242f;
+  /* CJK comes after monospace, because those faces have proportional Latin letters. */
+  --font-mono: ui-monospace, Menlo, "Cascadia Mono", "JetBrains Mono", Consolas, monospace, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei";
   font-family: system-ui, "Noto Sans TC", sans-serif;
   color: var(--fg);
   background: var(--bg);
@@ -273,7 +275,7 @@ td {
 
 .split textarea {
   resize: none;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   line-height: 1.6;
 }
 
@@ -329,7 +331,7 @@ td {
   display: block;
   margin: 0;
   padding: 0 4px;
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   text-decoration: none;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -799,8 +801,15 @@ td {
   font-size: 0.8em;
 }
 
+/* No ligatures: code should show the characters it holds, "=>" and not an arrow. */
+.article-body :is(pre, code) {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
 .article-body pre {
   padding: 12px;
+  font-size: 0.875em;
   overflow-x: auto;
   border-radius: 6px;
   background: var(--code-bg);

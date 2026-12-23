@@ -18,6 +18,8 @@
   --accent: #0f766e;
   --accent-soft: #e6f4f2;
   /* Spacing scale: multiples of 4px. */
+  /* CJK comes after monospace, because those faces have proportional Latin letters. */
+  --font-mono: ui-monospace, Menlo, "Cascadia Mono", "JetBrains Mono", Consolas, monospace, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei";
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -221,9 +223,15 @@ h3 {
   }
 }
 
-/* Browsers shrink monospace to 13/16 only while the size around it is their default. */
+/* No ligatures: code should show the characters it holds, "=>" and not an arrow. */
+pre,
+code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
 .article-body pre {
-  font-size: 0.8125em;
+  font-size: 0.875em;
 }
 
 .article-body :is(p, li) {

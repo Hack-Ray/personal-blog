@@ -141,7 +141,7 @@ test("an article shows the author's excerpt under its title", async ({ page }) =
   await expect(page.locator("h1 + .article-subtitle")).toHaveText("自建 CMS 系列的第一篇：先決定什麼不做。");
 });
 
-test("article text holds at most 40 full-width characters a line, and is 16px with 13px code on phones", async ({ page }) => {
+test("article text holds at most 40 full-width characters a line, and is 16px with 14px code on phones", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const paragraph = page.locator(".article-body > p").first();
   const size = (locator: typeof paragraph) => locator.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
@@ -153,7 +153,7 @@ test("article text holds at most 40 full-width characters a line, and is 16px wi
   expect(await charsPerLine()).toBeGreaterThanOrEqual(36);
   await page.setViewportSize({ width: 390, height: 800 });
   expect(await size(paragraph)).toBe(16);
-  expect(await size(page.locator(".article-body pre code").first())).toBe(13);
+  expect(await size(page.locator(".article-body pre code").first())).toBe(14);
 });
 
 test("a long identifier or URL in article text wraps instead of widening the page on phones", async ({ page }) => {
