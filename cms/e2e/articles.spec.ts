@@ -98,6 +98,7 @@ test("copying an article opens one new draft with the same content, and a failur
   await expect(page.locator(".banner")).toHaveText("建立失敗");
   await page.unroute("**/api/articles");
 
+  await page.reload(); // without the banner, whose removal would move the row between the two clicks
   await row.getByRole("button", { name: "複製" }).dblclick();
   await expect(page).toHaveURL(/#\/edit\/[0-9A-Z]{26}$/);
   expect(page.url()).not.toBe(original);
