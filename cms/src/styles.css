@@ -826,10 +826,23 @@ td {
 }
 
 .article-body blockquote {
-  margin: 1em 0;
-  padding: 0 1em;
-  border-left: 4px solid var(--border);
+  margin: 24px 0;
+  padding: 4px 24px;
+  border-left: 4px solid var(--callout, var(--accent));
   color: var(--muted);
+}
+
+.article-body blockquote blockquote {
+  margin: 12px 0;
+  border-color: var(--border);
+}
+
+.article-body blockquote > :first-child {
+  margin-top: 0;
+}
+
+.article-body blockquote > :last-child {
+  margin-bottom: 0;
 }
 
 .callout {

@@ -290,6 +290,7 @@
   - 語法與 GitHub 相同：註腳 `文字[^1]` 與 `[^1]: 內容`，提示框是第一行為 `[!NOTE]`、`[!TIP]`、`[!IMPORTANT]`、`[!WARNING]`、`[!CAUTION]` 的引言，圖表是語言為 `mermaid` 的程式碼區塊。實作在 `frontend/src/content/article-syntax.ts`，CMS 用逐字複本 `cms/src/article-syntax.ts`，由測試確認兩者相同。
   - 註腳是自己寫的 marked extension，不用 `marked-footnote`：它把註腳標籤原樣寫進 `aria-label`，標籤含 `"` 時會插入屬性。註腳依第一次引用的順序編號，放在文末的「註腳」區塊，有回到內文的連結；沒有被引用的註腳不顯示，沒有對應註腳的 `[^x]` 保持原文。id 是 `fn_1`、`fnref_1`，`headings.ts` 的 slug 不會產生 `_`，所以不會與標題衝突。註腳內容與內文走同一套網址與跳脫規則。
   - 提示框的種類、中文標題（注意、提示、重要、警告、小心）與 Octicons 圖示集中在一張表；顏色是 `globals.css` 的 `--callout-*`，兩種主題都至少 4.5:1。不認得的 `[!FOO]` 維持一般引言。
+  - 一般引言是強調色的粗線加上次要文字色，沒有底色，和提示框分開；巢狀引言的線用邊框色。提示框裡的引言用該提示框的顏色。不用斜體，中文字型沒有斜體。
   - Mermaid 在 build 時算繪。`scripts/render-diagrams.ts` 在 `next build` 之前找出 Snapshot 中所有圖表，用 Playwright 的 headless Chromium 載入 Mermaid（`securityLevel: 'strict'`、`htmlLabels: false`），每張圖產生淺色與深色兩份 SVG，以原始碼雜湊為鍵寫入 `.generated/diagrams.json`。SVG 含 script、事件屬性、`foreignObject` 或外部連結時建置失敗。頁面同時輸出兩份 SVG，CSS 依主題顯示一份，切換方式與 Shiki 相同。圖表的無障礙名稱是 `%% title:` 那一行，沒有時是「圖表」。
   - 語法錯誤讓建置失敗，訊息有文章檔名、標題與 Mermaid 的錯誤。圖表沒有算繪結果時（沒有先執行這個 script）也失敗，不會改成顯示程式碼。
   - CMS 預覽在草稿含圖表時才動態載入 Mermaid，停止輸入 0.4 秒後在瀏覽器算繪；語法錯誤顯示在預覽中。
