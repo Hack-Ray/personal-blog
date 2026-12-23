@@ -135,6 +135,47 @@ test("a template fills the new draft, and publishing warns while its hints are s
   expect(messages[1]).not.toContain("範本");
 });
 
+test("the phone preview is as wide as an article on a 390px phone, and wide blocks scroll inside it", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "手機寬度");
+  const wide = "很寬的內容".repeat(30);
+  await markdown(page).fill(
+    `一段文字 https://example.com/${"a".repeat(200)}\n\n\`\`\`\n${wide}\n\`\`\`\n\n| ${"欄位名稱 |".repeat(12)}\n|${"---|".repeat(12)}\n|${"資料 |".repeat(12)}\n\n\`\`\`mermaid\nflowchart LR\n  ${"ABCDEFGHIJ".split("").map((n) => `${n}[${n} 很長的節點名稱]`).join(" --> ")}\n\`\`\``,
+  );
+  const preview = page.locator(".preview");
+  const paragraph = preview.locator("p").first();
+  const width = () => paragraph.evaluate((el) => el.getBoundingClientRect().width);
+  const toggle = page.getByRole("button", { name: "手機寬度預覽" });
+  await expect(preview.locator(".diagram-light svg")).toBeVisible({ timeout: 20_000 });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  expect(await width()).toBeGreaterThan(500);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  for (const viewport of [1280, 801, 420]) {
+    await page.setViewportSize({ width: viewport, height: 800 });
+    expect(await width(), `at ${viewport}px`).toBe(358);
+    expect(await preview.evaluate((el) => el.scrollWidth - el.clientWidth), `at ${viewport}px`).toBe(0);
+  }
+  for (const block of ["pre", ".table-box"]) {
+    const box = preview.locator(block).first();
+    expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth), block).toBeGreaterThan(0);
+  }
+
+  // The preview is phone sized without it.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(toggle).toBeHidden();
+  expect(await preview.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(status(page)).toHaveText("已儲存");
+  await page.getByRole("link", { name: "← 文章列表" }).click();
+  await page.getByRole("link", { name: "手機寬度" }).click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
 test("a snapshot shows what restoring it would change", async ({ page, context }) => {
   await signIn(context);
   await createDraft(page, "快照差異");

@@ -6,7 +6,7 @@ Writing and publishing one article: title, topic, tags, series, cover, excerpt, 
 
 - Autosave status (已儲存 / 未儲存 / 衝突), snapshots (快照), insert image (插入圖片), publish (發布).
 - Taxon pickers for Topic, Tags and 系列 (`taxon-picker.tsx`).
-- Preview pane rendered from the Markdown textarea (`aria-label="Markdown"`).
+- Preview pane rendered from the Markdown textarea (`aria-label="Markdown"`), with a 手機寬度預覽 toggle (`aria-pressed`) that narrows its text to 358px, as on a 390px phone.
 
 ## How to get to it (user POV)
 
@@ -20,5 +20,6 @@ From the list, click an article title (`#/edit/<doc_id>`), or `新增文章` (`#
 
 ## Gotchas
 
+- 手機寬度預覽 is hidden up to 416px, where the preview is phone sized anyway. Measure it at 1280px.
 - 發布 cannot complete on this instance (no GitHub settings); only the confirmation UI can be checked.
 - The toolbar is sticky: after scrolling, `發布` must still be inside the viewport (`getBoundingClientRect().top >= 0`). At 390px it wraps to two rows.

@@ -325,7 +325,7 @@ stateDiagram-v2
 
 **未發布的修改**：已發布的文章載入時讀一次最新的已發布版本（`GET .../published`），發布後再讀一次。`published-diff.ts` 比較它和編輯器裡的內容，不同時列出改了哪些欄位，並可展開內文的逐行差異（`line-diff.ts`、`diff-view.tsx`）。
 
-**預覽**（`preview.ts`）是 `frontend/src/content/markdown.ts` 的手寫鏡像：同樣 21 種語言（Shiki 依語言延遲載入）、figure、外部連結標記、跳脫原始 HTML，註腳與提示框用 `article-syntax.ts` 的複本。草稿有 `mermaid` 區塊時才動態載入 Mermaid，在瀏覽器算繪。`images/<id>` 只在輸出的 HTML 中改寫成 `/api/images/<id>`。
+**預覽**（`preview.ts`）是 `frontend/src/content/markdown.ts` 的手寫鏡像：同樣 21 種語言（Shiki 依語言延遲載入）、figure、外部連結標記、跳脫原始 HTML，註腳與提示框用 `article-syntax.ts` 的複本。草稿有 `mermaid` 區塊時才動態載入 Mermaid，在瀏覽器算繪。`images/<id>` 只在輸出的 HTML 中改寫成 `/api/images/<id>`。「手機寬度預覽」把內容寬度設為 358px，數字來自 `globals.css` 裡 `main` 的 padding，改 padding 時要一起改 `cms/src/styles.css`。
 
 **離開保護**（`leave-guard.ts`）：`beforeunload` 加上 router 自己的 `confirm()`（hash 變更不觸發 `beforeunload`，取消時以 `history.replaceState` 還原）。
 
