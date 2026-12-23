@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadSiteContent } from "../content/load.ts";
-import { pinned, published } from "../content/queries.ts";
+import { pinned, postPath, published, readingPaths } from "../content/queries.ts";
 import { collectionPage, webSite } from "../content/structured-data.ts";
 import { absoluteUrl, BASE_PATH } from "../site.ts";
 import { ArticleList } from "./article-list.tsx";
@@ -10,6 +10,7 @@ import { JsonLd } from "./json-ld.tsx";
 export const metadata: Metadata = { alternates: { canonical: absoluteUrl("/") } };
 
 const LATEST = 5;
+const SERIES = 3;
 
 export default function HomePage() {
   const content = loadSiteContent();
@@ -18,6 +19,7 @@ export default function HomePage() {
   const latest = published(content)
     .filter((a) => !a.pinnedAt)
     .slice(0, LATEST);
+  const paths = readingPaths(content);
   const listed = [...top, ...latest];
   return (
     <>
@@ -43,6 +45,30 @@ export default function HomePage() {
       <p>
         <Link href="/posts/">所有文章</Link>
       </p>
+      {paths.length > 0 && (
+        <section aria-labelledby="start-title">
+          <h2 id="start-title">從系列開始讀</h2>
+          <p className="meta">第一次來的話，可以選一個系列，從第一篇依序往下讀。</p>
+          <ul className="start-series">
+            {paths.slice(0, SERIES).map(({ series, articles }) => (
+              <li key={series.slug}>
+                <h3>
+                  <Link href={`/series/${series.slug}/`}>{series.name}</Link>
+                  <span className="meta">{`共 ${articles.length} 篇`}</span>
+                </h3>
+                <p>
+                  第一篇：<Link href={postPath(articles[0]!)}>{articles[0]!.title}</Link>
+                </p>
+              </li>
+            ))}
+          </ul>
+          {paths.length > SERIES && (
+            <p>
+              <Link href="/series/">所有系列</Link>
+            </p>
+          )}
+        </section>
+      )}
     </>
   );
 }

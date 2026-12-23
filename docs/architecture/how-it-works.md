@@ -258,7 +258,7 @@ stateDiagram-v2
 
 | 路徑 | 內容 |
 |---|---|
-| `/` | 置頂文章，然後 5 篇最新的非置頂文章 |
+| `/` | 置頂文章，然後 5 篇最新的非置頂文章，最後是最多 3 個可以從頭讀的系列 |
 | `/posts/`、`/posts/page/<n>/` | 文章列表，每頁 10 篇，第 1 頁是 `/posts/` |
 | `/posts/<slug 或 docId>/` | 文章頁（`app/posts/[segment]/`）。封存文章也會產生，顯示「文章已封存」並 `noindex` |
 | `/posts/<redirect_from 的片段>/` | 轉址頁：`<meta http-equiv="refresh">` 到新網址（含 basePath）、canonical 指向新網址、`noindex`，並有一個手動連結。GitHub Pages 不能回 301，所以用這種頁面 |

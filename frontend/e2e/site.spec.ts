@@ -49,6 +49,14 @@ test("an article ends with a card of who wrote it", async ({ page }) => {
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
+test("the home page offers a series to start from, with its first article", async ({ page }) => {
+  await page.goto("./");
+  const start = page.getByRole("region", { name: "從系列開始讀" });
+  await expect(start.getByRole("listitem")).toContainText(["共 2 篇"]);
+  await start.getByRole("listitem").first().getByRole("link").nth(1).click();
+  await expect(page.locator(".series .meta")).toHaveText("第 1 篇，共 2 篇");
+});
+
 test("a reader can report a mistake in an article as a GitHub issue", async ({ page }) => {
   await page.goto(FASTAPI_POST);
   const url = new URL((await page.getByRole("link", { name: "到 GitHub 回報" }).getAttribute("href"))!);

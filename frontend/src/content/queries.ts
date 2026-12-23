@@ -106,6 +106,12 @@ export function inSeries(content: SiteContent, slug: Slug): PublishedArticle[] {
     .reverse();
 }
 
+/** The series with more than one published article, the most recently continued first. */
+export function readingPaths(content: SiteContent): { series: Taxon; articles: PublishedArticle[] }[] {
+  const bySeries = new Map(published(content).flatMap((a) => (a.series ? [[a.series.slug, a.series] as const] : [])));
+  return [...bySeries.values()].map((series) => ({ series, articles: inSeries(content, series.slug) })).filter((s) => s.articles.length > 1);
+}
+
 export const PAGE_SIZE = 10;
 
 /** Page `n` (from 1) of published articles, newest first, and the page count (at least 1). */

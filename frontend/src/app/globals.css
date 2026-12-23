@@ -1698,6 +1698,38 @@ input[type="search"] {
   border-radius: var(--radius-pill);
 }
 
+.start-series {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-series li {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.start-series h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: baseline;
+  margin: 0 0 var(--space-1);
+  font-size: 1em;
+}
+
+.start-series h3 .meta {
+  font-weight: 400;
+}
+
+.start-series p {
+  margin: 0;
+}
+
 .related h2 {
   margin-top: 0;
 }
