@@ -48,6 +48,9 @@ function useDiagrams(markdown: string): Diagram {
   return useCallback((source) => rendered.get(source), [rendered]);
 }
 
+// Outlives the page, so the next article opens the same way. A reload starts over.
+let lastPhonePreview = false;
+
 const FORMATS: { format: Format; label: string; title: string }[] = [
   { format: "bold", label: "粗體", title: "粗體（Ctrl+B 或 ⌘+B）" },
   { format: "link", label: "連結", title: "連結（Ctrl+K 或 ⌘+K）" },
@@ -129,6 +132,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   const [published, setPublished] = useState<PublishedContent | null>(null);
   const [showDiff, setShowDiff] = useState(false);
   const [uploading, setUploading] = useState(0);
+  const [phonePreview, setPhonePreview] = useState(lastPhonePreview);
   const [showSnapshots, setShowSnapshots] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const sync = useRef<DraftSync>(null);
@@ -408,12 +412,26 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
       {showDiff && published && unpublished.length > 0 && published.markdown !== content.markdown && (
         <DiffView label={`和已發布的第 ${published.version} 版的內文差異`} before={published.markdown} after={content.markdown} />
       )}
-      <div className="format-bar" role="group" aria-label="Markdown 格式">
-        {FORMATS.map(({ format, label, title }) => (
-          <button key={format} type="button" title={title} onMouseDown={(e) => e.preventDefault()} onClick={() => applyFormat(format)}>
-            {label}
-          </button>
-        ))}
+      <div className="split-tools">
+        <div className="format-bar" role="group" aria-label="Markdown 格式">
+          {FORMATS.map(({ format, label, title }) => (
+            <button key={format} type="button" title={title} onMouseDown={(e) => e.preventDefault()} onClick={() => applyFormat(format)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="phone-toggle"
+          title="以 390px 寬的手機看到的文章寬度預覽"
+          aria-pressed={phonePreview}
+          onClick={() => {
+            lastPhonePreview = !phonePreview;
+            setPhonePreview(lastPhonePreview);
+          }}
+        >
+          手機寬度預覽
+        </button>
       </div>
       <div className="split">
         <textarea
@@ -445,7 +463,9 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
           spellCheck={false}
         />
         {/* Preview of the author's own Markdown, same renderer as the public site. */}
-        <div className="preview article-body" onClick={scrollToAnchor} dangerouslySetInnerHTML={{ __html: preview }} />
+        <div className={phonePreview ? "preview phone" : "preview"}>
+          <div className="article-body" onClick={scrollToAnchor} dangerouslySetInnerHTML={{ __html: preview }} />
+        </div>
       </div>
     </div>
   );

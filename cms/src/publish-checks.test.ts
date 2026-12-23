@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EMPTY_METADATA, type DraftContent } from "./api.ts";
+import { TEMPLATES, templateMarkdown } from "./article-templates.ts";
 import { prePublishWarnings, urlProblems } from "./publish-checks.ts";
 
 const content = (overrides: Partial<DraftContent> = {}): DraftContent => ({
@@ -53,6 +54,17 @@ test("warns about a long article without subheadings", () => {
   assert.deepEqual(prePublishWarnings(content({ markdown: `## 小節\n\n${long}` })), []);
   assert.deepEqual(prePublishWarnings(content({ markdown: `### 小節\n\n${long}` })), []);
   assert.deepEqual(prePublishWarnings(content({ markdown: "字".repeat(500) })), []);
+});
+
+test("an untouched template only warns about its hints", () => {
+  assert.deepEqual(prePublishWarnings(content({ markdown: "## 目標\n\n（這篇要解決什麼問題？讀完能做到什麼？）\n\n正文" })), ["內文還有 1 行範本的提示文字"]);
+  for (const { id } of TEMPLATES.filter((t) => t.sections.length > 0)) {
+    const markdown = templateMarkdown(id);
+    const warnings = prePublishWarnings(content({ markdown }));
+    assert.equal(warnings.length, 1, id);
+    assert.match(warnings[0]!, /^內文還有 \d+ 行範本的提示文字$/);
+    assert.deepEqual(urlProblems(markdown), []);
+  }
 });
 
 test("a 60-character title and TODO inside a word are fine", () => {
