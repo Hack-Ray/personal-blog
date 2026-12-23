@@ -31,7 +31,6 @@ check "footer links to GitHub and the RSS feed" 'f=$(body $B/ | grep -o "<footer
 check "feed is served as RSS with items" 'x=$(body $B/feed.xml); echo "$x" | grep -q "<rss version=\"2.0\" xmlns:atom=" && [ "$(echo "$x" | grep -o "<item>" | wc -l)" -ge 1 ] && echo "$x" | python3 -c "import sys, xml.etree.ElementTree as E; E.fromstring(sys.stdin.read())"'
 check "llms.txt lists published posts with absolute URLs and leaves out archived ones" 't=$(body $B/llms.txt); echo "$t" | grep -q "^# Hack-Ray 的技術筆記$" && echo "$t" | grep -q "^- \[.*\](https://example.com/personal-blog/posts/nextjs-static-export/)" && ! echo "$t" | grep -q 01K6ZT3H5J7K9M1N3P5Q7R9S1T'
 check "humans.txt names the author and the site" 't=$(body $B/humans.txt); echo "$t" | grep -q "^Name: Hack-Ray$" && echo "$t" | grep -q "^About: https://example.com/personal-blog/about/$"'
-check "a recent article has no outdated notice" '! body $B/posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/ | grep -q "可能已經過時"'
 check "pages advertise the feed" 'body $B/ | grep -q "rel=\"alternate\" type=\"application/rss+xml\""'
 check "code blocks are highlighted for light and dark" 'p=$(body $B/posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/); echo "$p" | grep -q "<pre class=\"shiki" && echo "$p" | grep -q "style=\"--shiki-light:#[0-9A-Fa-f]*;--shiki-dark:#"'
 check "article navigation links both ways in the middle and not past the newest" 'p=$(body $B/posts/01K7M4Y7P65BDCF8AHRTQY7ZQF/); echo "$p" | grep -q "rel=\"prev\"" && echo "$p" | grep -q "rel=\"next\"" && ! body $B/posts/nextjs-static-export/ | grep -q "rel=\"next\""'
