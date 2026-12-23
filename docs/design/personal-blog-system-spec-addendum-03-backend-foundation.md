@@ -373,9 +373,9 @@
 - **Decision**：
   - 文章列表頁上方顯示上次備份、上次成功更新網站與 GitHub 憑證的到期日（`GET /api/system-status`、`GET /api/github-token`）。備份超過 48 小時，或超過 `BACKUP_EVERY_HOURS` 的兩倍，就標成警告。
   - 備份時間在本機讀備份資料夾，在雲端讀 `BACKUP_BUCKET`。CMS 看不到備份位置時（沒有設定 bucket 的雲端主機，或本機備份到 `s3://`）說明看不到，不當成沒有備份。
-  - 「操作紀錄」頁（`GET /api/audit`）列出 CMS 啟動後最近 200 筆修改與登入，連續相同的請求合併成一筆。401 與 403 另外保留 200 筆，所以大量被拒絕的請求不會擠掉真正的修改。
+  - 「操作紀錄」頁（`GET /api/audit`）列出 CMS 啟動後最近 200 筆修改與登入，連續相同的請求合併成一筆。不用登入就能送的請求（401、403、登入失敗與登出）另外保留 200 筆，所以大量這類請求不會擠掉真正的修改。
   - 紀錄只放在記憶體，長期紀錄仍是 log。存進資料庫需要 migration 與保存期限，而且能改資料庫的人也能改掉它。
-  - `LOG_FORMAT=json`（雲端預設）讓 CMS 與 uvicorn 的每一行 log 都是一個 JSON 物件，`text`（本機預設）維持原本的樣子。處理請求時寫的每一行都帶 `request_id`，和回應標頭 `X-Request-ID` 相同。
+  - `LOG_FORMAT=json`（雲端預設）讓 CMS 與 uvicorn 的每一行 log 都是一個 JSON 物件，`text`（本機預設）是方便閱讀的文字。處理請求時寫的每一行都帶 `request_id`，和回應標頭 `X-Request-ID` 相同。
 - **Consequences**：重新啟動或部署 CMS 後，操作紀錄頁從頭開始。更早的紀錄用 log 查，步驟見 [`cms-deployment.md`](../cms-deployment.md) 的「查稽核紀錄」。
 
 ### BE-031：寫作回顧

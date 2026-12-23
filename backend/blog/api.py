@@ -144,6 +144,17 @@ async def trusted_host(request: Request, call_next):
 app.add_middleware(logs.RequestId)  # last, so it wraps the others
 
 
+# Starlette answers a crash outside every middleware, so this adds the id itself.
+@app.exception_handler(Exception)
+def _crashed(_request: Request, _exc: Exception) -> JSONResponse:
+    request_id = logs.request_id()
+    return JSONResponse(
+        {"detail": f"the CMS failed; its log has the reason under request_id {request_id}"},
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        headers={logs.HEADER: request_id},
+    )
+
+
 @app.get("/healthz", include_in_schema=False)
 def healthz() -> dict[str, str]:
     with SessionLocal() as session:
@@ -719,6 +730,7 @@ class BackupStatusOut(BaseModel, from_attributes=True):
 class DeployStatusOut(BaseModel, from_attributes=True):
     live_from: datetime | None
     latest: ReleaseStatus | None
+    job_failed: bool
 
 
 class SystemStatusOut(BaseModel, from_attributes=True):

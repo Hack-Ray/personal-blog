@@ -64,7 +64,8 @@ FULL = {
 # Tried in place of every value. Together they cover each type, and near misses of each string format.
 VALUES = [
     None, True, 0, 1, 1.5, [], {}, "", "  ", "text", "page", "Not-A-Slug", "a" * 81, "http://example.com",
-    "https://has space", "mailto:", "images/b.webp", DOC_ID, DOC_ID.lower(), "2026-10-20", "2026-10-20T00:00:00", "2026-10-20T00:00:00Z",
+    "https://has space", "mailto:", "\x1c", "\ufeff", "https://a\x1cb", "https://a\ufeffb",
+    "images/b.webp", DOC_ID, DOC_ID.lower(), "2026-10-20", "2026-10-20T00:00:00", "2026-10-20T00:00:00Z",
 ]  # fmt: skip
 
 

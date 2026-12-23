@@ -34,20 +34,26 @@ class Entry:
     last_at: datetime
     count: int = 1
 
+    @property
+    def open_to_anyone(self) -> bool:
+        """Refused, or about the session without proving who asks: a wrong password, a malformed or blocked sign-in, a sign-out."""
+        signed_in = self.method == "POST" and self.status < 400
+        return self.status in (401, 403) or (self.path == "/api/session" and not signed_in)
+
     def same_request(self, other: "Entry") -> bool:
         return (self.method, self.path, self.status, self.client, self.user) == (other.method, other.path, other.status, other.client, other.user)
 
 
 class Trail:
-    """Newest last. Refused requests are kept apart, so a flood of them cannot push out the changes."""
+    """Newest last. What anyone can send without signing in is kept apart, so a flood of it cannot push out the changes."""
 
     def __init__(self, keep: int = KEEP):
         self._done: deque[Entry] = deque(maxlen=keep)
-        self._refused: deque[Entry] = deque(maxlen=keep)
+        self._open: deque[Entry] = deque(maxlen=keep)
         self._lock = threading.Lock()
 
     def add(self, entry: Entry) -> None:
-        entries = self._refused if entry.status in (401, 403) else self._done
+        entries = self._open if entry.open_to_anyone else self._done
         with self._lock:
             # Auto Save sends the same request every few seconds.
             if entries and entries[-1].same_request(entry):
@@ -57,12 +63,12 @@ class Trail:
 
     def newest_first(self) -> list[Entry]:
         with self._lock:
-            return sorted([*self._done, *self._refused], key=lambda e: e.last_at, reverse=True)
+            return sorted([*self._done, *self._open], key=lambda e: e.last_at, reverse=True)
 
     def clear(self) -> None:
         with self._lock:
             self._done.clear()
-            self._refused.clear()
+            self._open.clear()
 
 
 trail = Trail()

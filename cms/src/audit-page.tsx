@@ -25,9 +25,9 @@ export function AuditPage() {
       {audit && (
         <>
           <p className="hint">
-            CMS 從 {at(audit.since)} 啟動後收到的修改與登入，保留最近 200 筆；被拒絕的請求另外保留 200 筆。重新啟動或部署後會重新開始，更早的紀錄在 log 裡，查法見 docs/cms-deployment.md 的「查稽核紀錄」。
+            CMS 從 {at(audit.since)} 啟動後收到的修改與登入，保留最近 200 筆；被拒絕的請求、登入失敗與登出另外保留 200 筆。重新啟動或部署後會重新開始，更早的紀錄在 log 裡，查法見 docs/cms-deployment.md 的「查稽核紀錄」。
           </p>
-          <table className="card-table">
+          <table className="card-table audit-table">
             <thead>
               <tr>
                 <th>操作</th>

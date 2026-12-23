@@ -92,8 +92,8 @@ export interface GitHubToken {
 export interface SystemStatus {
   /** `known` is false when the CMS cannot see where its backups go. */
   backup: { known: boolean; at: string | null; late: boolean; error: string | null };
-  /** `live_from` is when the update now live was started; `latest` is the newest update, live or not. */
-  deploy: { live_from: string | null; latest: ReleaseStatus | null };
+  /** `live_from` is when the update now live was started; `latest` is the newest update, live or not; `job_failed` also covers one that stopped before it got that far. */
+  deploy: { live_from: string | null; latest: ReleaseStatus | null; job_failed: boolean };
 }
 
 /** `count` equal requests, with none of another kind between them. */

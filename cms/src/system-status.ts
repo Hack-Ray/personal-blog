@@ -17,16 +17,16 @@ export interface StatusItem {
 export function backupItem({ known, at, late, error }: SystemStatus["backup"]): StatusItem {
   const label = "上次備份";
   if (error) return { label, value: "", warning: `讀不到（${error}）` };
-  if (!known) return { label, value: "由主機備份，CMS 看不到", warning: "" };
+  if (!known) return { label, value: "存在 CMS 讀不到的地方", warning: "" };
   if (!at) return { label, value: "", warning: "沒有備份" };
   return { label, value: time.format(new Date(at)), warning: late ? "太久沒有備份" : "" };
 }
 
-export function deployItem({ live_from, latest }: SystemStatus["deploy"]): StatusItem {
+export function deployItem({ live_from, latest, job_failed }: SystemStatus["deploy"]): StatusItem {
   return {
     label: "上次成功更新網站",
     value: (live_from ? time.format(new Date(live_from)) : "還沒有") + (latest && PENDING.includes(latest) ? "（新的更新進行中）" : ""),
-    warning: latest && FAILED.includes(latest) ? `最近一次：${RELEASE_LABEL[latest]}` : "",
+    warning: latest && FAILED.includes(latest) ? `最近一次：${RELEASE_LABEL[latest]}` : job_failed ? "最近一次沒有完成" : "",
   };
 }
 

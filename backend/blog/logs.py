@@ -20,6 +20,10 @@ HEADER = "X-Request-ID"
 _request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 
+def request_id() -> str | None:
+    return _request_id.get()
+
+
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         line = {
@@ -28,8 +32,8 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
-        if request_id := _request_id.get():
-            line["request_id"] = request_id
+        if id_ := request_id():
+            line["request_id"] = id_
         # Passed as extra={"fields": {...}}, so a log query need not parse the message.
         line |= getattr(record, "fields", {})
         if record.exc_info:
@@ -43,7 +47,7 @@ class TextFormatter(logging.Formatter):
 
     def formatMessage(self, record: logging.LogRecord) -> str:
         line = super().formatMessage(record)
-        return f"{line} request_id={request_id}" if (request_id := _request_id.get()) else line
+        return f"{line} request_id={id_}" if (id_ := request_id()) else line
 
 
 def configure(log_format: str) -> None:
@@ -67,14 +71,14 @@ class RequestId:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
-        request_id = uuid.uuid4().hex
+        id_ = uuid.uuid4().hex
         # Not reset afterwards: uvicorn logs an unhandled exception after this
         # returns, in the same task, and each request has a task of its own.
-        _request_id.set(request_id)
+        _request_id.set(id_)
 
         async def send_with_id(message: Message) -> None:
             if message["type"] == "http.response.start":
-                MutableHeaders(scope=message)[HEADER] = request_id
+                MutableHeaders(scope=message)[HEADER] = id_
             await send(message)
 
         await self.app(scope, receive, send_with_id)

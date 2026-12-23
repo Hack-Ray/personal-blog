@@ -1256,10 +1256,13 @@ td {
   cursor: default;
 }
 
+.audit-table td:first-child {
+  overflow-wrap: anywhere;
+}
+
 .audit-detail {
   color: var(--muted);
   font-size: 0.85em;
-  overflow-wrap: anywhere;
 }
 
 .audit-failed {

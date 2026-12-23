@@ -9,7 +9,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from blog import analytics, config, infra, release
+from blog import analytics, config, infra, release, release_jobs
 from blog.backups import BACKEND
 from blog.models import Release, ReleaseStatus
 
@@ -34,6 +34,8 @@ class DeployStatus:
     live_from: datetime | None
     # The newest website update, live or not.
     latest: ReleaseStatus | None
+    # The newest 更新網站 stopped, perhaps before it made a release.
+    job_failed: bool
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,9 @@ def _deploy(session: Session) -> DeployStatus:
         select(Release.dispatched_at).where(Release.status == ReleaseStatus.DEPLOYED, Release.dispatched_at.is_not(None)).order_by(Release.id.desc()).limit(1)
     )
     latest = release.latest(session)
-    return DeployStatus(live_from=live_from, latest=latest.status if latest else None)
+    return DeployStatus(
+        live_from=live_from, latest=latest.status if latest else None, job_failed=any(j.status == "failed" for j in release_jobs.recent(session)[:1])
+    )
 
 
 def report(session: Session, now: datetime) -> SystemStatus:

@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Content Snapshot, schema_version 1",
-  "description": "The JSON files the CMS writes to the content repository. The exporter checks every Snapshot against this before it commits; frontend/src/content/parse.ts is the reader's side and also checks what a schema cannot: that the files, images and URLs agree with each other. backend/tests/test_snapshot_schema.py proves that both sides accept and refuse the same files. The one difference is unknown keys, which the reader ignores and the exporter must not write.",
+  "description": "The JSON files the CMS writes to the content repository. The exporter checks every Snapshot against this before it commits; frontend/src/content/parse.ts is the reader's side and also checks what a schema cannot: that the files, images and URLs agree with each other. backend/tests/test_snapshot_schema.py proves that both sides accept and refuse the same files. Its patterns spell out what JavaScript counts as white space, because \\s means something else in Python. The one difference is unknown keys, which the reader ignores and the exporter must not write.",
   "$defs": {
     "nonEmpty": {
       "type": "string",
-      "pattern": "\\S"
+      "pattern": "[^\\t-\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]"
     },
     "ulid": {
       "type": "string",
@@ -32,7 +32,7 @@
     },
     "url": {
       "type": "string",
-      "pattern": "^(https://|mailto:)\\S+$"
+      "pattern": "^(https://|mailto:)[^\\t-\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+$"
     },
     "imagePath": {
       "type": "string",

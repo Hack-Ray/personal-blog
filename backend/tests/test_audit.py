@@ -1,6 +1,5 @@
 from datetime import UTC, datetime, timedelta
 
-import pytest
 from fastapi.testclient import TestClient
 
 from blog import articles, audit
@@ -65,6 +64,15 @@ def test_refused_requests_are_listed_but_cannot_push_out_changes():
     assert [e.path for e in trail.newest_first()] == ["/api/x9", "/api/x8", "/api/x7", "/api/articles"]
 
 
+def test_what_anyone_can_send_to_the_session_cannot_push_out_changes(client):
+    client.post("/api/articles", json=ARTICLE)
+    anyone = TestClient(app, base_url=BASE_URL)
+    for _ in range(audit.KEEP):
+        anyone.post("/api/session", json={})
+        anyone.delete("/api/session")
+    assert ("POST", "/api/articles", 201, 1) in requests(client)
+
+
 def test_a_long_path_is_cut(client, anon):
     TestClient(app, base_url=BASE_URL).post("/api/" + "x" * 5000)
     assert len(requests(client)[0][1]) == audit.MAX_PATH
@@ -75,8 +83,8 @@ def test_a_request_that_crashes_the_cms_is_recorded_as_a_500(client, monkeypatch
         raise RuntimeError("boom")
 
     monkeypatch.setattr(articles, "create_article", crash)
-    with pytest.raises(RuntimeError):
-        client.post("/api/articles", json=ARTICLE)
+    answer = TestClient(app, base_url=BASE_URL, cookies=client.cookies, raise_server_exceptions=False).post("/api/articles", json=ARTICLE)
+    assert answer.status_code == 500 and answer.headers["X-Request-ID"] in answer.json()["detail"]
     assert requests(client)[0] == ("POST", "/api/articles", 500, 1)
 
 

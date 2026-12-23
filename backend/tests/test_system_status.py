@@ -4,7 +4,7 @@ import pytest
 
 from blog import infra, release, system_status
 from blog.db import SessionLocal
-from blog.models import Release, ReleaseStatus
+from blog.models import Release, ReleaseJob, ReleaseStatus
 
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 
@@ -71,11 +71,19 @@ def add_release(id_, status, dispatched_at):
 
 
 def test_shows_the_live_update_and_what_became_of_a_newer_one(folder):
-    assert report().deploy == system_status.DeployStatus(live_from=None, latest=None)
+    assert report().deploy == system_status.DeployStatus(live_from=None, latest=None, job_failed=False)
     add_release("1", ReleaseStatus.DEPLOYED, NOW - timedelta(days=3))
     add_release("2", ReleaseStatus.DEPLOYED, NOW - timedelta(days=2))
     add_release("3", ReleaseStatus.FAILED, NOW - timedelta(days=1))
-    assert report().deploy == system_status.DeployStatus(live_from=NOW - timedelta(days=2), latest=ReleaseStatus.FAILED)
+    assert report().deploy == system_status.DeployStatus(live_from=NOW - timedelta(days=2), latest=ReleaseStatus.FAILED, job_failed=False)
+
+
+def test_an_update_that_stopped_before_making_a_release_shows_until_the_next_one_works(folder):
+    for id_, status, failed in (("1", "failed", True), ("2", "completed", False)):
+        with SessionLocal() as s:
+            s.add(ReleaseJob(id=id_, action="create", status=status))
+            s.commit()
+        assert report().deploy.job_failed is failed
 
 
 def test_the_head_recorded_after_a_restore_is_not_a_website_update(folder):
@@ -95,5 +103,5 @@ def test_the_api_asks_github_about_an_update_still_on_its_way(client, folder, mo
 
     monkeypatch.setattr(release, "deployer_from_env", Deployer)
     body = client.get("/api/system-status").json()
-    assert body["deploy"] == {"live_from": "2026-12-23T12:00:00Z", "latest": "deployed"}
+    assert body["deploy"] == {"live_from": "2026-12-23T12:00:00Z", "latest": "deployed", "job_failed": False}
     assert body["backup"]["known"] is True
