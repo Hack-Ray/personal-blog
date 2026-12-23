@@ -26,9 +26,9 @@ export function SearchStatus({ snapshot, count }: { snapshot: SearchSnapshot; co
       <p className={bars ? "visually-hidden" : "meta"} role="status" data-search-phase={snapshot.phase}>{message}</p>
       {bars && <Skeleton />}
       {failed && (
-        <div>
-          <button type="button" onClick={() => { void startSearch(); }}>重試搜尋</button>{" "}
-          <button type="button" onClick={() => window.location.reload()}>重新載入頁面</button>
+        <div className="search-retry">
+          <button type="button" className="button" onClick={() => { void startSearch(); }}>重試搜尋</button>
+          <button type="button" className="button" onClick={() => window.location.reload()}>重新載入頁面</button>
         </div>
       )}
     </div>
