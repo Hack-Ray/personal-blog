@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadHighlighter, renderPreview } from "./preview.ts";
+import { loadHighlighter, renderPreview as render } from "./preview.ts";
+
+/** The preview without the marks for scrolling, which scroll-points.test.ts covers. */
+const renderPreview = (...args: Parameters<typeof render>) => render(...args).replace(/<!--at:\d+-->/g, "");
 
 test("draft image references load from the API", () => {
   const html = renderPreview("![a](images/abc.png) ![b](https://example.com/b.png)");

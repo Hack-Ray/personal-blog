@@ -334,6 +334,10 @@ stateDiagram-v2
 
 **預覽**（`preview.ts`）是 `frontend/src/content/markdown.ts` 的手寫鏡像：同樣 21 種語言（Shiki 依語言延遲載入）、figure、外部連結標記、跳脫原始 HTML，註腳與提示框用 `article-syntax.ts` 的複本。草稿有 `mermaid` 區塊時才動態載入 Mermaid，在瀏覽器算繪。`images/<id>` 只在輸出的 HTML 中改寫成 `/api/images/<id>`。「手機寬度預覽」把內容寬度設為 358px，數字來自 `styles/layout.css` 裡 `main` 的 padding，改 padding 時要一起改 `cms/src/styles.css`。
 
+**同步捲動**：`preview.ts` 在每個區塊前放一個 HTML 註解，記下它在 Markdown 的位置。捲動其中一欄時，`scroll-sync.tsx` 量出各區塊在兩欄的高度（內文欄會自動折行，用一份隱藏的複本量），`scroll-points.ts` 算出另一欄該捲到哪裡。
+
+**窄螢幕**（800px 以下）：儲存狀態、「預覽」與「發布」固定在畫面底部，內文與預覽一次只顯示一個，用「預覽」切換，切換後停在同一段。
+
 **離開保護**（`leave-guard.ts`）：`beforeunload` 加上 router 自己的 `confirm()`（hash 變更不觸發 `beforeunload`，取消時以 `history.replaceState` 還原）。
 
 **網站發布頁**（`releases.tsx`）：列表一律透過 `POST /api/releases/refresh` 取得，所以每次開頁都會問 GitHub。有 dispatched／building 時每 15 秒輪詢一次。只有第一列且狀態可重試時顯示「重試」。`token-warning.ts` 在 `CMS_GITHUB_TOKEN` 快到期時警告。部署從最近一次 dispatch 起等待超過 10 分鐘時（`deploy-delay.ts`），頁面另外呼叫 `GET /api/github-status`，由後端代查 githubstatus.com 上影響 Actions 或 Pages 的事故並顯示（PUB-009）。
@@ -367,7 +371,7 @@ stateDiagram-v2
 | `deploy-alert.yml` | `Deploy site` 在 `main` 的 run 結束時（`workflow_run`） | 失敗時開一個「網站部署失敗」issue，附 run 連結與失敗的工作（這次 push 不需要部署網站時不開）；issue 還開著時改為留言；之後真的部署到 Pages 的 run 會關閉它。部署成功後另外看 `github-pages` artifact 的大小，超過 700 MB（Pages 上限是 1 GB）時開 issue 提醒，低於時關閉；並在這個 run 的摘要列出最近 10 次 build 的秒數，這次比平常慢很多時加上警告。獨立於 `deploy.yml`，所以不影響部署時間，也不改變 CMS 讀到的結果；不 checkout 程式碼 |
 | `token-expiry.yml` | 每週一 01:00 UTC | 只用於 personal token：設了 `APP_CLIENT_ID` 時整個 job 略過。讀 `CONTENT_REPO_TOKEN` 的 `github-authentication-token-expiration` header，30 天內到期或請求失敗時開 issue（已有未關閉的就不重開） |
 | `external-links.yml` | 每週一 02:00 UTC、`workflow_dispatch` | 讀內容 repo，用 `frontend/scripts/check-external-links.ts` 請求已發布文章與關於頁的每個外部連結。404、410、5xx 與連不上（重試兩次）算失效，寫進一個 issue；下次檢查會更新它，全部正常時關閉。401、403、429 等拒絕自動檢查的回應不算失效。不影響部署 |
-| `visual-diff.yml` | 改到 `frontend/` 的 PR | 用範例內容各建置一次修改前與修改後的網站，用同一個瀏覽器截圖（11 個頁面、手機與桌面、淺色與深色），在 run 的摘要列出外觀不同的頁面，對照圖放在 artifact。只給人判斷，有差異不會失敗；不存基準圖，所以改版面時沒有圖要更新 |
+| `visual-diff.yml` | 改到 `frontend/` 的 PR | 用範例內容各建置一次修改前與修改後的網站，用同一個瀏覽器截圖（11 個頁面、手機與桌面、淺色與深色），在 run 的摘要列出外觀不同的頁面，對照圖放在 artifact。接著比較修改前後的頁面大小與 Lighthouse 分數（`compare-builds.ts`），在 PR 留一則留言，之後的 push 更新同一則；fork 與 Dependabot 的 PR 沒有寫入權限，只寫在摘要。只給人判斷，有差異不會失敗；不存基準圖，所以改版面時沒有圖要更新 |
 | `cms-image.yml` | 改到 Dockerfile、backend、cms 的 PR 與 push 到 `main`；也被 `cms-deploy.yml` 呼叫 | 建 Docker image、跑 migration、測 backup／restore、探測 `/healthz`；把 image 的套件清單（SBOM）存成 artifact，再用 Grype 掃描，有已經能修正的 high 以上漏洞時失敗。`cms-v*` tag 上只回報，不擋部署 |
 | `dev-compose.yml` | 改到 Dockerfile、backend、cms 的 PR | 啟動 `backend/compose.dev.yaml`，設定密碼並登入 |
 | `sbom.yml` | 發布 release | 建 CMS 的 image，把套件清單（SPDX JSON）附在 release |
@@ -436,7 +440,7 @@ cms/src/
   api.ts            fetch 包裝與 wire type
   session-expiry.ts 登入到期提醒的判斷與文字
   draft-sync.ts     自動儲存佇列
-  editor.tsx        編輯器；preview.ts、markdown-format.ts、publish-checks.ts、article-templates.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
+  editor.tsx        編輯器；preview.ts、scroll-sync.tsx、scroll-points.ts、markdown-format.ts、publish-checks.ts、article-templates.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
   article-list.tsx、taxa-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx、review-page.tsx、audit-page.tsx、system-status-line.tsx
   url-policy.ts     frontend 的逐字複本
 frontend/
@@ -445,7 +449,7 @@ frontend/
                     url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、year-review.ts、sitemap.ts、llms.ts、index-now.ts、retired-taxa.ts、outdated.ts、
                     cdn-headers.ts（CSP 與快取標頭）
   src/app/          路由與 client component
-  scripts/          copy-snapshot-images.ts、render-diagrams.ts、fetch-code-snippets.ts、generate-share-images.ts、create-cdn-config.ts（CSP、`cdn-headers.json`、`security.txt`）、check-snapshot.ts、check-links.ts、check-external-links.ts、index-now.ts、retired-taxa.ts、check-budget.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
+  scripts/          copy-snapshot-images.ts、render-diagrams.ts、fetch-code-snippets.ts、generate-share-images.ts、create-cdn-config.ts（CSP、`cdn-headers.json`、`security.txt`）、check-snapshot.ts、check-links.ts、check-external-links.ts、index-now.ts、retired-taxa.ts、check-budget.ts、page-size.ts、compare-builds.ts、visual-diff.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
   sample-site-data/ 本機與 CI 用的範例 Snapshot（3 篇已發布、1 篇封存、2 張圖）
   test-fixtures/    跨專案共用的測試資料
   e2e/              Playwright

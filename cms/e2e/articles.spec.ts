@@ -165,6 +165,7 @@ test("the phone preview is as wide as an article on a 390px phone, and wide bloc
 
   // The preview is phone sized without it.
   await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByRole("button", { name: "預覽", exact: true }).click();
   await expect(toggle).toBeHidden();
   expect(await preview.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 
@@ -175,6 +176,91 @@ test("the phone preview is as wide as an article on a 390px phone, and wide bloc
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
+/** How far below the top edge of the preview a heading is. */
+const previewTop = (page: Page, text: string) =>
+  page.locator(".preview").evaluate((pane, wanted) => {
+    const block = [...pane.querySelectorAll("h2")].find((el) => el.textContent === wanted)!;
+    return Math.round(block.getBoundingClientRect().top - pane.getBoundingClientRect().top);
+  }, text);
+
+/** Sections whose Markdown and preview differ much in height, so that scrolling by proportion would miss. */
+const SECTIONS = Array.from({ length: 12 }, (_, i) =>
+  i % 2 ? `## 第 ${i} 節\n\n${"會折行的長段落。".repeat(60)}` : `## 第 ${i} 節\n\n${"- 項目\n".repeat(12)}\n\`\`\`js\nx\n\`\`\`\n\n${"\n".repeat(20)}`,
+).join("\n\n");
+
+/** Scrolls the Markdown to a share of the way down. */
+const scrollMarkdownTo = (page: Page, share: number) =>
+  markdown(page).evaluate((el, s) => {
+    el.scrollTop = (el.scrollHeight - el.clientHeight) * s;
+  }, share);
+
+test("the Markdown and the preview scroll together, by section", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "同步捲動");
+  await markdown(page).fill(SECTIONS);
+  const preview = page.locator(".preview");
+  await expect(preview.getByRole("heading", { name: "第 11 節" })).toBeAttached();
+  const scrolled = (el: Element) => el.scrollTop;
+
+  // From the preview: bring a heading to its top, and the same heading's line is at the top of the Markdown.
+  await preview.evaluate((pane) => {
+    const heading = [...pane.querySelectorAll("h2")].find((el) => el.textContent === "第 7 節")!;
+    pane.scrollTop += heading.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+  });
+  await expect.poll(() => markdown(page).evaluate(scrolled)).toBeGreaterThan(0);
+  const at = await markdown(page).evaluate(scrolled);
+
+  // Back to the start, then the Markdown to that line: the preview shows the heading at its top again.
+  await scrollMarkdownTo(page, 0);
+  await expect.poll(() => preview.evaluate(scrolled)).toBe(0);
+  await markdown(page).evaluate((el, y) => {
+    el.scrollTop = y;
+  }, at);
+  await expect.poll(async () => Math.abs(await previewTop(page, "第 7 節"))).toBeLessThan(4);
+  expect(await markdown(page).evaluate(scrolled)).toBe(at);
+
+  await scrollMarkdownTo(page, 1);
+  await expect.poll(() => preview.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight - el.scrollTop))).toBe(0);
+});
+
+test("on a phone the status, the preview and publishing stay at the bottom of the screen", async ({ page, context }) => {
+  await signIn(context);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await createDraft(page, "手機操作列");
+  await markdown(page).fill(SECTIONS);
+  const preview = page.locator(".preview");
+  const toggle = page.getByRole("button", { name: "預覽", exact: true });
+  const inReach = async () => {
+    for (const item of [status(page), page.getByText("草稿", { exact: true }), toggle, publish(page)]) await expect(item).toBeInViewport({ ratio: 1 });
+  };
+  await inReach();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await inReach();
+  await expect(preview).toBeHidden();
+
+  await scrollMarkdownTo(page, 0.5);
+  await expect.poll(() => preview.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const place = await preview.evaluate((el) => el.scrollTop);
+  await page.evaluate(() => scrollTo(0, 0));
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(preview).toBeInViewport({ ratio: 1 });
+  await expect(markdown(page)).toBeHidden();
+  await expect(page.getByRole("button", { name: "粗體" })).toBeHidden();
+  expect(await preview.evaluate((el) => el.scrollTop)).toBe(place);
+  await inReach();
+
+  await toggle.click();
+  await expect(markdown(page)).toBeInViewport({ ratio: 1 });
+  await expect(preview).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(toggle).toBeHidden();
+  await expect(preview).toBeVisible();
+  await expect(markdown(page)).toBeVisible();
 });
 
 /** Answers GET /api/session as if the session ended in `minutes`; null for a session that has ended. */

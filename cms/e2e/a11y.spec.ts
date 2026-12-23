@@ -106,6 +106,9 @@ const PAGES: { name: string; open: (page: Page, docId: string) => Promise<void> 
     name: "editor",
     open: async (page, docId) => {
       await page.goto(`/admin/#/edit/${docId}`);
+      await expect(page.locator(".preview .callout-warning")).toBeAttached();
+      const toggle = page.getByRole("button", { name: "預覽", exact: true });
+      if (await toggle.isVisible()) await toggle.click(); // a phone shows one pane at a time
       await expect(page.locator(".preview .callout-warning")).toBeVisible();
       await expect(page.locator(".preview pre.shiki").first()).toBeVisible();
       await page.getByRole("button", { name: "快照", exact: true }).click();
@@ -147,6 +150,13 @@ const PAGES: { name: string; open: (page: Page, docId: string) => Promise<void> 
       await page.goto("/admin/#/analytics");
       await expect(page.getByText("fastapi")).toBeVisible();
       await expect(page.getByText("備份 bucket 檔案數")).toBeVisible();
+    },
+  },
+  {
+    name: "editor's Markdown",
+    open: async (page, docId) => {
+      await page.goto(`/admin/#/edit/${docId}`);
+      await expect(page.getByRole("textbox", { name: "Markdown" })).toBeVisible();
     },
   },
   {
