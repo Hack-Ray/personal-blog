@@ -1872,10 +1872,55 @@ input[type="search"] {
 
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-top: var(--space-4);
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.pagination ol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagination li {
+  min-width: 1.5em;
+  text-align: center;
+}
+
+.pagination li a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius);
+}
+
+.pagination li a:hover {
+  background: var(--code-bg);
+}
+
+.pagination [aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* The numbers get a line of their own above the buttons. */
+@media (max-width: 600px) {
+  .pagination ol {
+    flex: 1 0 100%;
+    order: -1;
+    justify-content: center;
+    gap: 0;
+  }
 }
 
 .archive-list {

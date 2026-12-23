@@ -120,6 +120,16 @@ export function page(content: SiteContent, n: number): { articles: PublishedArti
   return { articles: list.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE), pages: Math.max(1, Math.ceil(list.length / PAGE_SIZE)) };
 }
 
+/** The page numbers to link from page `n`: the first, the last and its neighbours; "gap" stands for two or more left out. */
+export function pageNumbers(n: number, pages: number): (number | "gap")[] {
+  const shown = [...new Set([1, n - 1, n, n + 1, pages])].filter((p) => p >= 1 && p <= pages).sort((a, b) => a - b);
+  return shown.flatMap((p, i) => {
+    const skipped = p - (shown[i - 1] ?? 0) - 1;
+    if (skipped === 0) return [p];
+    return skipped === 1 ? [p - 1, p] : ["gap" as const, p];
+  });
+}
+
 export type Archive = { year: number; months: { month: number; articles: PublishedArticle[] }[] }[];
 
 /** Articles grouped by year, then month, in the given time zone, keeping their order. */

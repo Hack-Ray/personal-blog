@@ -456,7 +456,7 @@ test("on a touch screen, share buttons, contents links, page links and tag chips
   await expectLargeTargets(".taxon-index a, .taxon-tabs a");
   // The sample site has too few posts for a second page.
   await page.locator("main").evaluate((main) => {
-    main.insertAdjacentHTML("beforeend", '<nav class="pagination"><a href="#1">← 上一頁</a><a href="#3">下一頁 →</a></nav>');
+    main.insertAdjacentHTML("beforeend", '<nav class="pagination"><a href="#1" class="button">← 上一頁</a><ol><li><a href="#1">1</a></li></ol><a href="#3" class="button">下一頁 →</a></nav>');
   });
   await expectLargeTargets(".pagination a");
   await context.close();

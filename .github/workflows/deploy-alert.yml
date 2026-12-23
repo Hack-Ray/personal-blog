@@ -2,7 +2,9 @@ name: Deploy alert
 
 # Opens an issue when a run of Deploy site on main fails, so the author learns
 # about it outside the CMS too. Later failures add a comment, and the next
-# deploy that reaches GitHub Pages closes the issue. Separate from deploy.yml
+# deploy that reaches GitHub Pages closes the issue. It also opens one when the
+# site gets close to the size limit of GitHub Pages, and lists recent build
+# times in its summary. Separate from deploy.yml
 # so an alert can neither delay a deploy nor change its result, which the CMS
 # reads. It checks out no code.
 on:
@@ -60,4 +62,69 @@ jobs:
             gh issue comment "$issue" --body "$body"
           else
             gh issue create --title "$TITLE" --body "$body"
+          fi
+
+      # A published GitHub Pages site may be at most 1 GB. The artifact is the site
+      # compressed; images, which are most of it, hardly get smaller.
+      - name: Warn before the site reaches the GitHub Pages limit
+        if: github.event.workflow_run.conclusion == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          LIMIT_MB: 700
+          TITLE: 網站大小接近 GitHub Pages 的 1 GB 上限
+        run: |
+          bytes=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?name=github-pages" --jq '[.artifacts[].size_in_bytes] | max // empty')
+          # A run that had nothing to deploy has no artifact.
+          if [ -z "$bytes" ]; then exit 0; fi
+          mb=$((bytes / 1000000))
+          issue=$(gh api "repos/$GH_REPO/issues?state=open&creator=app/github-actions&per_page=100" --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ "$mb" -lt "$LIMIT_MB" ]; then
+            if [ -n "$issue" ]; then gh issue close "$issue" --comment "[這次部署]($RUN_URL)的網站壓縮後是 $mb MB，已低於 $LIMIT_MB MB。"; fi
+            exit 0
+          fi
+          if [ -n "$issue" ]; then exit 0; fi
+          gh issue create --title "$TITLE" --body "[這次部署]($RUN_URL)的網站壓縮後是 $mb MB（超過 $LIMIT_MB MB 時提醒）。
+
+          GitHub Pages 的網站上限是 1 GB，超過後可能無法部署。大部分的大小來自圖片，可以刪除不再使用的圖片，或把圖片移到物件儲存。網站變小到 $LIMIT_MB MB 以下後，這個 issue 會自動關閉。"
+
+      # The run's summary page shows whether builds get slower as articles are added.
+      - name: Compare recent build times
+        if: github.event.workflow_run.conclusion == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          SHOWN: 10
+        run: |
+          runs=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs?branch=main&status=success&per_page=30" --jq '.workflow_runs[] | "\(.id) \(.html_url) \(.created_at)"')
+          rows=()
+          times=()
+          while read -r id url created; do
+            # A run that did not need to build has no such step.
+            seconds=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[] | select(.name == "build") | .steps[] | select(.name == "Run npm run build") | (.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)][0] // empty')
+            if [ -z "$seconds" ]; then
+              if [ "$id" = "$RUN_ID" ]; then exit 0; fi
+              continue
+            fi
+            rows+=("| [${created%T*}]($url) | $seconds |")
+            times+=("$seconds")
+            if [ "${#rows[@]}" -ge "$SHOWN" ]; then break; fi
+          done <<< "$runs"
+          if [ "${#rows[@]}" -eq 0 ]; then exit 0; fi
+          {
+            echo "### 最近 ${#rows[@]} 次網站 build 的時間（新到舊）"
+            echo
+            echo "| 部署 | 秒 |"
+            echo "| --- | ---: |"
+            printf '%s\n' "${rows[@]}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${#times[@]}" -lt 5 ]; then exit 0; fi
+          # The middle of the earlier times, so one odd run does not matter.
+          usual=$(printf '%s\n' "${times[@]:1}" | sort -n | sed -n "$((${#times[@]} / 2))p")
+          if [ "${times[0]}" -gt $((usual * 2)) ] && [ "${times[0]}" -gt $((usual + 30)) ]; then
+            echo "::warning title=網站 build 變慢::這次花了 ${times[0]} 秒，平常約 $usual 秒。"
           fi

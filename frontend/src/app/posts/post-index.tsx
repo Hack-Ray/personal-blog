@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSiteContent } from "../../content/load.ts";
-import { page } from "../../content/queries.ts";
+import { page, pageNumbers } from "../../content/queries.ts";
 import { collectionPage } from "../../content/structured-data.ts";
 import { ArticleList } from "../article-list.tsx";
 import { JsonLd } from "../json-ld.tsx";
@@ -21,15 +21,25 @@ export function PostIndex({ n }: { n: number }) {
       {pages > 1 && (
         <nav className="pagination" aria-label="分頁">
           {n > 1 && (
-            <Link href={pageHref(n - 1)} rel="prev">
+            <Link href={pageHref(n - 1)} rel="prev" className="button">
               ← 上一頁
             </Link>
           )}
-          <span className="meta">
-            第 {n} 頁，共 {pages} 頁
-          </span>
+          <ol>
+            {pageNumbers(n, pages).map((p, i) => (
+              <li key={i}>
+                {p === "gap" ? (
+                  "…"
+                ) : (
+                  <Link href={pageHref(p)} aria-label={`第 ${p} 頁`} aria-current={p === n ? "page" : undefined}>
+                    {p}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ol>
           {n < pages && (
-            <Link href={pageHref(n + 1)} rel="next">
+            <Link href={pageHref(n + 1)} rel="next" className="button">
               下一頁 →
             </Link>
           )}
