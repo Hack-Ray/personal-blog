@@ -283,6 +283,12 @@ td {
   height: auto;
 }
 
+@media (prefers-color-scheme: dark) {
+  .preview img:not(:hover) {
+    filter: brightness(0.9);
+  }
+}
+
 .snapshots {
   border: 1px solid var(--border);
   border-radius: 6px;
