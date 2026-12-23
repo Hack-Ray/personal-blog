@@ -72,6 +72,6 @@
    gh release create v0.2.0 --target main --generate-notes
    ```
 
-3. 在 release 說明寫上 fork 需要手動處理的事，例如新的 `.env` 設定、Actions variable 或 secret。
+3. 把 [`CHANGELOG.md`](../CHANGELOG.md) 的「未發布」整理成這一版的段落（在第 1 步的 PR 裡做），內容同時用作 release 說明。寫上 fork 需要手動處理的事，例如新的 `.env` 設定、Actions variable 或 secret。發布後 `sbom.yml` 會把 CMS image 的套件清單附在 release。
 
 release 的 tag 用 `v<版本>`。不要用 `cms-v` 開頭，`cms-v*` 會觸發 `cms-deploy.yml`。

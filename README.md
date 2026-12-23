@@ -1,5 +1,10 @@
 # Personal Blog
 
+[![Deploy site](https://github.com/Hack-Ray/personal-blog/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/Hack-Ray/personal-blog/actions/workflows/deploy.yml)
+[![CodeQL](https://github.com/Hack-Ray/personal-blog/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Hack-Ray/personal-blog/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/Hack-Ray/personal-blog)](https://github.com/Hack-Ray/personal-blog/releases)
+[![License](https://img.shields.io/github/license/Hack-Ray/personal-blog)](LICENSE)
+
 [繁體中文](#繁體中文) · [English](#english)
 
 自架的部落格系統：在自己的 CMS 寫作，公開網站是部署在 GitHub Pages 的靜態網站。CMS 預設跑在自己的電腦上，也可以放到雲端主機：作者的 CMS 在 AWS EC2，經 Cloudflare Access 登入（[`docs/cloud-ec2.md`](docs/cloud-ec2.md)），fork 另外可選 Tailscale（[`docs/cloud-tailscale.md`](docs/cloud-tailscale.md)）。Fork 之後不需要改程式，照 [`docs/fork-and-deploy.md`](docs/fork-and-deploy.md) 設定就能架出自己的部落格。
@@ -38,7 +43,7 @@ A self-hosted blog: you write in your own CMS, and the public site is a static s
 | `cms/` | CMS 介面，由後端在 `/admin/` 提供。 | Vite、React、TypeScript |
 | `frontend/` | 公開網站，從內容 Snapshot 產生靜態頁面。 | Next.js（`output: "export"`）、TypeScript、marked、shiki |
 | `docs/` | Fork 與部署教學、本機安裝步驟、網域與 CDN、流量數據、雲端 CMS、作者的部署紀錄；`docs/architecture/` 是架構導覽（系統怎麼運作、為什麼這樣設計）；`docs/design/` 是設計紀錄（Baseline 與 Addendum 01–04）；`docs/backlog.md` 是待辦事項。 | |
-| `.github/workflows/` | `ci.yml` 跑三組測試；`deploy.yml` 建置並部署網站；`deploy-alert.yml` 在部署失敗或網站快到 GitHub Pages 大小上限時開 issue，並列出最近的 build 時間；`token-expiry.yml` 在內容 repo 的 token 快到期時開 issue；`cms-image.yml` 檢查 CMS 容器；`codeql.yml` 掃描程式碼的安全問題；`visual-diff.yml` 列出 PR 改到外觀的頁面；`external-links.yml` 每週檢查外部連結，有失效的就開 issue；`cms-deploy.yml` 以 `cms-v*` tag 部署雲端 CMS（預設停用）。 | GitHub Actions |
+| `.github/workflows/` | `ci.yml` 跑三組測試；`deploy.yml` 建置並部署網站；`deploy-alert.yml` 在部署失敗或網站快到 GitHub Pages 大小上限時開 issue，並列出最近的 build 時間；`token-expiry.yml` 在內容 repo 的 token 快到期時開 issue；`cms-image.yml` 檢查 CMS 容器；`codeql.yml` 掃描程式碼的安全問題；`scorecard.yml` 檢查 repo 的安全設定；`sbom.yml` 在 release 附上 CMS 容器的套件清單；`visual-diff.yml` 列出 PR 改到外觀的頁面；`external-links.yml` 每週檢查外部連結，有失效的就開 issue；`cms-deploy.yml` 以 `cms-v*` tag 部署雲端 CMS（預設停用）。 | GitHub Actions |
 
 網站內容不在這個 repo，而在你自己建立的 private 內容 repo。發布流程：
 
@@ -169,7 +174,7 @@ Fork 不會自動更新，要由你把原 repo 的新版本拉進來。原 repo 
 
 - 讓 fork 的 `main` 和原 repo 一致，你自己的修改放在別的分支，同步後再 `git rebase main`。這樣同步時很少衝突。按 Sync fork 遇到衝突時，GitHub 會請你在本機處理。
 - 同步到 fork 的 `main` 也算一次 push：有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 時會重新部署你的網站。
-- 更新前先看 [Releases](https://github.com/Hack-Ray/personal-blog/releases) 的說明，確認有沒有要改的設定。也可以在原 repo 按 **Watch → Custom → Releases**，有新版本時收到通知。
+- 更新前先看 [`CHANGELOG.md`](CHANGELOG.md) 的升級注意，確認有沒有要改的設定。也可以在原 repo 按 **Watch → Custom → Releases**，有新版本時收到通知。
 
 `start.sh` 的提醒只顯示訊息，不會改動程式碼。它向 GitHub 查詢 `Hack-Ray/personal-blog` 的最新 release，比 `backend/pyproject.toml` 的版本新時才顯示；離線或查詢失敗時不顯示，最多等 3 秒。要查詢別的 repo，在 `backend/.env` 設定 `UPDATE_CHECK_REPO=<owner>/<repo>`；設成 `off` 則停用。
 
@@ -198,7 +203,7 @@ Your computer or a cloud host              GitHub
 | `cms/` | The CMS UI, served by the backend at `/admin/`. | Vite, React, TypeScript |
 | `frontend/` | The public site, generated as static pages from a content Snapshot. | Next.js (`output: "export"`), TypeScript, marked, shiki |
 | `docs/` | Fork and deploy guide, local setup guide, domain and CDN, traffic data, cloud CMS, the author's deployment notes; `docs/architecture/` is the architecture guide (how the system works and why it is built this way); `docs/design/` holds the design record (Baseline and Addendum 01–04); `docs/backlog.md` lists open work. Written in Traditional Chinese. | |
-| `.github/workflows/` | `ci.yml` runs the three test suites; `deploy.yml` builds and deploys the site; `deploy-alert.yml` opens an issue when a deploy fails or the site gets close to the size limit of GitHub Pages, and lists recent build times; `token-expiry.yml` opens one when the content repo token is about to expire; `cms-image.yml` checks the CMS container; `codeql.yml` scans the code for security problems; `visual-diff.yml` lists the pages whose look a pull request changes; `external-links.yml` checks external links every week and opens an issue for broken ones; `cms-deploy.yml` deploys a cloud CMS on a `cms-v*` tag (off by default). | GitHub Actions |
+| `.github/workflows/` | `ci.yml` runs the three test suites; `deploy.yml` builds and deploys the site; `deploy-alert.yml` opens an issue when a deploy fails or the site gets close to the size limit of GitHub Pages, and lists recent build times; `token-expiry.yml` opens one when the content repo token is about to expire; `cms-image.yml` checks the CMS container; `codeql.yml` scans the code for security problems; `scorecard.yml` checks the repo's security settings; `sbom.yml` attaches the CMS container's package list to a release; `visual-diff.yml` lists the pages whose look a pull request changes; `external-links.yml` checks external links every week and opens an issue for broken ones; `cms-deploy.yml` deploys a cloud CMS on a `cms-v*` tag (off by default). | GitHub Actions |
 
 The site's content does not live in this repo. It lives in a private content repo you create. Publishing works like this:
 
@@ -329,7 +334,7 @@ Recommendations:
 
 - Keep your fork's `main` identical to the original repo and put your own changes on another branch. After a sync, run `git rebase main`. This keeps syncs free of conflicts. When Sync fork finds a conflict, GitHub asks you to resolve it locally.
 - A sync to your fork's `main` is a push. It redeploys your site when it changes `frontend/`, `.nvmrc` or `deploy.yml`.
-- Before you update, read the notes on [Releases](https://github.com/Hack-Ray/personal-blog/releases) for settings to change. To get notified, press **Watch → Custom → Releases** on the original repo.
+- Before you update, read the upgrade notes in [`CHANGELOG.md`](CHANGELOG.md) for settings to change. To get notified, press **Watch → Custom → Releases** on the original repo.
 
 The notice from `start.sh` only prints a message. It never changes your code. It asks GitHub for the latest release of `Hack-Ray/personal-blog` and prints only when that release is newer than the version in `backend/pyproject.toml`. When you are offline or the request fails, it prints nothing, and it waits at most 3 seconds. To check another repo, set `UPDATE_CHECK_REPO=<owner>/<repo>` in `backend/.env`. Set it to `off` to turn the check off.
 

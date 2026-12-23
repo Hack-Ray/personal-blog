@@ -1,0 +1,52 @@
+# 變更紀錄 / Changelog
+
+給 fork 看的重點與升級注意事項。每個 PR 的完整清單在 [Releases](https://github.com/Hack-Ray/personal-blog/releases)。版本號以 `backend/pyproject.toml` 為準，雲端 CMS 部署用的 `cms-v*` tag 是另一組編號。
+
+Highlights and upgrade notes for forks. Every pull request is listed under [Releases](https://github.com/Hack-Ray/personal-blog/releases). Versions follow `backend/pyproject.toml`; the `cms-v*` tags that deploy a cloud CMS are numbered separately.
+
+## 未發布 / Unreleased
+
+### 升級注意 / Upgrade notes
+
+- 沒有必填的新設定，也沒有新的 migration。照 [README](README.md) 的「跟上原 repo 的更新」更新即可。
+  No new required settings and no new migrations. Update as described in "Keep your fork up to date" in the [README](README.md).
+- 新的選用 Actions variable `FEEDBACK_REPO`：文章底部「到 GitHub 回報」連結與 `security.txt` 使用的 repo。fork 是公開的而且開啟 Issues 時，預設就是這個 fork；不想顯示時關閉 fork 的 Issues。
+  New optional Actions variable `FEEDBACK_REPO`: the repository behind the report-a-mistake link and `security.txt`. It defaults to your fork when that is public and has Issues on; turn Issues off to hide the link.
+- 網站的外觀改變很多。同步前可以先在本機建置，確認你的內容看起來正常。
+  The site looks quite different. Build it locally with your content before you sync, to check how it looks.
+
+### 公開網站 / Public site
+
+- 新的首頁、文章卡片、頁首、頁尾與歸檔時間軸；新的字級、間距與強調色；主題選單可選淺色、深色或跟隨系統，並支援高對比模式。
+  New home page, article cards, header, footer and archive timeline; new type scale, spacing and accent colour; a light, dark or system theme menu and high-contrast support.
+- 系列總覽與系列頁、麵包屑、相關文章卡片、系列進度。
+  Series index and pages, breadcrumbs, related article cards and series progress.
+- 程式碼區塊支援檔名、行號、標示行與 diff，長的會收合；圖表可以放大；列印樣式。
+  Code blocks with file names, line numbers, marked lines and diffs, folded when long; zoomable diagrams; print styles.
+- 圖片輸出多種寬度與 AVIF；RSS 有全文；`llms.txt`、`security.txt`。
+  Images in several widths and AVIF; full-text RSS; `llms.txt` and `security.txt`.
+- 每個主題的 RSS、JSON Feed（`/feed.json`）、年度回顧頁（`/archive/<年>/`）；文章可以直接顯示 GitHub 上的程式碼；關於頁可以寫「最近在做的事」。
+  RSS for each topic, a JSON Feed (`/feed.json`) and a review page for each year (`/archive/<year>/`); articles can show code from GitHub; the About page can say what you are doing now.
+
+### CMS
+
+- 發布前檢查：站內連結、圖片替代文字、摘要、標題階層；可以比較快照的差異。
+  Checks before publishing (site links, alt text, excerpt, headings) and a snapshot diff.
+- 字數、Ctrl+S、格式按鈕、文章篩選與未發布變更的提示；還原快照可以復原。
+  Word count, Ctrl+S, format buttons, article filters and an unpublished-changes notice; restoring a snapshot can be undone.
+
+### 維運 / Operations
+
+- 部署失敗、網站太大與外部連結失效時自動開 issue；PR 會附上畫面前後對照。
+  Issues open by themselves for a failed deploy, a site near the size limit and dead external links; pull requests get before-and-after screenshots.
+- `backend/compose.dev.yaml` 一個指令啟動試用的 CMS；`check-fork.mjs` 檢查 fork 的 GitHub 設定。
+  `backend/compose.dev.yaml` starts a CMS to try out with one command; `check-fork.mjs` checks a fork's GitHub settings.
+- CodeQL、OpenSSF Scorecard、CMS image 的漏洞掃描與套件清單。
+  CodeQL, OpenSSF Scorecard, and a vulnerability scan and package list for the CMS image.
+
+## 已發布 / Released
+
+- [v1.0.0](https://github.com/Hack-Ray/personal-blog/releases/tag/v1.0.0)（2026-11-01）：第一個正式版。**有破壞性變更**：發布只走 GitHub API，`git pull` 之前要先改 `backend/.env`。 / First stable release. **Breaking**: publishing goes only through the GitHub API; change `backend/.env` before you pull.
+- [v0.3.0](https://github.com/Hack-Ray/personal-blog/releases/tag/v0.3.0)（2026-10-28）：註腳、提示框、Mermaid、分享圖、定時備份、流量數據。 / Footnotes, callouts, Mermaid, share images, scheduled backups, traffic page.
+- [v0.2.0](https://github.com/Hack-Ray/personal-blog/releases/tag/v0.2.0)（2026-10-26）：CMS 預設在背景執行，準備雲端與自訂網域。 / The CMS runs in the background; groundwork for the cloud and custom domains.
+- [v0.1.0](https://github.com/Hack-Ray/personal-blog/releases/tag/v0.1.0)（2026-10-22）：第一版。 / First version.

@@ -232,6 +232,17 @@ scripts/restore.sh backups/blog-20261020T120000Z.dump
 
 還原後重新啟動後端（`scripts/start.sh`），用備份當時的密碼登入。
 
+### 更新後要退回舊版
+
+更新後的 CMS 有問題，想先回到舊版時：
+
+1. `scripts/stop.sh` 停止 CMS。
+2. `git switch --detach <舊版的 tag 或 commit>`，再執行 `uv sync` 與 `(cd ../cms && npm ci && npm run build)`。
+3. 新版有新增 migration 時（`git diff --name-only <舊版> <新版> -- migrations/versions` 有輸出），用**舊版的程式**還原 `start.sh` 在更新前自動做的備份。順序不能反過來：舊程式不認得新的 schema 版本，會顯示 `Can't locate revision`。更新之後寫的內容不在這份備份裡。
+4. `scripts/start.sh`。
+
+`start.sh` 執行 migration 失敗時，資料庫維持原狀，不需要還原，做第 2 步和第 4 步就好。不要用 `alembic downgrade`：它會刪掉新欄位裡的資料，而且沒有測試過。
+
 ## 12. 搬到新電腦
 
 1. 在新電腦完成第 1 到第 4 節（安裝工具、clone、`docker compose up -d --wait`、建立 `.env`）。把舊電腦的 `.env` 內容（token 等）搬過來。
@@ -282,7 +293,20 @@ repo 根目錄的 `Dockerfile` 會把後端與建置好的 CMS 包成一個映�
 | 更新網站回「another release is in progress」 | 另一次「更新網站」或「重試」還在執行，等它結束再按 |
 | 文章發錯，要讓網站退回去 | 沒有一鍵回到上一版網站的按鈕。在 CMS 修改文章，或在編輯器的快照面板還原較早的內容後再發布；要整篇下架就封存它。之後按「更新網站」，約 3 分鐘生效 |
 
-## 15. （選用）執行後端測試
+## 15. （選用）開發用的 CMS 與後端測試
+
+只想試用 CMS 或改程式，不寫正式的文章時，一個指令就能啟動資料庫、後端和 CMS 介面，不需要安裝 uv 與 Node。在 repo 根目錄執行：
+
+```sh
+docker compose -f backend/compose.dev.yaml up --build --wait
+docker compose -f backend/compose.dev.yaml exec cms python -m blog.auth   # 設定密碼
+```
+
+打開 http://127.0.0.1:8010/admin/ 。它有自己的資料庫，不讀 `.env`，所以碰不到第 3 節的資料，也不能「更新網站」。它不會備份。改了程式要重新執行第一個指令；用完後以 `docker compose -f backend/compose.dev.yaml down -v` 連資料一起刪除。
+
+只看公開網站時不需要 CMS，`frontend/` 用範例內容就能建置，見 [README](../README.md)。
+
+後端測試：
 
 測試會刪除並重建資料表，**請用獨立的測試資料庫**：
 
