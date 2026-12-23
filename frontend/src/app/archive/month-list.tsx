@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export type ArchiveEntry = { key: string; title: string; href: string; dateTime: string; day: string };
+type ArchiveEntry = { key: string; title: string; href: string; dateTime: string; day: string };
 export type ArchiveMonth = { month: number; entries: ArchiveEntry[] };
 
 /** The months of one year with their articles; goes inside an .archive-year element. */

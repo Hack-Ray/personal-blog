@@ -8,18 +8,19 @@ The build reads a Content Snapshot from `SITE_DATA_DIR` (default: `sample-site-d
 npm ci
 npm test            # snapshot contract and content queries
 npm run typecheck
+npm run lint        # Biome's lint rules (../biome.jsonc) and knip: unused files, exports and dependencies
 npx playwright install chromium   # once; the build renders Mermaid diagrams with it
 npm run build       # copies snapshot images, makes list thumbnails, renders diagrams, writes out/
 npm run check-links # every site path a built page links to exists in out/
 npm run test:e2e    # browser tests against out/ (sample data), including axe accessibility checks
-npm run check-budget # bytes of each page's HTML, JS and CSS against quality-budget.json
+npm run check-budget # bytes of each page's HTML, JS, CSS and images, and of the search index, against quality-budget.json
 npm run lighthouse  # Lighthouse scores per page (about 2.5 minutes); reports in lighthouse-reports/
 SITE_DATA_DIR=/path/to/personal-blog-content npm run build
 ```
 
 ## Quality gate
 
-`quality-budget.json` lists the pages to check and the thresholds: byte budgets per page (HTML plus the JS and CSS it loads, raw and gzip), and Lighthouse's minimum score per category (a page can override them with `minScores`). The axe spec in `e2e/a11y.spec.ts`, `scripts/check-budget.ts` and `scripts/lighthouse.ts` all read it. Run `npm run build` first; the Lighthouse script uses Playwright's Chromium. When a page legitimately grows, raise its budget in the same PR and say why. Addendum 04 FE-021 has the reasoning.
+`quality-budget.json` lists the pages to check and the thresholds: byte budgets per page (HTML plus the JS and CSS it loads, raw and gzip, and its images at the largest size a browser would pick), one for the search index, and Lighthouse's minimum score per category (a page can override them with `minScores`). The axe spec in `e2e/a11y.spec.ts`, `scripts/check-budget.ts` and `scripts/lighthouse.ts` all read it. Run `npm run build` first; the Lighthouse script uses Playwright's Chromium. When a page legitimately grows, raise its budget in the same PR and say why. Addendum 04 FE-021 has the reasoning.
 
 Lighthouse runs in CI only when performance-related files change: frontend source (except unit tests), public assets, sample content, build scripts, dependencies, Next/TypeScript configuration, the budget, Node version, or the CI/deploy workflow. Docs, backend, CMS and test-only PRs skip it; all other frontend checks still run. If the commit comparison fails, Lighthouse runs conservatively. A step summary says whether it ran and why.
 

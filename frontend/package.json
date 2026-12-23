@@ -6,6 +6,7 @@
     "dev": "node scripts/copy-snapshot-images.ts && node scripts/generate-share-images.ts && node scripts/render-diagrams.ts && node scripts/fetch-github-pinned.ts && node scripts/fetch-code-snippets.ts && next dev",
     "build": "node scripts/copy-snapshot-images.ts && node scripts/generate-share-images.ts && node scripts/render-diagrams.ts && node scripts/fetch-github-pinned.ts && node scripts/fetch-code-snippets.ts && next build && node scripts/create-cdn-config.ts",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint --error-on-warnings . && knip",
     "test": "node --test \"src/**/*.test.ts\"",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/**/*.test.ts\" --test-coverage-lines=97 --test-coverage-branches=95 --test-coverage-functions=95 \"src/**/*.test.ts\"",
     "test:e2e": "playwright test",
@@ -23,13 +24,18 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
     "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "mermaid": "12.4.1",
+    "knip": "6.57.0",
     "lighthouse": "13.7.0",
+    "mermaid": "12.4.1",
     "sharp": "0.35.6",
     "typescript": "7.0.2"
+  },
+  "knip": {
+    "entry": ["scripts/*.ts", "src/app/**/page.dev.tsx"]
   }
 }

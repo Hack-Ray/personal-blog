@@ -5,7 +5,7 @@ import type { ShikiTransformer } from "shiki/core";
 // CommonMark (FE-023, FE-024). cms/src/article-syntax.ts is a copy, so the preview
 // renders them like the site.
 
-export const escapeHtml = (s: string) =>
+const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // GitHub alert kinds, with Octicons (MIT) icon paths; globals.css colours each callout-<kind>.
