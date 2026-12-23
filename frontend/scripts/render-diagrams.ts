@@ -19,6 +19,7 @@ const collect = (markdown: string, where: string) => {
 };
 for (const a of articles) if (a.state === "published") collect(a.markdown, `articles/${a.docId}.json (${a.title})`);
 collect(profile.intro, "profile.json");
+if (profile.now) collect(profile.now.text, "profile.json");
 
 if (process.argv.includes("--needs-browser")) {
   console.log(sources.size > 0);

@@ -85,7 +85,7 @@
   - Markdown 以 `images/<id>` 引用，與 Snapshot 路徑相同；編輯器預覽由 `/api/images/<id>` 載入。
   - 引用是 Markdown parser 找出的圖片 token（行內或參考式），且 href 以 `images/` 開頭。code span、code block 內的文字、一般連結與 HTML `<img>` 都不算引用。後端（GC、Exporter）與前端（Snapshot 檢查）以同一份測試資料 `frontend/test-fixtures/image-refs.json` 確保規則一致。
   - `images.unreferenced_since`：上傳時為上傳時間；草稿每次寫入時，被引用的圖片設為 NULL；GC 時不再被引用者記下開始時間。距今滿 7 天才刪除。
-  - 有效引用：所有 Working Draft、Draft Snapshot（BE-008）、保留中的 Published Version（BE-011）與關於頁的自我介紹和頭像（BE-017）。待刪除文章的草稿與版本仍在，因此圖片在 30 天內受保護。
+  - 有效引用：所有 Working Draft、Draft Snapshot（BE-008）、保留中的 Published Version（BE-011）與關於頁的自我介紹、「最近在做的事」和頭像（BE-017）。待刪除文章的草稿與版本仍在，因此圖片在 30 天內受保護。
   - GC 在交易中以 SHARE 鎖鎖住 `working_drafts`、`draft_snapshots`、`published_versions` 與 `profile`，掃描與刪除之間無法新增引用。
   - GC 由 `python -m blog.maintenance` 執行（PUB-005）；可重複執行。
   - Exporter 只匯出已匯出文章所引用的圖片；引用的圖片不存在時整次匯出失敗、不寫入。
@@ -215,9 +215,10 @@
   - `GET /api/profile` 回傳 `{revision, content, updated_at}`；`PUT /api/profile` 帶 `{revision, content}`，鎖定該列後比對 revision，成功時 revision +1，不符時回 409 與 `current_revision`（與 BE-002 相同的形狀）。和其他 `/api/*` 一樣需要登入。
   - API 以 Pydantic 驗證：字串去除前後空白；名字、連結名稱、經歷職稱、作品名稱、作品 tag 不可空白；網址必須是 `https://` 或 `mailto:` 開頭；長度上限為名字 100、標語與單行欄位 200、說明 2000、自我介紹 20000 字，每個清單最多 50 項，每個作品最多 20 個 tag。不合法回 422。
   - Exporter 在同一交易中讀取 profile，寫成 Snapshot 根目錄的 `profile.json`，鍵的順序固定。`profile.json` 是 Snapshot 路徑之一（BE-004），所以只修改介紹也會產生新的 release commit。
-  - 自我介紹引用的 `images/` 圖片一起匯出，並算作圖片 GC 的有效引用（BE-007）；儲存時清除這些圖片的 `unreferenced_since`。
+  - 自我介紹與「最近在做的事」引用的 `images/` 圖片一起匯出，並算作圖片 GC 的有效引用（BE-007）；儲存時清除這些圖片的 `unreferenced_since`。
   - `schema_version` 為 1；沒有 `profile.json` 的 Snapshot，前端使用預設內容。
   - 網站名稱與簡介（Addendum 04 FE-009）存在同一列的 `content.site`，形狀為 `{title, description}`：名稱不可空白、上限 100 字，簡介可空白、上限 300 字。沒有 `site` 鍵的資料，讀取時由 Pydantic 預設為 `{title: "Personal Blog", description: ""}`。`PUT` 省略 `site` 時同樣存成預設值。`profile.json` 中 `site` 排在最後，其他鍵的順序不變。頁尾文字 `site.footer`（FE-010）可空白、上限 200 字，沒有此鍵的資料讀取時預設為空字串。網站別名 `site.aliases`（FE-009）是最多 10 個、每個上限 100 字的清單，沒有此鍵時為空清單。
+  - 「最近在做的事」是 `content.now`，形狀為 `{text, updated_at}`，沒有內容時沒有這個鍵。`text` 上限 5000 字，網址與圖片規則和自我介紹相同。`updated_at` 由後端在 `text` 改變時設定，忽略 client 送來的值，所以改其他欄位不會讓它看起來是新的。
 - **Consequences**：
   - 關於頁沒有版本或快照紀錄；儲存即覆蓋，上線的版本以內容 repo 的 commit 歷史為準。
 
