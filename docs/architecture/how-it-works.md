@@ -193,7 +193,7 @@ sequenceDiagram
    - EXPORTED、PUSH_FAILED：`GitHubRepository.publish` 以 `force: false` 把分支 fast-forward 到這個 commit；分支已在該 commit 時直接成功，HEAD 不是它的 parent 時拒絕。成功 PUSHED；失敗 PUSH_FAILED，`detail` 存 GitHub 的錯誤訊息。
    - PUSHED、DISPATCH_FAILED、FAILED：沒有 deployer 直接 DISPATCH_FAILED。否則 `POST /repos/{DEPLOY_REPO}/actions/workflows/{DEPLOY_WORKFLOW}/dispatches`，`ref` 為 `DEPLOY_REF`，`inputs.content_sha` 為 commit。成功 DISPATCHED，重設 `dispatched_at`，清掉 `run_url`，**刻意保留** `run_id`。
 
-**狀態追蹤**（`refresh_in_flight`，`POST /api/releases/refresh`）：
+**狀態追蹤**（`refresh_in_flight`，由 `POST /api/releases/refresh` 與文章列表的 `GET /api/system-status` 呼叫）：
 
 - 先把 DISPATCHED／BUILDING 的 Release 讀成 frozen `_InFlight` 後 commit，呼叫 GitHub 時不佔用資料庫連線。
 - `_check`：BUILDING 且有 `run_id` 直接取 run。否則 `find_run` 列出 `dispatched_at − 5 分鐘` 之後的 `workflow_dispatch` runs，找第一個 `display_title == "Deploy content <sha>"` 且 id 大於已存 `run_id` 的。dispatch 後 30 分鐘還找不到改 FAILED。GitHub 回錯只更新 `detail`。
@@ -345,7 +345,7 @@ stateDiagram-v2
 
 ### 3.6 背景維護、備份與資料保留
 
-CMS 執行期間有兩個背景執行緒：每日備份（下面「備份與還原」）與執行「更新網站」的 `release_jobs.py` worker。到期的清理沒有常駐排程。`backend/scripts/start.sh` 每次啟動依序執行：
+CMS 執行期間有執行「更新網站」的 `release_jobs.py` worker；`BACKUP_EVERY_HOURS` 大於 0 時（本機預設 24，雲端預設 0），另有每日備份的執行緒（下面「備份與還原」）。CMS 程式本身不會定時清理到期的資料。`backend/scripts/start.sh` 每次啟動依序執行：
 
 1. 檢查 `.env`；8000 埠上已有 CMS（`blog.api:app`）時先停掉它，被其他程式佔用時中止（`lib.sh` 的 `stop_cms`）；`docker compose up -d --wait`（Postgres 16，只綁 `127.0.0.1:5432`）。
 2. `backup.sh`。備份失敗**而且**有待執行的 migration 時中止。
@@ -494,7 +494,7 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 4. **Snapshot 契約跨三個專案。** 匯出由 `exporter.render_snapshot` 寫，網站由 `parse.ts` 讀，後端測試用 `check-snapshot.ts` 當契約測試。`test_snapshot_schema.py` 把同一批壞掉的檔案交給 `snapshot.schema.json` 與 `parse.ts`，兩邊要一起接受或拒絕。改欄位要三邊一起改（見第 4 節）。
 5. **手寫鏡像要一起改**：
    - `cms/src/preview.ts` 對 `frontend/src/content/markdown.ts`（沒有測試確認兩者輸出相同）。
-   - `cms/src/url-policy.ts` 對 `frontend/src/content/url-policy.ts`（有逐字相等的測試）。
+   - `cms/src/url-policy.ts` 對 `frontend/src/content/url-policy.ts`（有測試確認開頭註解以外逐字相等）。
    - 圖片引用：`images.refs`、`imagePaths`、`cover.ts`，共用 `image-refs.json`。
    - `DEFAULT_PROFILE`／`DEFAULT_SITE`：`parse.ts` 對 `profile.py`。
    - Release 狀態清單：`release.py` 對 `releases.tsx`。
