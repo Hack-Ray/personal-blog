@@ -87,7 +87,7 @@ test("pinned repos: non-github urls are rejected", () => {
 
 test("pinned repos: malformed nodes throw", () => {
   assert.throws(() => parsePinnedResponse(response(null), "octocat"));
-  assert.throws(() => parsePinnedResponse(response(node({ stargazerCount: "3" })), "octocat"));
+  for (const stargazerCount of ["3", -1, 1.5]) assert.throws(() => parsePinnedResponse(response(node({ stargazerCount })), "octocat"));
   assert.throws(() => parsePinnedResponse(response(node({ pushedAt: "yesterday" })), "octocat"), /push time/);
   assert.throws(() => parsePinnedResponse(response(node({ languages: { edges: [] } })), "octocat"), /languages/);
   assert.throws(() => parsePinnedResponse(response(node({ languages: { totalSize: 1, edges: [{ size: 1 }] } })), "octocat"), /languages/);

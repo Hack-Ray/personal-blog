@@ -38,6 +38,13 @@
     ]
   },
   {
+    "name": "scheme written with a hexadecimal entity",
+    "markdown": "[x](&#x6A;avascript:alert(1)) [y](&#x68;ttps://x.dev)",
+    "blocked": [
+      "&#x6A;avascript:alert(1)"
+    ]
+  },
+  {
     "name": "data: and vbscript: links",
     "markdown": "[a](data:text/html,x) [b](vbscript:x)",
     "blocked": [

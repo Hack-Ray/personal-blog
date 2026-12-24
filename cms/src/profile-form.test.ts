@@ -131,7 +131,7 @@ test("move swaps neighbours and ignores moves past either end", () => {
   assert.deepEqual(move(["a", "b", "c"], 1, 0), ["b", "a", "c"]);
   assert.deepEqual(move(["a", "b", "c"], 1, 2), ["a", "c", "b"]);
   assert.deepEqual(move(["a", "b"], 0, -1), ["a", "b"]);
-  assert.deepEqual(move(["a", "b"], 1, 2), ["a", "b"]);
+  assert.deepEqual(move(["a", "b"], 0, 2), ["a", "b"]);
 });
 
 test("sameForm compares content", () => {

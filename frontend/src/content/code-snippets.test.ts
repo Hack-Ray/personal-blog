@@ -26,6 +26,7 @@ test("snippets are found wherever the site renders one: in lists, callouts and f
 test("other links to GitHub stay links", () => {
   for (const md of [
     `see ${FILE}#L3`,
+    `${FILE}#L3 is the code`,
     `[the code](${FILE}#L3)`,
     FILE,
     `https://github.com/me/repo/blob/${COMMIT}/../main/a.py#L3`,
