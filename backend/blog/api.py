@@ -12,7 +12,24 @@ from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from blog import analytics, articles, audit, auth, backups, cloudflare_access, config, images, infra, logs, profile, release, release_jobs, system_status, taxa
+from blog import (
+    analytics,
+    articles,
+    audit,
+    auth,
+    backups,
+    body_limit,
+    cloudflare_access,
+    config,
+    images,
+    infra,
+    logs,
+    profile,
+    release,
+    release_jobs,
+    system_status,
+    taxa,
+)
 from blog.db import SessionLocal, get_session
 from blog.models import Article, ArticleState, Profile, PublishedVersion, ReleaseStatus, WorkingDraft
 
@@ -38,8 +55,11 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Personal Blog CMS", lifespan=lifespan, **docs)
 
 MAX_REVIEW = timedelta(days=366)
-PUBLIC_API = {"/api/session"}
+PUBLIC_API = frozenset({"/api/session"})
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+# Added first, so it runs last: a request without a sign-in is refused before its body is read.
+app.add_middleware(body_limit.BodyLimit, open_paths=PUBLIC_API)
 
 
 def _signed_in(token: str | None) -> bool:
