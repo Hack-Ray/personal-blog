@@ -180,13 +180,13 @@ sequenceDiagram
 **步驟細節**：
 
 1. `release_jobs.submit` 先用 `release.repo_from_env()` 確認發布設定（否則 409），建立 queued 工作並回 202。背景 worker（`release_jobs.run_once`，每秒查一次，有工作才取鎖）再呼叫 `release.create`。`deployer_from_env()` 在 `CMS_GITHUB_TOKEN` 與 `DEPLOY_REPO` 都設定時才回傳 `GitHubActions`，否則為 None。舊的同步路由 `POST /api/releases` 與 `/retry` 已移除。
-2. `exclusive()` 用獨立連線取 `pg_try_advisory_lock`，拿不到丟 `ReleaseBusy`（409）。retry 用同一把鎖。
+2. `exclusive()` 用獨立連線取 `pg_try_advisory_lock`，拿不到丟 `ReleaseBusy`，工作標為 failed。retry 用同一把鎖。
 3. 冷卻：距離上一個 Release 不到 30 秒時拒絕。
 4. `GitHubRepository.prepare(latest)`（`content_repository.py`）：
    - 讀內容分支的 HEAD 與整棵 tree。有上一個 Release 時，HEAD 必須是它的 commit（它還沒 push 時也可以是它的 parent），否則丟 `ExportError`「another CMS may be in use」。沒有 Release 而遠端已有非空的 Snapshot 時拒絕，要先還原資料庫或執行 `adopt`；空的 Snapshot（只有沒列任何文章的 `manifest.json`）可以直接取代。
    - 在 REPEATABLE READ 交易中 `exporter.render_snapshot`：每篇 published 文章取最新版本（`DISTINCT ON`），輸出 `articles/<doc_id>.json`；加上 `profile.json`；`manifest.json` 為 `{schema_version: 1, release_id, created_at, articles: [{doc_id, version, slug?, redirect_from?}], archived_articles: [{doc_id, slug?, redirect_from?}]}`。`slug` 是目前的 slug，`redirect_from` 是 `article_urls` 中目前網址以外的片段，沒有時兩個 key 都省略。被引用的圖缺檔時丟 `ExportError`。
    - 檔案集合與 blob 雜湊只差在 manifest 的 `release_id`／`created_at` 時回傳 None（沒有變更）。否則只上傳遠端沒有的 blob（圖片 id 是內容雜湊，已有的不重傳），以 `base_tree` 建 tree，刪掉多餘的 Snapshot 檔，建立 parent 為 HEAD 的 commit。分支這時還不動。上次 crash 留下、沒有 Release 列的 commit 不會被發布；這次以同一個 parent 重新建立。
-5. 回傳 None：回傳 `{release: null}`，CMS 顯示「已發布的內容沒有變更」。
+5. 回傳 None：工作標為 completed、`release_id` 為 null，CMS 顯示「已發布的內容沒有變更」。
 6. 否則 `record_export` 先取得 slug 鎖（`articles.lock_slugs`，`set_slug` 也取同一把，直到 commit），再新增 `Release(EXPORTED)` 與 `release_articles`，並依 manifest 把每篇已發布與封存文章這次的網址片段寫進 `article_urls`（已存在就略過；這次 release 後來失敗也只是多一個轉址頁），把較舊、未終結、可重試的 Release 改成 SUPERSEDED，commit，進入 `_advance`。
 7. `_advance` 從目前狀態往下推：
    - EXPORTED、PUSH_FAILED：`GitHubRepository.publish` 以 `force: false` 把分支 fast-forward 到這個 commit；分支已在該 commit 時直接成功，HEAD 不是它的 parent 時拒絕。成功 PUSHED；失敗 PUSH_FAILED，`detail` 存 GitHub 的錯誤訊息。
