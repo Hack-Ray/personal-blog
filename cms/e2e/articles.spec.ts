@@ -413,7 +413,7 @@ test("a double click publishes once, and a refused publish says why and keeps th
   await page.route("**/publish", (route) => route.fulfill({ status: 422, json: { detail: "images not found" } }));
   await markdown(page).fill("第二版");
   await publish(page).click();
-  await expect(page.getByText("沒有發布：images not found")).toBeVisible();
+  await expect(page.getByText("發布失敗，或沒有收到結果：images not found")).toBeVisible();
   await expect(page.getByText("已發布第 1 版")).toBeHidden();
   await expect(status(page)).toHaveText("已儲存");
   const doc = `/api/articles/${url.split("/").at(-1)}`;

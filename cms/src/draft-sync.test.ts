@@ -190,7 +190,7 @@ test("text typed before a refused publish is saved afterwards", async () => {
   sync.edit(content("typed just before"));
   assert.equal(await sync.publish(), undefined);
   assert.deepEqual(sync.status, { kind: "error", message: "images not found" });
-  while (server.calls.length === 0) await new Promise((r) => setTimeout(r, 1));
+  for (let i = 0; i < 500 && server.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 1));
   await server.releaseAll();
   assert.equal(server.stored(), "typed just before");
   assert.equal(sync.status.kind, "saved");
@@ -203,7 +203,7 @@ test("text typed before a publish that failed on the network is saved later", as
   sync.edit(content("typed just before"));
   assert.equal(await sync.publish(), undefined);
   assert.equal(sync.status.kind, "error");
-  while (server.calls.length === 0) await new Promise((r) => setTimeout(r, 1));
+  for (let i = 0; i < 500 && server.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 1));
   await server.releaseAll();
   assert.equal(server.stored(), "typed just before");
   assert.equal(sync.status.kind, "saved");
@@ -327,7 +327,7 @@ test("a save that fails on the network is retried until it succeeds", async () =
   await sync.flush();
   assert.equal(sync.status.kind, "error");
   // The retries run on timers; wait for the one that reaches the server.
-  while (server.calls.length === 0) await new Promise((r) => setTimeout(r, 1));
+  for (let i = 0; i < 500 && server.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 1));
   await server.releaseAll();
   assert.equal(server.stored(), "typed offline");
   assert.equal(sync.status.kind, "saved");

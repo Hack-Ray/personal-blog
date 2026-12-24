@@ -357,7 +357,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
         </p>
       )}
       {notice && <p className="banner ok">{notice}</p>}
-      {publishError && <p className="banner">沒有發布：{publishError}</p>}
+      {publishError && <p className="banner">發布失敗，或沒有收到結果：{publishError}。重新載入這一頁可以確認有沒有發布。</p>}
       <div className="meta-fields">
         <Field label="標題">
           <input value={content.title} onChange={(e) => update({ ...content, title: e.target.value })} />

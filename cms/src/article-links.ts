@@ -1,5 +1,6 @@
+import { Marked, type Token } from "marked";
 import type { ArticleState, ArticleSummary } from "./api.ts";
-import { walkArticle } from "./article-syntax.ts";
+import { articleSyntax } from "./article-syntax.ts";
 import { allowedLink } from "./url-policy.ts";
 
 const DOC_ID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
@@ -24,11 +25,13 @@ function postSegment(href: string): { segment: string; ownSite: boolean } | unde
 /** Links in the Markdown to pages of this site's articles, with the article each names. */
 function postLinks(markdown: string): { href: string; segment: string; ownSite: boolean }[] {
   const links = new Map<string, { href: string; segment: string; ownSite: boolean }>();
-  walkArticle(markdown, (token) => {
+  const walkTokens = (token: Token) => {
     if (token.type !== "link") return;
     const target = postSegment(token.href);
     if (target) links.set(token.href, { href: token.href, ...target });
-  });
+  };
+  // Parsed, not only lexed: footnotes join the other tokens in the parse step.
+  new Marked(articleSyntax(), { walkTokens }).parse(markdown);
   return [...links.values()];
 }
 

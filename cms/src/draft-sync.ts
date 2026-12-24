@@ -9,6 +9,8 @@ export type SyncStatus =
   | { kind: "conflict"; currentRevision: number }
   | { kind: "error"; message: string };
 
+const MAX_UNANSWERED = 50;
+
 /**
  * Keeps one article's Working Draft in sync with the server (ART-021).
  * Every request goes through one queue, so each carries the revision the
@@ -150,7 +152,9 @@ export class DraftSync {
   }
 
   private unsure(e: unknown, sent: DraftContent): void {
-    if ((!(e instanceof ApiError) || e.status >= 500) && !this.unanswered.includes(sent)) this.unanswered.push(sent);
+    if ((e instanceof ApiError && e.status < 500) || this.unanswered.includes(sent)) return;
+    this.unanswered.push(sent);
+    if (this.unanswered.length > MAX_UNANSWERED) this.unanswered.shift(); // each is a copy of the whole article
   }
 
   /** A stale-revision answer after a save whose answer was lost is no
@@ -191,7 +195,7 @@ export class DraftSync {
           this.unsure(e, sent);
           this.fail(e);
           // Publishing cancelled the autosave, so an edit it was to send still has to be saved.
-          if (this.dirty) this.flushIn(this.debounceMs);
+          if (this.dirty && !this.closed) this.flushIn(this.debounceMs);
           return undefined;
         }
       }
