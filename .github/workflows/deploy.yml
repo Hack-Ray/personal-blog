@@ -65,7 +65,9 @@ jobs:
     if: ${{ !cancelled() && needs.site-changes.outputs.changed != 'false' }}
     # The image ci.yml builds and tests the site on; sharp is a native dependency.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # A job stopped at its own limit ends as "cancelled", which deploy-alert.yml and the CMS read as replaced by a
+    # newer run. A step stopped at its limit fails, so the slow steps have limits that end them first.
+    timeout-minutes: 75
     # One build and one deploy at a time; a newer queued job replaces an older
     # queued one and a running job finishes (Baseline 9.2). Set per job, not
     # per run, so a run that skips them never cancels a queued release.
@@ -123,9 +125,11 @@ jobs:
 
       # The share images' CJK titles need a font; the runner image's fonts vary, so install Noto once.
       - name: Install a CJK font
+        timeout-minutes: 25
         run: fc-list | grep -q 'Noto Sans CJK' || { sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk; }
 
       - run: npm ci
+        timeout-minutes: 10
         working-directory: frontend
 
       # The build renders Mermaid diagrams in Chromium (FE-023). The same parser
@@ -148,10 +152,12 @@ jobs:
       - if: steps.diagrams.outputs.needed == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: frontend
         run: npx playwright install chromium
+        timeout-minutes: 10
 
       # Building also validates the snapshot: a missing article file, a version
       # mismatch or a missing image fails here and nothing is deployed.
       - run: npm run build
+        timeout-minutes: 20
         working-directory: frontend
         env:
           SITE_DATA_DIR: ${{ github.workspace }}/site-data

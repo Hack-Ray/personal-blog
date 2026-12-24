@@ -31,7 +31,7 @@ jobs:
           status=$(echo "$headers" | head -1 | cut -d' ' -f2)
           expiry=$(echo "$headers" | sed -n 's/^github-authentication-token-expiration: //Ip')
           # No answer or a GitHub outage says nothing about the token.
-          if [[ ! "$status" =~ ^[1-4] ]]; then echo "::error::GitHub did not answer (HTTP ${status:-none})."; exit 1; fi
+          if [[ "$status" =~ ^(|429|5..)$ ]]; then echo "::error::No usable answer from GitHub (HTTP ${status:-none})."; exit 1; fi
           if [ "$status" != 200 ]; then
             problem="CONTENT_REPO_TOKEN 無法讀取內容 repo（HTTP $status），部署會失敗"
           elif [ -n "$expiry" ]; then

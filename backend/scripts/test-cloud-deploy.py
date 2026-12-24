@@ -580,6 +580,7 @@ class WorkflowTest(unittest.TestCase):
             ("HTTP/2 200\ngithub-authentication-token-expiration: 2020-01-01 00:00:00 UTC", 0, True),
             ("HTTP/2 401", 0, True),
             ("HTTP/2 404", 0, True),
+            ("HTTP/2 429", 1, False),
             ("HTTP/2 503", 1, False),
             ("", 1, False),
         ):
