@@ -123,7 +123,8 @@ export function articleSyntax(): MarkedExtension {
       {
         name: "footnoteDef",
         level: "block",
-        start: (src) => src.match(/^ {0,3}\[\^[^\]\s]+\]:/m)?.index,
+        // Only matters inside the paragraph at hand; looking further makes a long article's time grow with its square.
+        start: (src) => src.slice(0, /\n[ \t]*\n/.exec(src)?.index).match(/^ {0,3}\[\^[^\]\s]+\]:/m)?.index,
         tokenizer(src) {
           const m = FOOTNOTE_DEF.exec(src);
           if (!m) return undefined;

@@ -1,11 +1,17 @@
-const CODE_BLOCK = /```[\s\S]*?```/g;
+const CODE_BLOCK = /(`{3,}|~{3,})[\s\S]*?\1/g;
+const CODE_SPAN = /(?<!`)(`{1,2})(?!`)([^\n]*?[^`\n])\1(?!`)/g;
 
-/** Markdown reduced to its readable text, without code or image syntax. */
+/** Markdown reduced to its readable text, without code blocks or image syntax. */
 export function plainText(markdown: string): string {
+  // Inline code is set aside, because its characters are not syntax: `SITE_DATA_DIR`, `Promise<T>`.
+  // Articles cannot contain NUL, so it marks the places.
+  const spans: string[] = [];
   return markdown
     .replace(CODE_BLOCK, " ")
+    .replace(CODE_SPAN, (_, _ticks, code: string) => `\0${spans.push(code) - 1}\0`)
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/^[ \t]*(?:>[ \t]*)+\[![a-z]+\][ \t]*$/gim, " ")
+    .replace(/^[ \t]*(?:>[ \t]?)+/gm, "")
     .replace(/\[\^[^\]\s]+\]:?/g, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     // Autolinks keep their address; anything else shaped like a tag is dropped.
@@ -13,7 +19,14 @@ export function plainText(markdown: string): string {
     .replace(/<\/?[a-z][a-z0-9-]*(?:\s[^>]*)?\/?>/gi, " ")
     .replace(/^#+\s+/gm, "")
     .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, "")
-    .replace(/[*_`>~]/g, "")
+    // Only what works as emphasis: my_function, "5 * 3" and "1~3" keep their characters.
+    .replace(/(~~?)(?=[^\s~])([^~\n]*[^\s~])\1(?!~)/g, "$2")
+    .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "")
+    .replace(/(?<!\s)\*+|\*+(?!\s)/g, "")
+    .replace(/`/g, "")
+    .split("\0")
+    .map((part, i) => (i % 2 === 1 ? spans[Number(part)] : part))
+    .join("")
     .replace(/\s+/g, " ")
     .trim();
 }
