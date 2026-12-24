@@ -7,21 +7,38 @@ from markdown_it.rules_block import StateBlock
 from markdown_it.rules_core import StateCore
 
 # The same rule as FOOTNOTE_DEF in frontend/src/content/article-syntax.ts.
-_FOOTNOTE = re.compile(r"[ ]{0,3}\[\^[^\]\s]+\]:([^\n]*(?:\n(?:[ \t]*\n)*(?: {4}|\t)[^\n]*)*)")
+_FIRST_LINE = re.compile(r" {0,3}\[\^[^\]\s]+\]:(.*)")
+_INDENT = re.compile(r" {4}|\t")
 _NOTES = "footnotes"
+
+
+def _line(state: StateBlock, n: int) -> str:
+    line = state.getLines(n, n + 1, state.blkIndent, False)
+    if not state.blkIndent:
+        return line
+    # The list around it took part of a tab, and what is left must still count as an indent.
+    text = line.lstrip(" \t")
+    return line[: len(line) - len(text)].replace("\t", "    ") + text
 
 
 def _footnote(state: StateBlock, start: int, end: int, silent: bool) -> bool:
     if state.is_code_block(start) or not state.src.startswith("[^", state.bMarks[start] + state.tShift[start]):
         return False
-    note = _FOOTNOTE.match(state.getLines(start, end, state.blkIndent, False))
-    if note is None:
+    first = _FIRST_LINE.match(_line(state, start))
+    if first is None:
         return False
-    if not silent:
-        first, *rest = note[1].split("\n")
-        text = "\n".join([first.strip(), *(re.sub(r"^(?: {4}|\t)", "", line) for line in rest)])
-        state.env.setdefault(_NOTES, []).append(text)
-        state.line = start + len(rest) + 1
+    if silent:
+        return True
+    note = [first[1].strip()]
+    state.line = start + 1
+    for n in range(start + 1, end):
+        line = _line(state, n)
+        if _INDENT.match(line):
+            note += [""] * (n - state.line) + [_INDENT.sub("", line, count=1)]
+            state.line = n + 1
+        elif line.strip(" \t"):
+            break
+    state.env.setdefault(_NOTES, []).append("\n".join(note))
     return True
 
 

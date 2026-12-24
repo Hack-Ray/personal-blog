@@ -527,7 +527,7 @@ test("the author's excerpt and cover win over the ones derived from the Markdown
       images: ["first.webp", "cover.webp"],
       files: {
         [A]: articleFile(A, { markdown: `Opening text\n\n![](images/first.webp) ![](${IMG})`, excerpt: "Short", cover: IMG }),
-        [B]: articleFile(B, { markdown: "Opening text\n\n![](images/first.webp)" }),
+        [B]: articleFile(B, { markdown: `Opening text[^1]\n\n[^1]: ![](${IMG})\n\n![](images/first.webp)` }),
       },
     }),
   );

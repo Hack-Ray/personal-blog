@@ -130,5 +130,19 @@
     "name": "footnote inside a fenced code block",
     "markdown": "```md\n[^1]: ![](images/ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb.webp)\n```",
     "refs": []
+  },
+  {
+    "name": "footnote indented with tabs in a list",
+    "markdown": "- 字[^1]\n\n\t[^1]: 說明\n\n\t\t![](images/ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb.webp)",
+    "refs": [
+      "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb.webp"
+    ]
+  },
+  {
+    "name": "footnote after blank lines in a footnote's text",
+    "markdown": "字[^1][^2]\n\n[^1]: 說明\n\n\n    第二段\n\n[^2]: ![](images/ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb.webp)",
+    "refs": [
+      "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb.webp"
+    ]
   }
 ]

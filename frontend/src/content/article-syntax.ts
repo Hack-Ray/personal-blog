@@ -266,18 +266,20 @@ export function codeSnippet(paragraph: Token[]): CodeSnippet | undefined {
 
 export const isMermaid = (lang: string | undefined) => lang?.trim().split(/\s+/)[0]?.toLowerCase() === "mermaid";
 
-/** Visits every token of an article where it is written. A plain walkTokens skips the notes, and
- * without this syntax "[^1]: ![](x.png)" reads as the address of a link named "^1". */
+/** Visits every token of an article, the notes last, as the page shows them. A plain walkTokens skips
+ * the notes, and without this syntax "[^1]: ![](x.png)" reads as the address of a link named "^1". */
 export function walkArticle(markdown: string, visit: (token: Token) => void): void {
   const m = new Marked(articleSyntax());
+  const notes: Token[][] = [];
   const visitAll = (t: Token) => {
     visit(t);
-    if (t.type === "footnoteDef") m.walkTokens((t as FootnoteDef).content, visitAll);
+    if (t.type === "footnoteDef") notes.push((t as FootnoteDef).content);
   };
   m.walkTokens(m.lexer(markdown), visitAll);
+  for (const note of notes) m.walkTokens(note, visitAll);
 }
 
-/** The source of every Mermaid block, in document order. */
+/** The source of every Mermaid block. */
 export function mermaidSources(markdown: string): string[] {
   const found: string[] = [];
   walkArticle(markdown, (t) => {

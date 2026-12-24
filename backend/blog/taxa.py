@@ -115,7 +115,9 @@ def merge(session: Session, kind: Kind, source_slug: str, target_slug: str) -> N
     """Points every draft and Published Version at the target, then deletes the source."""
     if source_slug == target_slug:
         raise InvalidMerge("cannot merge a taxon into itself")
-    source, target = _get(session, kind, source_slug), _get(session, kind, target_slug)
+    # In the order in which a save locks its tags, so neither waits for the other.
+    rows = {slug: _get(session, kind, slug) for slug in sorted((source_slug, target_slug))}
+    source, target = rows[source_slug], rows[target_slug]
     _invalidate_drafts(session, kind, source.id)
     if kind is Kind.TAGS:
         for table, key in ((working_draft_tags, "article_id"), (published_version_tags, "published_version_id")):
