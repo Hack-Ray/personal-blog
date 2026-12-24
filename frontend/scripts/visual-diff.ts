@@ -82,8 +82,7 @@ async function writeComparison(file: string, a: Buffer, b: Buffer, diff: ReturnT
 }
 
 const browser = await chromium.launch();
-const old = await screenshots(browser, before);
-const now = await screenshots(browser, after);
+const [old, now] = await Promise.all([screenshots(browser, before), screenshots(browser, after)]);
 await browser.close();
 if (now.size === 0) throw new Error(`no pages found in ${after}`);
 
@@ -96,6 +95,7 @@ for (const name of new Set([...old.keys(), ...now.keys()])) {
     rows.push(`| ${name} | ${b ? "新頁面" : "頁面不見了"} |`);
     continue;
   }
+  if (a.equals(b)) continue;
   const diff = pixelDiff(await bitmap(a), await bitmap(b));
   if (diff.changed === 0) continue;
   await writeComparison(join(report, `${name}.png`), a, b, diff);
