@@ -365,3 +365,22 @@ test("Escape that ends an input method's composition leaves the results open", a
   await box.press("Escape");
   await expect(preview).toBeHidden();
 });
+
+test("many results show 50 at a time, and a new query starts again", async ({ page }) => {
+  const articles = Array.from({ length: 101 }, (_, i) => article(`n${i}`, 2026, { title: `Needle ${i}` }));
+  await mockSearch(page, buildSearchAssets(content(...articles)), (route, json) => route.fulfill({ contentType: "application/json", body: json }));
+  await page.goto("search/?q=needle");
+  await expect(page.locator("main [role=status]")).toHaveText("101 篇符合");
+  const rows = page.locator("main .article-list li");
+  const more = page.getByRole("button", { name: "顯示更多" });
+  await expect(rows).toHaveCount(50);
+  await expect(more).toHaveText("顯示更多（還有 51 篇）");
+  await more.click();
+  await expect(rows).toHaveCount(100);
+  await more.click();
+  await expect(rows).toHaveCount(101);
+  await expect(more).toHaveCount(0);
+  await expect(rows.last().getByRole("link")).toBeFocused();
+  await page.getByRole("searchbox").first().fill("needl");
+  await expect(rows).toHaveCount(50);
+});
