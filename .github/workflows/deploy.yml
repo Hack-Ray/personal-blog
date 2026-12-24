@@ -44,6 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - id: diff
         env:
           BEFORE: ${{ github.event.before }}
@@ -84,6 +85,8 @@ jobs:
       index_now: ${{ steps.index-now.outputs.request }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - id: content-repo
         name: Validate content repository
@@ -109,6 +112,7 @@ jobs:
           ref: ${{ inputs.content_sha || env.CONTENT_BRANCH }}
           token: ${{ steps.content-token.outputs.token || secrets.CONTENT_REPO_TOKEN }}
           path: site-data
+          persist-credentials: false
 
       - id: content
         run: echo "sha=$(git -C site-data rev-parse HEAD)" >> "$GITHUB_OUTPUT"
