@@ -8,12 +8,13 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 from sqlalchemy import text
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from blog import analytics, articles, audit, auth, backups, cloudflare_access, config, images, infra, logs, profile, release, release_jobs, system_status, taxa
 from blog.db import SessionLocal, get_session
-from blog.models import Article, ArticleState, Profile, PublishedVersion, Release, ReleaseJob, ReleaseStatus, WorkingDraft
+from blog.models import Article, ArticleState, Profile, PublishedVersion, ReleaseStatus, WorkingDraft
 
 logs.configure(config.settings.log_format)
 log = logging.getLogger(__name__)
@@ -159,6 +160,18 @@ def _crashed(_request: Request, _exc: Exception) -> JSONResponse:
     )
 
 
+# Text with a NUL or half a surrogate pair, or a number past the column's range.
+# A 422 tells the author why; the editor would retry a 500 for ever.
+@app.exception_handler(DataError)
+@app.exception_handler(UnicodeEncodeError)
+def _not_storable(_request: Request, exc: DataError | UnicodeEncodeError) -> JSONResponse:
+    # The first line: PostgreSQL can add details that quote the text.
+    reason = str(exc.orig if isinstance(exc, DataError) else exc).partition("\n")[0]
+    # With the traceback, in case the fault is the CMS's own.
+    log.warning("refused a value the database cannot store: %s", reason, exc_info=exc)
+    return JSONResponse({"detail": f"the database cannot store this: {reason}"}, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
+
+
 @app.get("/healthz", include_in_schema=False)
 def healthz() -> dict[str, str]:
     with SessionLocal() as session:
@@ -171,7 +184,7 @@ Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", m
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
-class TaxonBody(BaseModel):
+class TaxonBody(BaseModel, from_attributes=True):
     slug: Slug
     name: Name
 
@@ -227,12 +240,12 @@ class DraftOut(BaseModel):
             state=d.article.state,
             revision=d.revision,
             title=d.title,
-            topic=TaxonBody(slug=d.topic.slug, name=d.topic.name),
-            tags=[TaxonBody(slug=t.slug, name=t.name) for t in d.tags],
+            topic=d.topic,
+            tags=d.tags,
             markdown=d.markdown,
             excerpt=d.excerpt,
             cover=d.cover,
-            series=TaxonBody(slug=d.series.slug, name=d.series.name) if d.series else None,
+            series=d.series,
             updated_at=d.updated_at,
         )
 
@@ -244,7 +257,7 @@ class PublishedOut(BaseModel):
     published_at: datetime
 
 
-class PublishedContentOut(BaseModel):
+class PublishedContentOut(BaseModel, from_attributes=True):
     version: int
     title: str
     topic: TaxonBody
@@ -253,19 +266,6 @@ class PublishedContentOut(BaseModel):
     excerpt: str
     cover: str | None
     series: TaxonBody | None
-
-    @classmethod
-    def of(cls, v: PublishedVersion) -> "PublishedContentOut":
-        return cls(
-            version=v.version,
-            title=v.title,
-            topic=TaxonBody(slug=v.topic.slug, name=v.topic.name),
-            tags=[TaxonBody(slug=t.slug, name=t.name) for t in v.tags],
-            markdown=v.markdown,
-            excerpt=v.excerpt,
-            cover=v.cover,
-            series=TaxonBody(slug=v.series.slug, name=v.series.name) if v.series else None,
-        )
 
 
 class ArticleOut(BaseModel):
@@ -287,8 +287,8 @@ class ArticleOut(BaseModel):
             slug=a.slug,
             state=a.state,
             title=a.draft.title,
-            topic=TaxonBody(slug=a.draft.topic.slug, name=a.draft.topic.name),
-            series=TaxonBody(slug=a.draft.series.slug, name=a.draft.series.name) if a.draft.series else None,
+            topic=a.draft.topic,
+            series=a.draft.series,
             pinned=a.pinned_at is not None,
             first_published_at=a.first_published_at,
             deleted_at=a.deleted_at,
@@ -417,7 +417,7 @@ def publish(doc_id: str, body: RevisedDraftBody, session: SessionDep) -> Publish
 def get_published(doc_id: str, session: SessionDep) -> PublishedContentOut | None:
     """The latest published version, null before the first publish."""
     version = articles.latest_published(session, doc_id)
-    return PublishedContentOut.of(version) if version else None
+    return PublishedContentOut.model_validate(version) if version else None
 
 
 class PinnedBody(BaseModel):
@@ -467,7 +467,7 @@ def purge(doc_id: str, session: SessionDep) -> None:
     articles.purge(session, doc_id)
 
 
-class SnapshotOut(BaseModel):
+class SnapshotOut(BaseModel, from_attributes=True):
     id: int
     revision: int
     markdown: str
@@ -480,7 +480,7 @@ class RestoreBody(BaseModel):
 
 @app.get("/api/articles/{doc_id}/snapshots")
 def list_snapshots(doc_id: str, session: SessionDep) -> list[SnapshotOut]:
-    return [SnapshotOut(id=s.id, revision=s.revision, markdown=s.markdown, created_at=s.created_at) for s in articles.list_snapshots(session, doc_id)]
+    return [SnapshotOut.model_validate(s) for s in articles.list_snapshots(session, doc_id)]
 
 
 @app.post("/api/articles/{doc_id}/snapshots/{snapshot_id}/restore")
@@ -491,7 +491,7 @@ def restore_snapshot(doc_id: str, snapshot_id: int, body: RestoreBody, session: 
         raise HTTPException(status.HTTP_404_NOT_FOUND, "snapshot not found") from e
 
 
-class ReleaseOut(BaseModel):
+class ReleaseOut(BaseModel, from_attributes=True):
     id: str
     content_commit: str
     status: ReleaseStatus
@@ -501,16 +501,12 @@ class ReleaseOut(BaseModel):
     updated_at: datetime
     dispatched_at: datetime | None
 
-    @classmethod
-    def of(cls, r: Release) -> "ReleaseOut":
-        return cls(**{f: getattr(r, f) for f in cls.model_fields})
-
 
 @app.post("/api/releases/refresh")
 def refresh_releases(session: SessionDep) -> list[ReleaseOut]:
     """Asks GitHub how the dispatched releases are doing, then lists them."""
     release.refresh_in_flight(session, release.deployer_from_env())
-    return [ReleaseOut.of(r) for r in release.recent(session)]
+    return [ReleaseOut.model_validate(r) for r in release.recent(session)]
 
 
 class ReleaseJobBody(BaseModel):
@@ -518,7 +514,7 @@ class ReleaseJobBody(BaseModel):
     release_id: str | None = None
 
 
-class ReleaseJobOut(BaseModel):
+class ReleaseJobOut(BaseModel, from_attributes=True):
     id: str
     action: str
     requested_release_id: str | None
@@ -528,22 +524,18 @@ class ReleaseJobOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    @classmethod
-    def of(cls, job: ReleaseJob) -> "ReleaseJobOut":
-        return cls(**{field: getattr(job, field) for field in cls.model_fields})
-
 
 @app.post("/api/release-jobs", status_code=status.HTTP_202_ACCEPTED)
 def create_release_job(body: ReleaseJobBody, session: SessionDep) -> ReleaseJobOut:
     try:
-        return ReleaseJobOut.of(release_jobs.submit(session, body.action, body.release_id))
+        return ReleaseJobOut.model_validate(release_jobs.submit(session, body.action, body.release_id))
     except release.ReleaseError as error:
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
 
 
 @app.get("/api/release-jobs")
 def list_release_jobs(session: SessionDep) -> list[ReleaseJobOut]:
-    return [ReleaseJobOut.of(job) for job in release_jobs.recent(session)]
+    return [ReleaseJobOut.model_validate(job) for job in release_jobs.recent(session)]
 
 
 class TokenOut(BaseModel):
@@ -570,7 +562,7 @@ def github_token() -> TokenOut:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e)) from e
 
 
-class IncidentOut(BaseModel):
+class IncidentOut(BaseModel, from_attributes=True):
     name: str
     url: str
 
@@ -586,7 +578,7 @@ def github_status() -> GitHubStatusOut:
         incidents = release.github_incidents()
     except release.ReleaseError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e)) from e
-    return GitHubStatusOut(incidents=[IncidentOut(name=i.name, url=i.url) for i in incidents])
+    return GitHubStatusOut(incidents=[IncidentOut.model_validate(i) for i in incidents])
 
 
 class SourceStatusOut(BaseModel, from_attributes=True):
@@ -653,11 +645,15 @@ class SyncBody(BaseModel):
     force: bool = False
 
 
+def _check_range(days: int) -> None:
+    if days not in analytics.RANGES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"days must be one of {', '.join(map(str, analytics.RANGES))}")
+
+
 @app.get("/api/analytics")
 def get_analytics(session: SessionDep, days: int = 28) -> AnalyticsOut:
     """Stored traffic and search data for the last `days` UTC days; never calls Cloudflare or Google."""
-    if days not in analytics.RANGES:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"days must be one of {', '.join(map(str, analytics.RANGES))}")
+    _check_range(days)
     return AnalyticsOut.model_validate(analytics.report(session, days, datetime.now(UTC)))
 
 
@@ -700,8 +696,7 @@ class InfrastructureOut(BaseModel, from_attributes=True):
 @app.get("/api/infrastructure")
 def get_infrastructure(days: int = 28, refresh: bool = False) -> InfrastructureOut:
     """The CMS host's CloudWatch metrics and its backup bucket, cached for a few minutes."""
-    if days not in analytics.RANGES:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"days must be one of {', '.join(map(str, analytics.RANGES))}")
+    _check_range(days)
     return InfrastructureOut.model_validate(infra.report(days, datetime.now(UTC), refresh))
 
 
@@ -815,7 +810,7 @@ def save_profile(body: ProfileBody, session: SessionDep) -> ProfileOut:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from e
 
 
-class TaxonUsageOut(BaseModel):
+class TaxonUsageOut(BaseModel, from_attributes=True):
     slug: str
     name: str
     articles: int
@@ -837,7 +832,7 @@ def _taxon_not_found(_, exc: taxa.TaxonNotFound) -> JSONResponse:
 
 @app.get("/api/taxa")
 def list_taxa(session: SessionDep) -> dict[taxa.Kind, list[TaxonUsageOut]]:
-    return {kind: [TaxonUsageOut(**vars(u)) for u in taxa.usage(session, kind)] for kind in taxa.Kind}
+    return {kind: [TaxonUsageOut.model_validate(u) for u in taxa.usage(session, kind)] for kind in taxa.Kind}
 
 
 @app.put("/api/taxa/{kind}/{slug}", status_code=status.HTTP_204_NO_CONTENT)

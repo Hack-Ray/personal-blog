@@ -206,3 +206,10 @@ def test_frontend_parses_the_exported_profile_and_falls_back_to_the_seed(client,
     assert parsed_now["updatedAt"][:19] == now["updated_at"][:19]
     (repo / "profile.json").unlink()
     assert parsed() == SEED
+
+
+def test_text_the_database_cannot_store_is_refused_in_one_line(client):
+    p = client.get("/api/profile").json()
+    r = client.put("/api/profile", json={"revision": p["revision"], "content": p["content"] | {"intro": "secret draft\0"}})
+    assert r.status_code == 422
+    assert "\n" not in r.json()["detail"] and "secret draft" not in r.json()["detail"]

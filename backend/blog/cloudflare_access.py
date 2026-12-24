@@ -50,9 +50,10 @@ def verify(token: str | None) -> Identity:
             leeway=LEEWAY,
             options={"require": ["exp", "iat", "aud", "iss"]},
         )
-    # A key set that is unreachable, not JSON, or without usable keys is
+    # A key set that is unreachable (OSError when the connection breaks while
+    # it is read), not JSON, or without usable keys is
     # Cloudflare's side failing, not a bad token.
-    except (jwt.PyJWKClientConnectionError, jwt.PyJWKSetError, ValueError) as e:
+    except (jwt.PyJWKClientConnectionError, jwt.PyJWKSetError, OSError, ValueError) as e:
         raise KeysUnavailable(str(e)) from e
     except (jwt.PyJWKClientError, jwt.InvalidTokenError) as e:
         raise Refused(str(e)) from e

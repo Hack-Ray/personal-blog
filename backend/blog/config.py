@@ -29,7 +29,7 @@ class CloudflareAccess:
     emails: frozenset[str]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Settings:
     env: str
     database_url: str = field(repr=False)
@@ -48,28 +48,28 @@ class Settings:
     github_api_url: str
     github_status_url: str
     cms_dist: Path
-    content_repo: str | None = None
-    content_branch: str = "main"
-    github_auth: str = "token"
-    github_app_id: str | None = None
-    github_installation_id: str | None = None
-    github_private_key_file: Path | None = field(default=None, repr=False)
-    github_timeout: float = 30
-    cloudflare_api_token: str | None = field(default=None, repr=False)
-    cloudflare_zone_id: str | None = None
-    cloudflare_api_url: str = "https://api.cloudflare.com/client/v4"
-    gsc_site_url: str | None = None
-    gsc_credentials_file: Path | None = field(default=None, repr=False)
-    gsc_api_url: str = "https://www.googleapis.com"
-    backup_every_hours: int = 0
+    content_repo: str | None
+    content_branch: str
+    github_auth: str
+    github_app_id: str | None
+    github_installation_id: str | None
+    github_private_key_file: Path | None = field(repr=False)
+    github_timeout: float
+    cloudflare_api_token: str | None = field(repr=False)
+    cloudflare_zone_id: str | None
+    cloudflare_api_url: str
+    gsc_site_url: str | None
+    gsc_credentials_file: Path | None = field(repr=False)
+    gsc_api_url: str
+    backup_every_hours: int
     # Where scripts/backup.sh writes; None is its default folder. Only read to show the latest backup.
-    backup_target: str | None = None
-    log_format: str = "text"
-    access: CloudflareAccess | None = None
+    backup_target: str | None
+    log_format: str
+    access: CloudflareAccess | None
     # The infrastructure page reads CloudWatch and S3 for this host and bucket.
-    aws_instance_id: str | None = None
-    aws_region: str | None = None
-    backup_bucket: str | None = None
+    aws_instance_id: str | None
+    aws_region: str | None
+    backup_bucket: str | None
 
     @property
     def session_cookie(self) -> str:
