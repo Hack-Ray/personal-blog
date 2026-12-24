@@ -18,6 +18,8 @@ export function shouldRunLighthouse(paths, force = false) {
 function decide() {
   if (process.env.FORCE_LIGHTHOUSE === "true") return { run: true, reason: "Manually requested" };
   if (process.env.GITHUB_EVENT_NAME === "workflow_dispatch") return { run: false, reason: "Manual Lighthouse option is off" };
+  // A cms-v* tag deploys the CMS image, which holds none of the public site.
+  if (process.env.GITHUB_REF_TYPE === "tag") return { run: false, reason: "A tag deploys the CMS, not the site" };
   try {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
     const base = event.pull_request?.base.sha ?? event.before;
