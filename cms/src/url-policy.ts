@@ -1,10 +1,9 @@
-import { Marked } from "marked";
+import { walkArticle } from "./article-syntax.ts";
 
 // Copy of frontend/src/content/url-policy.ts, so the preview and the publish
 // check apply the site's rule. backend/blog/url_policy.py is another copy; all
 // are tested against frontend/test-fixtures/url-policy.json.
 
-const lexer = new Marked();
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 // marked writes the URL into the attribute as written, so the browser decodes
@@ -43,7 +42,7 @@ export function allowedImage(src: string): boolean {
 /** Link and image URLs in the Markdown that the site will not output. */
 export function blockedUrls(markdown: string): string[] {
   const blocked: string[] = [];
-  lexer.walkTokens(lexer.lexer(markdown), (token) => {
+  walkArticle(markdown, (token) => {
     if (token.type === "link" && !allowedLink(token.href)) blocked.push(token.href);
     if (token.type === "image" && !allowedImage(token.href)) blocked.push(token.href);
   });

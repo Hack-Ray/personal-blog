@@ -81,3 +81,8 @@ test("URLs the site would reject are listed", () => {
     "不允許的網址：http://x.dev/b.png",
   ]);
 });
+
+test("the article's own syntax is not raw HTML, and a note is checked like the text", () => {
+  assert.deepEqual(prePublishWarnings(content({ markdown: "Press <kbd>Ctrl</kbd>[^1]\n\n[^1]: See [here](https://example.com)." })), []);
+  assert.deepEqual(prePublishWarnings(content({ markdown: "Text[^1]\n\n[^1]: ![](images/a.webp)" })), ["1 張圖片沒有替代文字（![這裡](…)），圖片也就沒有圖說"]);
+});

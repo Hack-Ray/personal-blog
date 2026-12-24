@@ -8,11 +8,11 @@ frontend/test-fixtures/url-policy.json.
 
 import re
 
-from markdown_it import MarkdownIt
+from blog.markdown import parser
 
 # The defaults turn javascript: and data: links into plain text and
 # percent-encode the rest, so the URL the browser would see never shows up.
-_MD = MarkdownIt("commonmark")
+_MD = parser()
 _MD.validateLink = lambda url: True
 _MD.normalizeLink = lambda url: url
 

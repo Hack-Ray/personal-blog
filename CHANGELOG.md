@@ -60,6 +60,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   The Markdown and the preview scroll together; on a phone the save status, a preview switch and publishing stay at the bottom, with one pane shown at a time.
 - CMS 的顏色、字體、間距與深色模式和公開網站一致。改了網站的設計變數時，`cms/src/tokens.css` 要一起改。
   The CMS shares the site's colours, fonts, spacing and dark mode. If you change the site's design tokens, change `cms/src/tokens.css` too.
+- 修正：只放在註腳裡的圖片會被當成沒有使用，7 天後刪除。已經被刪除的圖片要重新上傳。同步後先更新 CMS 再發布，否則網站建置會指出缺少的註腳圖片。
+  Fixed: an image used only in a footnote counted as unused and was deleted after 7 days. Upload images already lost that way again. After you sync, update the CMS before you publish, or the site build reports such images as missing.
 
 ### 維運 / Operations
 

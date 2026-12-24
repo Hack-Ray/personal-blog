@@ -59,3 +59,8 @@ test("the report lists each broken link with its pages, and is empty when none i
   assert.doesNotMatch(report, /b\.example/);
   assert.match(report, /共檢查 2 個連結，其中 1 個/);
 });
+
+test("links in notes are checked, also when the note is only a link", () => {
+  const articles = [post("one", "Text[^1][^2]\n\n[^1]: https://alone.example/\n[^2]: Note.\n\n    [later](https://later.example/)")];
+  assert.deepEqual([...externalLinks(site(articles)).keys()], ["https://alone.example/", "https://later.example/"]);
+});

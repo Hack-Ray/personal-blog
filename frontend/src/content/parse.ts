@@ -1,11 +1,10 @@
-import { Marked } from "marked";
+import { walkArticle } from "./article-syntax.ts";
 import { blockedUrls } from "./url-policy.ts";
 import type { ArticleUrls, DocId, Profile, PublicArticle, PublishedArticle, SiteContent, Slug, Taxon } from "./model.ts";
 import { urlSegment } from "./queries.ts";
 
 const ULID = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MARKDOWN = new Marked();
 const URL_SCHEME = /^(https:\/\/|mailto:)\S+$/;
 const ARTICLE_SLUG_MAX_LENGTH = 80;
 // /posts/page/<n>/ is the article list.
@@ -235,7 +234,7 @@ function parseProfile(value: unknown, path = "profile.json"): Profile {
 
 export function imagePaths(markdown: string): string[] {
   const refs: string[] = [];
-  MARKDOWN.walkTokens(MARKDOWN.lexer(markdown), (token) => {
+  walkArticle(markdown, (token) => {
     if (token.type === "image" && token.href.startsWith("images/")) refs.push(token.href);
   });
   return refs;
