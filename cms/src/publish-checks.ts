@@ -19,7 +19,7 @@ export function prePublishWarnings(content: DraftContent): string[] {
   let html = 0;
   let subheadings = 0;
   walkArticle(content.markdown, (token) => {
-    // http: images are not allowed at all; publishBlockers reports them.
+    // http: images are not allowed at all; urlProblems reports them.
     if (token.type === "link" && token.href.startsWith("http://")) insecure++;
     if (token.type === "html") html++;
     if (token.type === "heading" && token.depth > 1) subheadings++;

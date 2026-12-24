@@ -40,6 +40,8 @@ export type Highlight = (code: string, info: CodeInfo) => string | undefined;
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+const CACHED_BLOCKS = 200;
+
 /** Loaded on demand so the editor does not wait for Shiki; the preview is plain until it arrives. */
 export async function loadHighlighter(): Promise<Highlight> {
   const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([
@@ -52,15 +54,24 @@ export async function loadHighlighter(): Promise<Highlight> {
     engine: createJavaScriptRegexEngine(),
   });
   const loaded = new Set(highlighter.getLoadedLanguages());
+  // Highlighting is nearly all the work of a preview, and most blocks stay the same from one keystroke to the next.
+  const cache = new Map<string, string>();
   return (code, info) => {
     const known = loaded.has(info.lang.toLowerCase());
     if (!known && !hasLineStyles(info)) return undefined;
-    return highlighter.codeToHtml(code, {
-      lang: known ? info.lang.toLowerCase() : "text",
-      themes: { light: "github-light-high-contrast", dark: "github-dark-default" },
-      defaultColor: false,
-      transformers: [codeLines(info)],
-    });
+    const key = JSON.stringify([code, info]);
+    let html = cache.get(key);
+    if (html === undefined) {
+      html = highlighter.codeToHtml(code, {
+        lang: known ? info.lang.toLowerCase() : "text",
+        themes: { light: "github-light-high-contrast", dark: "github-dark-default" },
+        defaultColor: false,
+        transformers: [codeLines(info)],
+      });
+      if (cache.size >= CACHED_BLOCKS) cache.clear();
+      cache.set(key, html);
+    }
+    return html;
   };
 }
 

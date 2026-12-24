@@ -135,7 +135,7 @@ PURGE 靠 `ON DELETE CASCADE` 一起刪掉草稿、版本、快照、`release_ar
 
 **Slug**（`set_slug`，`PUT /api/articles/{id}/slug`，body `{slug}`，`null` 回到 `doc_id` 網址）：格式不符或保留字回 422；被占用回 409 `{detail, suggestion}`，`suggestion` 是第一個可用的 `<slug>-2`、`-3`…。
 
-**快照還原**：`restore_snapshot` 內部呼叫 `save_draft`，所以還原本身也會先留快照，可以再復原。快照面板先顯示還原會改變哪些行（`line-diff.ts`，和「未發布的修改」共用）。
+**快照還原**：`restore_snapshot` 先鎖定草稿，再走和自動儲存相同的 `_save`，所以還原本身也會先留快照，可以再復原。快照面板先顯示還原會改變哪些行（`line-diff.ts`，和「未發布的修改」共用）。
 
 **圖片上傳**（`images.store`，`POST /api/images`）：最多讀 10 MB；辨識 PNG、JPEG、GIF、WebP；總像素上限 4000 萬、最多 300 幀；依 EXIF 轉正後去掉 EXIF；寬度最多 1440 px；WebP 品質 85，保留動畫。以內容雜湊為 id，`INSERT ... ON CONFLICT DO NOTHING`，重複上傳是冪等的。回傳 `{id, markdown: "![](images/<id>)"}`。`GET /api/images/{id}` 帶 immutable 快取標頭。
 
@@ -318,7 +318,7 @@ stateDiagram-v2
 - 一條 promise 佇列序列化 save、publish、restore，每個操作帶上前一個操作得到的 revision。
 - 輸入後 debounce 1 秒才送出。Topic 不合法時不自動儲存（狀態顯示未儲存原因）；不合法的 tag 與 series 會被默默略過。Topic 不合法時也不能還原快照，因為目前的文字還沒送到伺服器，還原會遺失它。
 - 網路錯誤與 5xx 以 2 秒起、最多 60 秒的指數退避重試。
-- 409 且帶 `current_revision`：進入 conflict 狀態，停止儲存，顯示橫幅（複製 Markdown、捨棄並重新載入）。分類改名或合併也會觸發這個情況。
+- 409 且帶 `current_revision`：進入 conflict 狀態，停止儲存，顯示橫幅（複製 Markdown、捨棄並重新載入）。沒有收到回應的儲存與發布會記下來：伺服器上的內容就是其中一次時，不算衝突，從那個 revision 繼續。分類改名或合併也會觸發這個情況。
 - 401：等使用者重新登入（`SIGNED_IN` 事件）後 `flush()`。登入覆蓋層蓋在 `inert` 的頁面上，不會卸載編輯器，所以內容不會遺失。
 - 其他 4xx：停止。
 - `close()`：最後一次 flush 並停止重試。編輯器以 `key = doc_id@revision` 掛載，重新載入時舊的 DraftSync 不會繼續送出舊內容。
@@ -327,13 +327,13 @@ stateDiagram-v2
 
 **格式工具列**：內文上方的「粗體、連結、程式碼、提示框」按鈕，前三個也有快捷鍵 Ctrl+B、K、E（Mac 是 ⌘）。`markdown-format.ts` 算出要替換的範圍與新的選取，`editor.tsx` 用 `document.execCommand` 套用，所以瀏覽器的復原可以取消它。
 
-**發布按鈕**：`publish-checks.ts` 的警告（沒有 tag、圖片缺 alt、標題超過 60 字、`http://` 連結、原始 HTML、TODO、範本的提示文字、cover 不在文中）只要求確認，不擋發布。`urlProblems` 有問題時停用按鈕。發布走同一個 DraftSync 佇列，成功顯示「已發布第 N 版」並提醒到「網站發布」頁更新網站。
+**發布按鈕**：`publish-checks.ts` 的警告（沒有 tag、圖片缺 alt、標題超過 60 字、`http://` 連結、原始 HTML、TODO、範本的提示文字、cover 不在文中）只要求確認，不擋發布。`urlProblems` 有問題時停用按鈕。發布走同一個 DraftSync 佇列，成功顯示「已發布第 N 版」並提醒到「網站發布」頁更新網站；失敗或沒有收到回應時顯示原因，還沒送出的修改會照常自動儲存。
 
 **未發布的修改**：已發布的文章載入時讀一次最新的已發布版本（`GET .../published`），發布後再讀一次。`published-diff.ts` 比較它和編輯器裡的內容，不同時列出改了哪些欄位，並可展開內文的逐行差異（`line-diff.ts`、`diff-view.tsx`）。
 
 **外觀**：`cms/src/tokens.css` 是公開網站 `:root` 設計變數的複本，只含 CMS 用到的。改網站的變數值時要一起改，否則 `tokens.test.ts` 會失敗。
 
-**預覽**（`preview.ts`）是 `frontend/src/content/markdown.ts` 的手寫鏡像：同樣 21 種語言（Shiki 依語言延遲載入）、figure、外部連結標記、跳脫原始 HTML，註腳與提示框用 `article-syntax.ts` 的複本。草稿有 `mermaid` 區塊時才動態載入 Mermaid，在瀏覽器算繪。`images/<id>` 只在輸出的 HTML 中改寫成 `/api/images/<id>`。「手機寬度預覽」把內容寬度設為 358px，數字來自 `styles/layout.css` 裡 `main` 的 padding，改 padding 時要一起改 `cms/src/styles.css`。
+**預覽**（`preview.ts`）是 `frontend/src/content/markdown.ts` 的手寫鏡像：同樣 21 種語言（Shiki 依語言延遲載入）、figure、外部連結標記、跳脫原始 HTML，註腳與提示框用 `article-syntax.ts` 的複本。草稿有 `mermaid` 區塊時才動態載入 Mermaid，在瀏覽器算繪。`images/<id>` 只在輸出的 HTML 中改寫成 `/api/images/<id>`。「手機寬度預覽」把內容寬度設為 358px，數字來自 `styles/layout.css` 裡 `main` 的 padding，改 padding 時要一起改 `cms/src/styles.css`。每按一鍵就重新算繪一次，所以上過色的程式碼區塊會留著，內容沒變就不再上色。
 
 **同步捲動**：`preview.ts` 在每個區塊前放一個 HTML 註解，記下它在 Markdown 的位置。捲動其中一欄時，`scroll-sync.tsx` 量出各區塊在兩欄的高度（內文欄會自動折行，用一份隱藏的複本量），`scroll-points.ts` 算出另一欄該捲到哪裡。
 

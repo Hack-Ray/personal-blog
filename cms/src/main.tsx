@@ -142,7 +142,7 @@ function Page({ route, method }: { route: Route; method: SignInMethod }) {
     case "audit":
       return <AuditPage />;
     case "edit":
-      return <EditArticle docId={route.docId} />;
+      return <EditArticle key={route.docId} docId={route.docId} />;
   }
 }
 

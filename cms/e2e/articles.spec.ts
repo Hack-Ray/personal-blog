@@ -401,6 +401,56 @@ test("a snapshot shows what restoring it would change", async ({ page, context }
   await expect(markdown(page)).toHaveValue("第一段\n\n原本的句子");
 });
 
+test("a double click publishes once, and a refused publish says why and keeps the text", async ({ page, context }) => {
+  await signIn(context);
+  const url = await createDraft(page, "連按發布");
+  page.on("dialog", (dialog) => dialog.accept());
+  await markdown(page).fill("第一版");
+  await publish(page).dblclick();
+  await expect(page.getByText("已發布第 1 版")).toBeVisible();
+  await expect(status(page)).toHaveText("已儲存");
+
+  await page.route("**/publish", (route) => route.fulfill({ status: 422, json: { detail: "images not found" } }));
+  await markdown(page).fill("第二版");
+  await publish(page).click();
+  await expect(page.getByText("發布失敗，或沒有收到結果：images not found")).toBeVisible();
+  await expect(page.getByText("已發布第 1 版")).toBeHidden();
+  await expect(status(page)).toHaveText("已儲存");
+  const doc = `/api/articles/${url.split("/").at(-1)}`;
+  expect((await (await context.request.get(`${doc}/draft`)).json()).markdown).toBe("第二版");
+  expect((await (await context.request.get(`${doc}/published`)).json()).version).toBe(1);
+});
+
+test("another article's address opens that article, also when the first one answers late", async ({ page, context }) => {
+  await signIn(context);
+  const first = await createDraft(page, "先開的文章");
+  const second = await createDraft(page, "後開的文章");
+  await page.goto("/admin/#/edit/00000000000000000000000000");
+  await expect(page.getByText("HTTP 404").or(page.getByText("not found"))).toBeVisible();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(`**/${first.split("/").at(-1)}/draft`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(first);
+  await page.goto(second);
+  await expect(page.getByLabel("標題")).toHaveValue("後開的文章");
+  const late = page.waitForResponse((r) => r.url().includes(first.split("/").at(-1)!));
+  release();
+  await (await late).finished();
+  await page.waitForTimeout(200);
+  await expect(page.getByLabel("標題")).toHaveValue("後開的文章");
+});
+
+test("snapshots that cannot be read are not shown as none", async ({ page, context }) => {
+  await signIn(context);
+  await createDraft(page, "讀不到快照");
+  await page.route("**/snapshots", (route) => route.fulfill({ status: 500, json: { detail: "the CMS failed" } }));
+  await page.getByRole("button", { name: "快照", exact: true }).click();
+  await expect(page.getByText("無法讀取快照：the CMS failed")).toBeVisible();
+});
+
 test("an answer about the published version from before a publish is ignored", async ({ page, context }) => {
   await signIn(context);
   await createDraft(page, "回應順序");
