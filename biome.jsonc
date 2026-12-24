@@ -59,11 +59,11 @@
     {
       // The only places that insert HTML. It comes from our Markdown renderer (FE-013), escaped JSON or a constant.
       "includes": [
-        "frontend/src/app/article-body.tsx",
-        "frontend/src/app/json-ld.tsx",
+        "frontend/src/components/article-body.tsx",
+        "frontend/src/components/json-ld.tsx",
         "frontend/src/app/layout.tsx",
-        "cms/src/editor.tsx",
-        "cms/src/profile-page.tsx"
+        "cms/src/editor/editor.tsx",
+        "cms/src/pages/profile-page.tsx"
       ],
       "linter": { "rules": { "security": { "noDangerouslySetInnerHtml": "off" } } }
     },

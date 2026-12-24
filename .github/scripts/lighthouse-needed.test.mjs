@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { affectsPerformance, shouldRunLighthouse } from "./lighthouse-needed.mjs";
 
 test("backend, CMS, docs and test-only changes skip Lighthouse", () => {
-  const paths = ["backend/blog/api.py", "cms/src/editor.tsx", "docs/architecture/how-it-works.md",
+  const paths = ["backend/blog/api.py", "cms/src/editor/editor.tsx", "docs/architecture/how-it-works.md",
     "frontend/README.md", "frontend/e2e/site.spec.ts", "frontend/test-fixtures/empty-site-data/manifest.json",
     "frontend/src/content/search.test.ts", "frontend/src/app/example.spec.tsx"];
   for (const path of paths) assert.equal(affectsPerformance(path), false, path);
