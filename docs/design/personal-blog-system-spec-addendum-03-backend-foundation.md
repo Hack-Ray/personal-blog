@@ -68,9 +68,9 @@
 - **Decision**：
   - CMS 介面為獨立的 `cms/`（Vite + React + TypeScript），build 後由 FastAPI 在 `/admin/` 提供，與 API 同源。公開網站（`frontend/`）不包含任何 CMS 程式碼。
   - Markdown 預覽使用與公開網站相同的 `marked` 版本。
-  - Auto Save 停止輸入 1 秒後送出，按 Ctrl+S 或 ⌘+S 則立即送出（在 slug 欄位也會儲存 slug）；所有 Auto Save 與 Publish 請求經由同一個佇列依序送出（`cms/src/draft-sync.ts`），每個請求都帶上前一個回應的 revision。Publish 會等進行中的存檔完成，再送出作者目前看到的內容。存檔因網路或伺服器錯誤失敗時會重試，間隔逐次加倍、最長一分鐘；失敗期間新打的字不等這個間隔，仍在約 1 秒後送出。還原快照前先存檔；存不進去就不還原，避免蓋掉還沒存的文字。
+  - Auto Save 停止輸入 1 秒後送出，按 Ctrl+S 或 ⌘+S 則立即送出（在 slug 欄位也會儲存 slug）；所有 Auto Save 與 Publish 請求經由同一個佇列依序送出（`cms/src/editor/draft-sync.ts`），每個請求都帶上前一個回應的 revision。Publish 會等進行中的存檔完成，再送出作者目前看到的內容。存檔因網路或伺服器錯誤失敗時會重試，間隔逐次加倍、最長一分鐘；失敗期間新打的字不等這個間隔，仍在約 1 秒後送出。還原快照前先存檔；存不進去就不還原，避免蓋掉還沒存的文字。
   - 收到 409 時停止自動儲存並顯示「重新載入」；不自動合併。
-  - 新增文章時先填 Topic（Baseline 4.2），也可以選範本（`cms/src/article-templates.ts`），以它的小標題與提示文字作為草稿的開頭。Tags 以 `slug:名稱` 逗號分隔輸入。
+  - 新增文章時先填 Topic（Baseline 4.2），也可以選範本（`cms/src/articles/article-templates.ts`），以它的小標題與提示文字作為草稿的開頭。Tags 以 `slug:名稱` 逗號分隔輸入。
   - 文章列表的「複製」用原文章目前的草稿內容建立一篇新草稿，標題加上「（複本）」。slug、置頂與已發布的版本屬於原文章，不會複製。
   - 最近一次有文章第一次發布（`first_published_at`）已滿 30 天時，「所有文章」上方提示過了幾天，以及還有幾篇草稿。
 - **Consequences**：同源讓登入可以直接用 cookie session（BE-009）或 Cloudflare Access（BE-026），不需處理 CORS。

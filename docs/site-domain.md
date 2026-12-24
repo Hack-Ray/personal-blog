@@ -114,7 +114,7 @@ CDN 往 HTML 插入的 script 若不是來自同一個網域，或是沒有列�
 2. 用電腦瀏覽器開首頁與一篇有留言區的文章，打開開發者工具的 Console，不應該出現 `Content Security Policy` 開頭的錯誤。
 3. 確認主題切換、站內搜尋、程式碼複製、圖片放大、分享按鈕與 giscus 留言都正常。
 
-之後若加入新的外部 script、iframe 或 API，要在 `frontend/src/content/cdn-headers.ts` 調整來源清單，CI 的 e2e 測試會在 CSP 擋住網站功能時失敗。
+之後若加入新的外部 script、iframe 或 API，要在 `frontend/src/tooling/cdn-headers.ts` 調整來源清單，CI 的 e2e 測試會在 CSP 擋住網站功能時失敗。
 
 ### 快取標頭
 

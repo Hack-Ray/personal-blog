@@ -133,7 +133,7 @@
 #### 找到的證據
 
 - [Direct] ART-021：「Auto Save 請求必須附帶其基於的 `revision`；與伺服器現值不符時拒絕寫入（HTTP 409），由前端重新載入草稿。」並註明「此問題與 A／B 的選擇無關，需獨立處理」。檢驗情境（Auto Save 開始後才按 Publish、Auto Save 晚到）記在 ART-021 的 Context。
-- [Direct] BE-006（delegated）：前端單一佇列（`cms/src/draft-sync.ts`），遇 409「不自動合併」。BE-002（delegated）：發布時送出畫面上的完整內容，在鎖內一個交易完成。
+- [Direct] BE-006（delegated）：前端單一佇列（`cms/src/editor/draft-sync.ts`），遇 409「不自動合併」。BE-002（delegated）：發布時送出畫面上的完整內容，在鎖內一個交易完成。
 
 ### 4c. 封存、刪除、永久刪除
 
