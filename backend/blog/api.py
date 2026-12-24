@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 from sqlalchemy import text
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -157,6 +158,16 @@ def _crashed(_request: Request, _exc: Exception) -> JSONResponse:
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         headers={logs.HEADER: request_id},
     )
+
+
+# Text with a NUL or half a surrogate pair, or a number past the column's range.
+# A 422 tells the author why; the editor would retry a 500 for ever.
+@app.exception_handler(DataError)
+@app.exception_handler(UnicodeEncodeError)
+def _not_storable(_request: Request, exc: DataError | UnicodeEncodeError) -> JSONResponse:
+    reason = str(exc.orig if isinstance(exc, DataError) else exc)
+    log.warning("refused a value the database cannot store: %s", reason)
+    return JSONResponse({"detail": f"the database cannot store this: {reason}"}, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 @app.get("/healthz", include_in_schema=False)

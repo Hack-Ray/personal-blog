@@ -1,3 +1,4 @@
+import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
@@ -147,3 +148,19 @@ def test_concurrent_publishes_from_one_revision_produce_one_version(client):
     with ThreadPoolExecutor(2) as pool:
         results = sorted(map(str, pool.map(attempt, range(2))))
     assert results == ["1", "conflict@2"]
+
+
+@pytest.mark.parametrize("bad", ["\0", "\ud800"], ids=["NUL", "half a surrogate pair"])
+@pytest.mark.parametrize("field", ["title", "markdown", "excerpt"])
+def test_text_the_database_cannot_store_is_refused_with_the_reason(client, field, bad):
+    doc = client.post("/api/articles", json=draft()).json()
+    # json.dumps escapes the character, as the browser's JSON.stringify does.
+    body = json.dumps(draft(**{field: f"a{bad}b", "base_revision": 1}))
+    r = client.put(f"/api/articles/{doc['doc_id']}/draft", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 422
+    assert "cannot store this" in r.json()["detail"]
+    assert client.get(f"/api/articles/{doc['doc_id']}/draft").json()["revision"] == 1
+
+
+def test_a_path_the_database_cannot_look_up_is_not_a_crash(client):
+    assert client.get("/api/articles/a%00b/draft").status_code == 422
