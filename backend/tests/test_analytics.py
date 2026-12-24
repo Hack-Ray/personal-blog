@@ -41,6 +41,9 @@ def apis():
             call = {"path": self.path, "authorization": self.headers.get("Authorization"), "body": body}
             calls.append(call)
             status, response = routes[self.path](call)
+            if isinstance(response, bytes):  # the raw answer, to break off or garble it
+                self.wfile.write(response)
+                return
             data = json.dumps(response).encode()
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
@@ -353,6 +356,29 @@ def test_a_sync_already_running_is_not_repeated(cloudflare):
         assert held
         statuses = sync()
     assert calls == [] and statuses["cloudflare"].stale
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [b"garbage\r\n\r\n", b"HTTP/1.0 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nff\r\n{", b"HTTP/1.0 500 Oops\r\nTransfer-Encoding: chunked\r\n\r\nff\r\n{"],
+    ids=["not HTTP", "cut off", "error cut off"],
+)
+def test_a_broken_answer_is_a_stored_error_and_the_other_source_still_syncs(cloudflare, search_console, raw):
+    _, routes = cloudflare
+    routes["/graphql"] = lambda call: (None, raw)
+    routes[SEARCH_PATH] = search_answer(totals=[(day(1), 1, 2, 3.0)])
+    statuses = sync()
+    assert statuses["cloudflare"].error.startswith("Cloudflare API ")
+    assert statuses["search_console"].error is None
+
+
+def test_an_empty_key_on_a_full_page_does_not_end_the_search_rows(search_console, monkeypatch):
+    monkeypatch.setattr(analytics, "GSC_ROW_LIMIT", 2)
+    _, routes = search_console
+    rows = [(day(1), "", 9, 9, 1.0), (day(1), "first", 2, 4, 1.0), (day(1), "second", 1, 4, 1.0)]
+    routes[SEARCH_PATH] = lambda call: search_answer(queries=rows[call["body"]["startRow"] :][:2])(call)
+    assert sync()["search_console"].error is None
+    assert [q.key for q in report().top_queries] == ["first", "second"]
 
 
 def test_search_rows_beyond_one_statement_are_stored_and_empty_keys_skipped(search_console):

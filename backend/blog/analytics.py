@@ -5,6 +5,7 @@ script. Nothing is scheduled: the CMS page asks for a sync when the stored
 data is older than STALE, and a source without settings is never called.
 """
 
+import http.client
 import json
 import logging
 import time
@@ -33,7 +34,6 @@ STALE = timedelta(hours=6)
 # A failing source is retried at most this often, so a wrong token does not
 # make every page open wait on the API again.
 RETRY_AFTER = timedelta(minutes=10)
-INSERT_BATCH = 5000
 RANGES = (7, 28, 90)
 TOP = 10
 TIMEOUT = 30
@@ -109,16 +109,16 @@ def _post(service: str, url: str, data: bytes, headers: dict[str, str], secrets:
     except urllib.error.HTTPError as e:
         try:
             detail = _error_detail(json.loads(e.read(64 * 1024)))
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, OSError, http.client.HTTPException):
             detail = ""
         raise _safe(f"{service} returned HTTP {e.code}" + (f": {detail}" if detail else ""), secrets) from None
-    except (urllib.error.URLError, TimeoutError, OSError):
+    except (OSError, http.client.HTTPException):
         raise _safe(f"{service} is unreachable or timed out", secrets) from None
     if len(raw) > MAX_RESPONSE:
         raise _safe(f"{service} returned a response that is too large", secrets)
     try:
         body = json.loads(raw)
-    except (ValueError, UnicodeDecodeError):
+    except ValueError:
         raise _safe(f"{service} returned invalid JSON", secrets) from None
     if not isinstance(body, dict):
         raise _safe(f"{service} returned an unexpected response", secrets)
@@ -279,9 +279,8 @@ def fetch_search_console(settings: config.Settings, start: date, end: date) -> l
                 {"authorization": f"Bearer {token}", "content-type": "application/json"},
                 secrets=[token],
             )
-            page = _search_rows(body, dimension)
-            rows.extend(page)
-            if len(page) < GSC_ROW_LIMIT:
+            rows.extend(_search_rows(body, dimension))
+            if len(body.get("rows", [])) < GSC_ROW_LIMIT:
                 break
             start_row += GSC_ROW_LIMIT
     return rows
@@ -303,10 +302,8 @@ def _store_search(session: Session, start: date, end: date, rows: list[SearchRow
     # does not linger from an earlier fetch.
     session.execute(delete(SearchDay).where(SearchDay.day.between(start, end)))
     unique = {(r.day, r.dimension, r.key): vars(r) for r in rows}
-    values = list(unique.values())
-    # PostgreSQL takes at most 65535 parameters per statement.
-    for i in range(0, len(values), INSERT_BATCH):
-        session.execute(insert(SearchDay).values(values[i : i + INSERT_BATCH]))
+    if unique:
+        session.execute(insert(SearchDay), list(unique.values()))
 
 
 # --- Sources ---
@@ -414,12 +411,14 @@ def sync(session: Session, now: datetime, force: bool = False) -> list[SourceSta
                 log.info("synced %s: %d rows for %s..%s", source.name, len(rows), start, end)
             except (AnalyticsError, SQLAlchemyError) as e:
                 session.rollback()
-                message = str(e) if isinstance(e, AnalyticsError) else "Storing the data failed; see the CMS log"
-                if not isinstance(e, AnalyticsError):
+                if isinstance(e, AnalyticsError):
+                    message = str(e)
+                    log.warning("sync of %s failed: %s", source.name, message)
+                else:
+                    message = "Storing the data failed; see the CMS log"
                     log.exception("storing %s data failed", source.name)
                 _record(session, source.name, now, message)
                 session.commit()
-                log.warning("sync of %s failed: %s", source.name, e)
     return status(session, now)
 
 
