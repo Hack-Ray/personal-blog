@@ -3,6 +3,7 @@ import { inTopic, postPath, published } from "./queries.ts";
 import { excerptOf } from "./card.ts";
 import { feedHtml } from "./feed-html.ts";
 import { renderMarkdown } from "./markdown.ts";
+import { escapeXml } from "./xml.ts";
 
 const LIMIT = 20;
 
@@ -38,10 +39,6 @@ const guid = (a: PublishedArticle): string => `urn:ulid:${a.docId}`;
 
 const fullText = (a: PublishedArticle, url: (path: string) => string): string =>
   feedHtml(renderMarkdown(a.markdown, url("/").replace(/\/$/, "")), url(postPath(a)));
-
-const escapeXml = (s: string) =>
-  // XML 1.0 has no way to write these control characters, and one of them would make the whole feed invalid.
-  s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
 /** The channel as RSS 2.0 with the articles' full text; `self` is the feed's own site path and `url` maps a site path to an absolute URL. */
 export function buildRss({ title, description, page, articles }: Channel, self: string, url: (path: string) => string): string {

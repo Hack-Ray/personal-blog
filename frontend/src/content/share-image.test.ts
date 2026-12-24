@@ -34,7 +34,7 @@ test("a cover, or the first uploaded image, is used instead of a drawn image", (
 test("the title, site title, topic and date are escaped", () => {
   const out = shareImageSvg({ title: `A & B <script> "x" 'y'`, siteTitle: "<Me> & co", topic: "R&D", date: "1 < 2" });
   assert.ok(!out.includes("<script>") && !out.includes("<Me>"));
-  assert.ok(out.includes("A &amp; B &lt;script&gt; &quot;x&quot; &#39;y&#39;"));
+  assert.ok(out.includes("A &amp; B &lt;script&gt; &quot;x&quot; &apos;y&apos;"));
   assert.ok(out.includes("&lt;Me&gt; &amp; co"));
   assert.ok(out.includes("R&amp;D  ·  1 &lt; 2"));
 });
@@ -92,6 +92,10 @@ test("the drawn title is at most three lines, and a longer title shrinks before 
   assert.ok(long[2]!.endsWith("…"));
   const size = (t: string) => Number(/<text font-size="(\d+)"/.exec(svg(t))![1]);
   assert.ok(size("Hi") > size("很長".repeat(100)));
+});
+
+test("a character XML cannot contain is left out, so it cannot fail the build", () => {
+  assert.deepEqual(titleLines(svg("a\u0001b\ufffec\uffff")), ["abc"]);
 });
 
 test("an empty title still produces a valid image", () => {
