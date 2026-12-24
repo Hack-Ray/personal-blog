@@ -1,3 +1,6 @@
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -135,3 +138,18 @@ def test_merging_tags_invalidates_the_drafts_that_used_the_source(client):
     stale = client.put(f"/api/articles/{doc_id}/draft", json={"base_revision": 1, **draft(tags=[tag("js")])})
     assert stale.status_code == 409
     assert usage(client, "tags") == {"javascript": ("Javascript", 2, True)}
+
+
+def test_a_merge_locks_its_tags_in_the_order_a_save_does(client):
+    create(client, tags=[tag("a"), tag("b")])
+    with ThreadPoolExecutor(1) as pool, engine.connect() as save, engine.connect() as other:
+        save.execute(text("SELECT 1 FROM tags WHERE slug = 'a' FOR UPDATE"))
+        merge = pool.submit(client.post, "/api/taxa/tags/b/merge", json={"into": "a"})
+        while not other.scalar(text("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")):
+            other.rollback()
+            time.sleep(0.01)
+        try:
+            save.execute(text("SELECT 1 FROM tags WHERE slug = 'b' FOR UPDATE NOWAIT"))
+        finally:
+            save.rollback()
+        assert merge.result().status_code == 204

@@ -473,7 +473,7 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 
 **新增 Profile 欄位**：`backend/blog/profile.py` 的 `ProfileContent`、`backend/blog/snapshot.schema.json` 的 `profile`、`frontend/src/content/parse.ts` 的 `parseProfile` 與 `DEFAULT_PROFILE`（兩邊的預設值互為鏡像）、`cms/src/profile-form.ts` 與 `profile-page.tsx`。
 
-**改 Markdown 渲染或網址政策**：同時改 `frontend/src/content/markdown.ts` 與 `cms/src/preview.ts`；註腳、提示框與圖表改 `frontend/src/content/article-syntax.ts` 後複製到 `cms/src/article-syntax.ts`；網址政策改 `frontend/src/content/url-policy.ts` 後複製到 `cms/src/url-policy.ts` 與 `backend/blog/url_policy.py`，並更新 `frontend/test-fixtures/url-policy.json`；字數與閱讀時間改 `frontend/src/content/plain-text.ts` 或 `reading.ts` 後複製到 `cms/src/`。圖片引用規則改了要同步 `backend/blog/images.py` 的 `refs`、`frontend/src/content/parse.ts` 的 `imagePaths`、`cms/src/cover.ts`，共用 fixture 是 `frontend/test-fixtures/image-refs.json`。
+**改 Markdown 渲染或網址政策**：同時改 `frontend/src/content/markdown.ts` 與 `cms/src/preview.ts`；註腳、提示框與圖表改 `frontend/src/content/article-syntax.ts` 後複製到 `cms/src/article-syntax.ts`，註腳的規則還要同步 `backend/blog/markdown.py`；網址政策改 `frontend/src/content/url-policy.ts` 後複製到 `cms/src/url-policy.ts` 與 `backend/blog/url_policy.py`，並更新 `frontend/test-fixtures/url-policy.json`；字數與閱讀時間改 `frontend/src/content/plain-text.ts` 或 `reading.ts` 後複製到 `cms/src/`。圖片引用規則改了要同步 `backend/blog/images.py` 的 `refs`、`frontend/src/content/parse.ts` 的 `imagePaths`、`cms/src/cover.ts`，共用 fixture 是 `frontend/test-fixtures/image-refs.json`。圖片引用與網址政策都要讀註腳裡的內容：前端與 CMS 用 `article-syntax.ts` 的 `walkArticle`，後端用 `blog/markdown.py` 的 `parser`。
 
 **新的後台操作**：領域邏輯放在對應的 `backend/blog/<module>.py`，用 `_locked` 與 `ALLOWED_FROM` 表達狀態規則；例外在 `api.py` 對應成 HTTP；路由不需要另外處理驗證。CMS 端在 `api.ts` 加方法，畫面放在對應的 `*-page.tsx`。
 

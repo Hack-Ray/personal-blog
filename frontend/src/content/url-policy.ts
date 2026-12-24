@@ -1,11 +1,10 @@
-import { Marked } from "marked";
+import { walkArticle } from "./article-syntax.ts";
 
 // Articles may not run code on the page: raw HTML is shown as text, and only
 // these URLs become links or images (docs/backlog.md, 文章不允許原始 HTML).
 // cms/src/url-policy.ts and backend/blog/url_policy.py are copies; all three
 // are tested against test-fixtures/url-policy.json.
 
-const lexer = new Marked();
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 // marked writes the URL into the attribute as written, so the browser decodes
@@ -44,7 +43,7 @@ export function allowedImage(src: string): boolean {
 /** Link and image URLs in the Markdown that the site will not output. */
 export function blockedUrls(markdown: string): string[] {
   const blocked: string[] = [];
-  lexer.walkTokens(lexer.lexer(markdown), (token) => {
+  walkArticle(markdown, (token) => {
     if (token.type === "link" && !allowedLink(token.href)) blocked.push(token.href);
     if (token.type === "image" && !allowedImage(token.href)) blocked.push(token.href);
   });

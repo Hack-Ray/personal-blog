@@ -1,11 +1,10 @@
-import { Marked } from "marked";
+import { walkArticle } from "./article-syntax.ts";
 
-const marked = new Marked();
 const MARKER = "\u{F0000}"; // private use, so it is in no article
 
 function imageAlts(markdown: string): string[] {
   const alts: string[] = [];
-  marked.walkTokens(marked.lexer(markdown), (token) => {
+  walkArticle(markdown, (token) => {
     if (token.type === "image") alts.push(token.text);
   });
   return alts;

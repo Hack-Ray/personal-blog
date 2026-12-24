@@ -1,12 +1,11 @@
-import { Marked } from "marked";
 import type { DraftContent } from "./api.ts";
+import { walkArticle } from "./article-syntax.ts";
 import { leftoverHints } from "./article-templates.ts";
 import { imageIds } from "./cover.ts";
 import { emptyAltCount } from "./image-alt.ts";
 import { wordCount } from "./reading.ts";
 import { blockedUrls } from "./url-policy.ts";
 
-const marked = new Marked();
 // Share previews and search results cut titles around this length.
 const TITLE_LIMIT = 60;
 // The length at which the site cuts an excerpt it makes itself (frontend/src/content/summary.ts).
@@ -19,7 +18,7 @@ export function prePublishWarnings(content: DraftContent): string[] {
   let insecure = 0;
   let html = 0;
   let subheadings = 0;
-  marked.walkTokens(marked.lexer(content.markdown), (token) => {
+  walkArticle(content.markdown, (token) => {
     // http: images are not allowed at all; publishBlockers reports them.
     if (token.type === "link" && token.href.startsWith("http://")) insecure++;
     if (token.type === "html") html++;

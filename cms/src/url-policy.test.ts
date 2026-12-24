@@ -13,6 +13,6 @@ for (const { name, markdown, blocked } of cases) {
 }
 
 test("the copy matches the site's url-policy.ts below its header comment", () => {
-  const body = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/^[\s\S]*?\nconst lexer/, "");
+  const body = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/^[\s\S]*?\nconst SCHEME/, "");
   assert.equal(body("./url-policy.ts"), body("../../frontend/src/content/url-policy.ts"));
 });

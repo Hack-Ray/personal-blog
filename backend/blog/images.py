@@ -7,13 +7,13 @@ from datetime import datetime, timedelta
 from functools import cache
 from typing import Literal, get_args
 
-from markdown_it import MarkdownIt
 from PIL import Image as Pillow
 from PIL import ImageOps, ImageSequence
-from sqlalchemy import literal, select, text, union_all, update
+from sqlalchemy import func, literal, select, text, union_all, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, aliased
 
+from blog.markdown import parser
 from blog.models import Article, ArticleState, DraftSnapshot, Image, ImageData, Profile, PublishedVersion, WorkingDraft
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -36,7 +36,7 @@ SIGNATURES: list[tuple[bytes, int, str, str]] = [
     (b"WEBP", 8, "webp", "image/webp"),
 ]
 
-MARKDOWN = MarkdownIt("commonmark")
+MARKDOWN = parser()
 # An image id never needs percent-encoding, which took a quarter of each parse.
 MARKDOWN.normalizeLink = lambda url: url
 
@@ -57,6 +57,9 @@ def _sniff(data: bytes) -> tuple[str, str]:
 
 
 def _fit(frame: Pillow.Image) -> Pillow.Image:
+    if frame.mode.startswith("I;16"):
+        # convert() cuts 16-bit greys off at 255, which turns nearly all of them white.
+        frame = frame.point(lambda grey: grey / 256).convert("L")
     frame = frame.convert("RGBA" if frame.has_transparency_data else "RGB")
     if frame.width > MAX_WIDTH:
         frame = frame.resize((MAX_WIDTH, max(1, round(frame.height * MAX_WIDTH / frame.width))), Pillow.Resampling.LANCZOS)
@@ -120,6 +123,9 @@ def store(session: Session, data: bytes) -> Image:
     ).scalar()
     if inserted:
         session.add(ImageData(image_id=image_id, data=data))
+    else:
+        # The 7 days start again, or cleanup could delete it before the author saves the text that uses it.
+        session.execute(update(Image).where(Image.id == image_id, Image.unreferenced_since.is_not(None)).values(unreferenced_since=func.now()))
     session.commit()
     return session.get_one(Image, image_id)
 

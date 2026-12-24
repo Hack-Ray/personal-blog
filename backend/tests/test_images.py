@@ -131,6 +131,15 @@ def test_multi_picture_jpegs_keep_only_the_photo(client):
     assert (getattr(im, "is_animated", False), im.size) == (False, (40, 30))
 
 
+def test_16_bit_greys_keep_their_brightness(client):
+    im = Pillow.new("I;16", (3, 1))
+    im.putdata([0, 0x8000, 0xFFFF])
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    stored = opened(client, upload(client, out.getvalue()).json()["id"]).convert("L")
+    assert [abs(stored.getpixel((x, 0)) - grey) <= 3 for x, grey in enumerate((0, 128, 255))] == [True] * 3
+
+
 def test_transparency_is_kept(client):
     out = io.BytesIO()
     Pillow.new("RGBA", (4, 4), (0, 0, 0, 0)).save(out, "PNG")
@@ -177,6 +186,34 @@ def test_never_referenced_upload_is_kept_for_7_days(client):
     assert gc(days_from_now=6) == []
     assert gc(days_from_now=8) == [image_id]
     assert not exists(image_id)
+
+
+def test_uploading_an_unused_image_again_restarts_its_7_days(client):
+    image_id = upload(client, PNG).json()["id"]
+    set_unreferenced_since(image_id, 8)
+    assert upload(client, PNG).json()["id"] == image_id
+    assert gc() == []
+    assert gc(days_from_now=8) == [image_id]
+
+
+def test_uploading_a_used_image_again_does_not_start_its_7_days(client):
+    ref = upload(client, PNG).json()
+    client.post("/api/articles", json=draft(ref["markdown"]))
+    upload(client, PNG)
+    [image] = client.get("/api/images").json()
+    assert image["delete_after"] is None and image["articles"]
+
+
+@pytest.mark.parametrize("note", ["[^1]: {}", "[^1]: See this.\n\n    {}"], ids=["alone", "in a later paragraph"])
+def test_image_in_a_footnote_is_kept_and_exported(client, content, note):
+    ref = upload(client, PNG).json()
+    set_unreferenced_since(ref["id"], 30)
+    body = draft("Text[^1]\n\n" + note.format(ref["markdown"]))
+    doc_id = client.post("/api/articles", json=body).json()["doc_id"]
+    assert gc(days_from_now=30) == []
+    assert client.post(f"/api/articles/{doc_id}/publish", json=body | {"base_revision": 1}).status_code == 201
+    content.release()
+    assert content.images() == [ref["id"]]
 
 
 def test_image_referenced_by_a_draft_is_kept(client):

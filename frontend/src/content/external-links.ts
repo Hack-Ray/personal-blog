@@ -1,15 +1,13 @@
-import { Marked } from "marked";
 import { absoluteUrl } from "../site.ts";
+import { walkArticle } from "./article-syntax.ts";
 import type { SiteContent } from "./model.ts";
 import { postPath, published } from "./queries.ts";
 import { migrateSiteLink } from "./site-links.ts";
 
-const MARKDOWN = new Marked();
-
 /** Links under a legacy root are left out: the site turns them into its own (LEGACY_SITE_URLS). */
 function urlsIn(markdown: string, legacyRoots: readonly string[]): string[] {
   const urls: string[] = [];
-  MARKDOWN.walkTokens(MARKDOWN.lexer(markdown), (token) => {
+  walkArticle(markdown, (token) => {
     if (token.type !== "link" && token.type !== "image") return;
     if (token.type === "link" && migrateSiteLink(token.href, "", legacyRoots) !== token.href) return;
     urls.push(token.href.replace(/&amp;/g, "&"));

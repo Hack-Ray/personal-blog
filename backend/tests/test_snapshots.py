@@ -1,7 +1,9 @@
+from threading import Thread
+
 from sqlalchemy import text
 
 from blog import articles
-from blog.db import engine
+from blog.db import SessionLocal, engine
 
 BACKEND = {"slug": "backend", "name": "Backend"}
 
@@ -111,3 +113,31 @@ def test_snapshot_of_another_article_is_not_found(client):
     snapshot_id = client.get(f"/api/articles/{a.doc_id}/snapshots").json()[0]["id"]
     r = client.post(f"/api/articles/{b.doc_id}/snapshots/{snapshot_id}/restore", json={"base_revision": b.revision})
     assert r.status_code == 404
+
+
+def test_restoring_does_not_overwrite_a_save_that_arrives_at_the_same_time(client, monkeypatch):
+    e = Editor(client, "one")
+    e.save("two")
+    snapshot_id = client.get(f"/api/articles/{e.doc_id}/snapshots").json()[0]["id"]
+    of = articles.DraftContent.of
+    autosave = []
+
+    def save():
+        with SessionLocal() as session:
+            content = articles.DraftContent("T", articles.Taxon("backend", "Backend"), "three")
+            try:
+                autosave.append(articles.save_draft(session, e.doc_id, 2, content).markdown)
+            except articles.RevisionConflict:
+                autosave.append("conflict")
+
+    def save_meanwhile(draft_, **changes):
+        content = of(draft_, **changes)
+        thread.start()
+        thread.join(0.5)
+        return content
+
+    thread = Thread(target=save)
+    monkeypatch.setattr(articles.DraftContent, "of", save_meanwhile)
+    restored = client.post(f"/api/articles/{e.doc_id}/snapshots/{snapshot_id}/restore", json={"base_revision": 2}).status_code
+    thread.join()
+    assert (restored, autosave) in [(200, ["conflict"]), (409, ["three"])]

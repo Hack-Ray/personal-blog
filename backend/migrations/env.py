@@ -4,7 +4,8 @@ from alembic import context
 from sqlalchemy import create_engine
 
 import blog.models  # noqa: F401  registers tables on Base.metadata
-from blog.db import Base, database_url
+from blog.config import settings
+from blog.db import Base
 
 if context.config.config_file_name is not None:
     # Keep the CMS loggers working when migrations run inside it (tests).
@@ -14,13 +15,13 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    context.configure(url=database_url(), target_metadata=target_metadata, literal_binds=True)
+    context.configure(url=settings.database_url, target_metadata=target_metadata, literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
 
 
 def run_migrations_online() -> None:
-    with create_engine(database_url()).connect() as connection:
+    with create_engine(settings.database_url).connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()

@@ -107,14 +107,12 @@ class InvalidSlug(Exception):
 class SlugTaken(Exception):
     def __init__(self, slug: str, suggestion: str):
         super().__init__(f"slug {slug} is used by another article")
-        self.slug = slug
         self.suggestion = suggestion
 
 
 class InvalidTransition(Exception):
     def __init__(self, action: Action, state: ArticleState):
         super().__init__(f"cannot {action} an article that is {state}")
-        self.action = action
         self.state = state
 
 
@@ -123,20 +121,25 @@ def _get_or_create[T: (Topic, Tag, Series)](session: Session, model: type[T], ta
     Returns the rows in the order of `taxa`, which must not repeat a slug."""
     if not taxa:
         return []
-    stmt = insert(model).values([{"slug": t.slug, "name": t.name} for t in taxa])
+    # Two saves with the same tags in another order would each wait for a row the other has locked.
+    stmt = insert(model).values([{"slug": t.slug, "name": t.name} for t in sorted(taxa, key=lambda t: t.slug)])
     stmt = stmt.on_conflict_do_update(index_elements=["slug"], set_={"name": stmt.excluded.name}).returning(model)
     rows = {row.slug: row for row in session.scalars(stmt, execution_options={"populate_existing": True})}
     return [rows[t.slug] for t in taxa]
 
 
 def _apply(session: Session, draft: WorkingDraft, content: DraftContent) -> None:
+    # Before the draft changes: taxa.py locks a taxon and then the drafts that use it.
+    [topic] = _get_or_create(session, Topic, [content.topic])
+    tags = _get_or_create(session, Tag, list({t.slug: t for t in content.tags}.values()))
+    series = _get_or_create(session, Series, [content.series])[0] if content.series else None
     draft.title = content.title
     draft.markdown = content.markdown
-    [draft.topic] = _get_or_create(session, Topic, [content.topic])
-    draft.tags = _get_or_create(session, Tag, list({t.slug: t for t in content.tags}.values()))
+    draft.topic = topic
+    draft.tags = tags
     draft.excerpt = content.excerpt
     draft.cover = content.cover
-    draft.series = _get_or_create(session, Series, [content.series])[0] if content.series else None
+    draft.series = series
     draft.updated_at = func.now()
     images.mark_referenced(session, images.refs(content.markdown))
 
@@ -228,9 +231,12 @@ def _snapshot_before_overwrite(session: Session, draft: WorkingDraft, new_markdo
     session.execute(sql_delete(DraftSnapshot).where(DraftSnapshot.article_id == draft.article_id, DraftSnapshot.id.not_in(keep)))
 
 
-def save_draft(session: Session, doc_id: str, base_revision: int, content: DraftContent, *, always_snapshot: bool = False) -> WorkingDraft:
+def save_draft(session: Session, doc_id: str, base_revision: int, content: DraftContent) -> WorkingDraft:
     """Auto Save. Rejects a save based on any revision but the current one."""
-    draft = _locked_draft(session, doc_id, Action.EDIT, base_revision)
+    return _save(session, _locked_draft(session, doc_id, Action.EDIT, base_revision), content)
+
+
+def _save(session: Session, draft: WorkingDraft, content: DraftContent, *, always_snapshot: bool = False) -> WorkingDraft:
     _snapshot_before_overwrite(session, draft, content.markdown, always=always_snapshot)
     _apply(session, draft, content)
     draft.revision += 1
@@ -245,9 +251,10 @@ def publish(session: Session, doc_id: str, base_revision: int, content: DraftCon
     Publishing an archived article republishes it under the same doc_id."""
     if not content.title.strip() or not content.markdown.strip():
         raise NotPublishable("title and markdown must not be empty")
-    if content.cover is not None and content.cover not in images.refs(content.markdown):
+    refs = images.refs(content.markdown)
+    if content.cover is not None and content.cover not in refs:
         raise NotPublishable("the cover must be an image the article contains")
-    if gone := images.missing(session, images.refs(content.markdown)):
+    if gone := images.missing(session, refs):
         raise NotPublishable(f"images not found: {', '.join(sorted(gone))}")
     if bad := url_policy.blocked(content.markdown):
         raise NotPublishable(f"links or images not allowed: {', '.join(bad)}")
@@ -293,11 +300,11 @@ def list_snapshots(session: Session, doc_id: str) -> list[DraftSnapshot]:
 def restore_snapshot(session: Session, doc_id: str, snapshot_id: int, base_revision: int) -> WorkingDraft:
     """Writes a snapshot's Markdown back through Auto Save. The content it
     replaces is always snapshotted first, so the restore can be undone."""
-    article = get_article(session, doc_id)
+    draft = _locked_draft(session, doc_id, Action.EDIT, base_revision)
     snapshot = session.get(DraftSnapshot, snapshot_id)
-    if snapshot is None or snapshot.article_id != article.id:
+    if snapshot is None or snapshot.article_id != draft.article_id:
         raise SnapshotNotFound(snapshot_id)
-    return save_draft(session, doc_id, base_revision, DraftContent.of(article.draft, markdown=snapshot.markdown), always_snapshot=True)
+    return _save(session, draft, DraftContent.of(draft, markdown=snapshot.markdown), always_snapshot=True)
 
 
 def set_pinned(session: Session, doc_id: str, pinned: bool) -> Article:

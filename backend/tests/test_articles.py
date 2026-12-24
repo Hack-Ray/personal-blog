@@ -1,15 +1,16 @@
 import json
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from threading import Barrier, Event
 
 import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
-from blog import articles
+from blog import articles, taxa
 from blog.db import SessionLocal, engine
-from blog.models import PublishedVersion
+from blog.models import PublishedVersion, Topic
 
 BACKEND = {"slug": "backend", "name": "Backend"}
 
@@ -164,3 +165,49 @@ def test_text_the_database_cannot_store_is_refused_with_the_reason(client, field
 
 def test_a_path_the_database_cannot_look_up_is_not_a_crash(client):
     assert client.get("/api/articles/a%00b/draft").status_code == 422
+
+
+def test_concurrent_saves_of_the_same_tags_in_another_order_both_succeed(client):
+    tags = [articles.Taxon(f"t{i}", f"T{i}") for i in range(1000)]
+    ids = [create(client, title=str(n))["doc_id"] for n in range(2)]
+    start = Barrier(2)
+
+    def attempt(n):
+        with SessionLocal() as session:
+            for revision in range(1, 6):
+                start.wait(10)
+                content = articles.DraftContent("t", articles.Taxon(f"topic{n}", "T"), "m", tags=tags[:: 1 if n else -1])
+                articles.save_draft(session, ids[n], revision, content)
+
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(attempt, range(2)))
+
+
+def test_saving_a_draft_and_renaming_its_topic_at_once_do_not_deadlock(client, monkeypatch):
+    doc_id = create(client)["doc_id"]
+    renaming = Event()
+    get_or_create = articles._get_or_create
+
+    def slow(session, model, taxa_):
+        # The rename has locked the topic, so this save waits for it. It must not hold the draft meanwhile.
+        if model is articles.Topic:
+            assert renaming.wait(5)
+        return get_or_create(session, model, taxa_)
+
+    def rename():
+        with SessionLocal() as session:
+            taxa._get(session, taxa.Kind.TOPICS, "backend").name = "Server"
+            session.flush()
+            renaming.set()
+            time.sleep(0.3)
+            taxa._invalidate_drafts(session, taxa.Kind.TOPICS, session.scalar(select(Topic.id)))
+            session.commit()
+
+    def save():
+        with SessionLocal() as session:
+            articles.save_draft(session, doc_id, 1, articles.DraftContent("t", articles.Taxon("backend", "Backend"), "changed"))
+
+    monkeypatch.setattr(articles, "_get_or_create", slow)
+    with ThreadPoolExecutor(2) as pool:
+        for job in [pool.submit(rename), pool.submit(save)]:
+            job.result()

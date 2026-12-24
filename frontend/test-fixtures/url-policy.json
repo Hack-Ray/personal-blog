@@ -152,5 +152,24 @@
     "name": "a relative link that starts with a character reference",
     "markdown": "[a](&#47;a:b) [b](&#x2F;a:b)",
     "blocked": []
+  },
+  {
+    "name": "link alone in a footnote",
+    "markdown": "字[^1]\n\n[^1]: [x](javascript:alert(1))",
+    "blocked": [
+      "javascript:alert(1)"
+    ]
+  },
+  {
+    "name": "image in a later paragraph of a footnote",
+    "markdown": "字[^1]\n\n[^1]: 說明\n\n    ![x](data:x)",
+    "blocked": [
+      "data:x"
+    ]
+  },
+  {
+    "name": "a footnote of one word with a colon is not a URL",
+    "markdown": "字[^1]\n\n[^1]: RFC:9110",
+    "blocked": []
   }
 ]
