@@ -9,7 +9,7 @@ import { articleSyntax, type CodeInfo, codeInfo, codeLines, codeSnippet, diagram
 import { type Diagrams, diagramKey } from "./diagrams.ts";
 import { allowedImage, allowedLink } from "./url-policy.ts";
 import { avifSource, type ImageInfo, responsiveAttrs } from "./responsive-images.ts";
-import { legacySiteUrls, migrateSiteLink } from "./site-links.ts";
+import { isExternal, legacySiteUrls, migrateSiteLink } from "./site-links.ts";
 
 const legacyRoots = legacySiteUrls(process.env.LEGACY_SITE_URLS ?? "");
 
@@ -24,6 +24,9 @@ const loaded = new Set(highlighter.getLoadedLanguages());
 
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// marked keeps the "&amp;" of an address copied from HTML, which means "&" there and in Markdown.
+const escapeUrl = (url: string) => escapeHtml(url.replace(/&amp;/g, "&"));
 
 /** "ts" is shown as "TypeScript"; a language Shiki doesn't know keeps the author's word. */
 function langName(word: string): string {
@@ -71,8 +74,6 @@ const imageSizes: ImageSizes = existsSync(IMAGE_SIZES_FILE) ? JSON.parse(readFil
 const renderedDiagrams: Diagrams = existsSync(DIAGRAMS_FILE) ? JSON.parse(readFileSync(DIAGRAMS_FILE, "utf8")) : {};
 const fetchedSnippets: Snippets = existsSync(SNIPPETS_FILE) ? JSON.parse(readFileSync(SNIPPETS_FILE, "utf8")) : {};
 
-const isExternal = (href: string) => /^https?:\/\//i.test(href) && !(SITE_ORIGIN && href.startsWith(`${SITE_ORIGIN}/`));
-
 // Snapshot Markdown references images as images/<file>; the build copies them
 // to public/images, which is served under the site's basePath.
 export function renderMarkdown(
@@ -106,8 +107,8 @@ export function renderMarkdown(
         const inner = this.parser.parseInline(tokens);
         if (!allowedLink(href)) return inner;
         href = migrateSiteLink(href, basePath, legacyRoots);
-        const attrs = `href="${escapeHtml(href)}"${title ? ` title="${escapeHtml(title)}"` : ""}`;
-        if (!isExternal(href)) return `<a ${attrs}>${inner}</a>`;
+        const attrs = `href="${escapeUrl(href)}"${title ? ` title="${escapeHtml(title)}"` : ""}`;
+        if (!isExternal(href, SITE_ORIGIN)) return `<a ${attrs}>${inner}</a>`;
         const onlyImage = tokens.every((t) => t.type === "image");
         return `<a ${attrs} target="_blank" rel="noopener noreferrer"${onlyImage ? "" : ' class="external"'}>${inner}</a>`;
       },
@@ -121,7 +122,7 @@ export function renderMarkdown(
         // The first image is often near the top and the page's largest paint, so it loads right away.
         const loading = imagesSeen++ === 0 ? ' fetchpriority="high"' : ' loading="lazy"';
         const source = size ? avifSource(path, size, basePath, wide) : "";
-        const img = `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title && !wide ? ` title="${escapeHtml(title)}"` : ""}${dims}${loading} decoding="async">`;
+        const img = `<img src="${escapeUrl(href)}" alt="${escapeHtml(text)}"${title && !wide ? ` title="${escapeHtml(title)}"` : ""}${dims}${loading} decoding="async">`;
         return source ? `<picture>${source}${img}</picture>` : img;
       },
       // An image alone in its paragraph is a figure, captioned with its alt text.

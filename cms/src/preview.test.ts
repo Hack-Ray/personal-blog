@@ -32,6 +32,11 @@ test("code is plain until the highlighter loads, then highlighted like the site"
   assert.equal(renderPreview("```nope\n<b>\n```", await loadHighlighter()), "<pre><code>&lt;b&gt;</code></pre>\n");
 });
 
+test("an address copied from HTML, with &amp; for &, is the one the site links to", () => {
+  assert.match(renderPreview("[a](https://example.com/?x=1&amp;y=2)"), /<a href="https:\/\/example\.com\/\?x=1&amp;y=2"/);
+  assert.match(renderPreview("![a](https://example.com/?x=1&amp;y=2)"), /<img src="https:\/\/example\.com\/\?x=1&amp;y=2"/);
+});
+
 test("raw HTML and disallowed URLs are shown as text, as on the site", () => {
   assert.equal(renderPreview("<img src=x onerror=alert(1)>"), "<p>&lt;img src=x onerror=alert(1)&gt;</p>\n");
   assert.equal(renderPreview("a <b>x</b>"), "<p>a &lt;b&gt;x&lt;/b&gt;</p>\n");
