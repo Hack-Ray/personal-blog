@@ -52,6 +52,9 @@ function distinctPhrases(text: string) {
   return out.trimEnd();
 }
 
+/** The first `limit` UTF-16 units, without half of a character such as an emoji at the end. */
+export const cut = (text: string, limit: number): string => text.slice(0, limit).replace(/[\ud800-\udbff]$/, "");
+
 export function buildIndex(content: SiteContent): SearchDoc[] {
   return published(content).map((a) => ({
     docId: a.docId,
@@ -60,7 +63,7 @@ export function buildIndex(content: SiteContent): SearchDoc[] {
     topic: a.topic.name,
     tags: a.tags.map((t) => t.name),
     publishedAt: a.publishedAt.toISOString(),
-    text: distinctPhrases([a.excerpt, plainText(a.markdown)].filter(Boolean).join(" ").slice(0, TEXT_LIMIT)),
+    text: distinctPhrases(cut([a.excerpt, plainText(a.markdown)].filter(Boolean).join(" "), TEXT_LIMIT)),
   }));
 }
 
@@ -144,10 +147,9 @@ export function snippet({ text, textKey }: PreparedSearchDoc, wanted: readonly s
   if (start > 0 && isLow(shown.charCodeAt(start))) start++;
   if (end < shown.length && isHigh(shown.charCodeAt(end - 1))) end--;
   if (start > 0) start += LEADING_BREAK.exec(shown.slice(start, first))?.[0].length ?? 0;
-  const cut = shown.slice(start, end);
   return [
     ...(start > 0 ? [{ text: "…", mark: false }] : []),
-    ...highlight(cut, wanted),
+    ...highlight(shown.slice(start, end), wanted),
     ...(end < shown.length ? [{ text: "…", mark: false }] : []),
   ];
 }

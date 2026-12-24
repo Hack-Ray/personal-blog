@@ -8,8 +8,9 @@ import { Highlight } from "./highlight.tsx";
 import { SearchStatus } from "./search-status.tsx";
 import { rememberSearch } from "./recent.ts";
 import { onQueryChange, readQuery } from "./query.ts";
+import { TIME_ZONE } from "../../site.ts";
 
-const dateFormat = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeZone: "Asia/Taipei" });
+const dateFormat = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeZone: TIME_ZONE });
 
 /** The children show once a finished search has found nothing. */
 export function SearchResults({ children }: { children: ReactNode }) {

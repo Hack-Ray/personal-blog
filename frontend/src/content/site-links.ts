@@ -9,9 +9,15 @@ export function legacySiteUrls(value: string): string[] {
   }).sort((a, b) => b.length - a.length);
 }
 
+/** Whether the address is `root` or is under it; "https://a.example" does not cover "https://a.example.org". */
+const isUnder = (href: string, root: string): boolean => href.startsWith(root) && /^(?:$|[/?#])/.test(href.slice(root.length));
+
+/** Whether a link leaves the site served from `origin` ("" when that is unknown). */
+export const isExternal = (href: string, origin: string): boolean => /^https?:\/\//i.test(href) && !(origin && isUnder(href, origin));
+
 export function migrateSiteLink(href: string, basePath: string, roots: readonly string[]): string {
   for (const root of roots) {
-    if (href === root || href.startsWith(`${root}/`) || href.startsWith(`${root}?`) || href.startsWith(`${root}#`)) {
+    if (isUnder(href, root)) {
       const suffix = href.slice(root.length);
       return `${basePath}${suffix.startsWith("/") ? suffix : `/${suffix}`}`;
     }

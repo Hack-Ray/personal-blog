@@ -656,6 +656,12 @@ test("links to other sites open in a new tab and only text links get the externa
   assert.equal(renderMarkdown("[b](/posts/X/) [c](#top)", ""), '<p><a href="/posts/X/">b</a> <a href="#top">c</a></p>\n');
 });
 
+test("an address copied from HTML, with &amp; for &, leads to the same page", () => {
+  assert.match(renderMarkdown("[a](https://example.com/?x=1&amp;y=2)", ""), /<a href="https:\/\/example\.com\/\?x=1&amp;y=2"/);
+  assert.match(renderMarkdown("![a](https://example.com/?x=1&amp;y=2)", ""), /<img src="https:\/\/example\.com\/\?x=1&amp;y=2"/);
+  assert.match(renderMarkdown("[a](&amp;#106;avascript:alert(1))", ""), /<a href="&amp;#106;avascript:/);
+});
+
 test("raw HTML in Markdown is shown as text", () => {
   assert.equal(renderMarkdown("<script>alert(1)</script>", ""), "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n");
   assert.equal(renderMarkdown("a <img src=x onerror=alert(1)> b", ""), "<p>a &lt;img src=x onerror=alert(1)&gt; b</p>\n");

@@ -6,12 +6,21 @@ import { summary } from "./summary.ts";
 /** The excerpt for lists, meta descriptions and the feed. */
 export const excerptOf = (a: PublishedArticle): string => a.excerpt ?? summary(a.markdown);
 
+// Finding an image parses the whole article, and every list an article is in asks for it.
+const firstImages = new WeakMap<PublishedArticle, { image: string | undefined }>();
+
+function firstImageOf(a: PublishedArticle): string | undefined {
+  let found = firstImages.get(a);
+  if (!found) firstImages.set(a, (found = { image: imagePaths(a.markdown)[0] }));
+  return found.image;
+}
+
 /** The images/ path for list thumbnails and share previews, if the article has an image. */
-export const coverOf = (a: PublishedArticle): string | undefined => a.cover ?? imagePaths(a.markdown)[0];
+export const coverOf = (a: PublishedArticle): string | undefined => a.cover ?? firstImageOf(a);
 
 /** The cover to show above the text: only one the author chose, and not when the text opens with that image anyway. */
 export const headerCoverOf = (a: PublishedArticle): string | undefined =>
-  /^\s*\[?!\[/.test(a.markdown) && imagePaths(a.markdown)[0] === a.cover ? undefined : a.cover;
+  /^\s*\[?!\[/.test(a.markdown) && firstImageOf(a) === a.cover ? undefined : a.cover;
 
 /** The hue, in degrees, that stands for a topic: always the same one, whatever other topics there are. */
 export const hueOf = (topic: Taxon): number => [...topic.slug].reduce((hash, c) => (hash * 31 + c.codePointAt(0)!) % 360, 0);

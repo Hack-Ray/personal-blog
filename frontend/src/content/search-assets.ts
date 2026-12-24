@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SiteContent } from "./model.ts";
 import { TIME_ZONE } from "../site.ts";
-import { buildIndex } from "./search.ts";
+import { buildIndex, cut } from "./search.ts";
 
 export interface SearchAssets {
   metadataJson: string;
@@ -19,7 +19,7 @@ export function buildSearchAssets(content: SiteContent): SearchAssets {
     const group = groups.get(year) ?? [];
     group.push({ docId: doc.docId, text });
     groups.set(year, group);
-    return { ...doc, text: text.slice(0, 160).replace(/[\ud800-\udbff]$/, "") };
+    return { ...doc, text: cut(text, 160) };
   });
   const chunks = new Map<string, string>();
   const years = [...groups].map(([year, docs]) => {

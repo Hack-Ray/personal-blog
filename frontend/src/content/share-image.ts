@@ -1,5 +1,6 @@
 import { coverOf } from "./card.ts";
 import type { PublishedArticle } from "./model.ts";
+import { escapeXml } from "./xml.ts";
 
 export const SHARE_IMAGE_WIDTH = 1200;
 export const SHARE_IMAGE_HEIGHT = 630;
@@ -120,15 +121,6 @@ function layout(title: string, maxEm: number, maxLines: number): { lines: string
  * characters, Latin at spaces. A title needing more than `maxLines` ends in an ellipsis.
  */
 export const wrapTitle = (title: string, maxEm: number, maxLines = MAX_LINES): string[] => layout(title, maxEm, maxLines).lines;
-
-const escapeXml = (s: string): string =>
-  s
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 
 export interface ShareImageInput {
   title: string;

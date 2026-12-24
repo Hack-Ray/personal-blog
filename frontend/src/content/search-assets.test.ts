@@ -43,8 +43,7 @@ test("the legacy 5000 UTF-16 budget covers excerpt and stripped body together", 
 
 test("the searchable budget counts UTF-16 units before lowercase expansion", () => {
   const index = buildIndex(content(article("units", 2026, { excerpt: "a".repeat(4998), markdown: "😀 tail" })));
-  assert.equal(index[0].text.length, 5000);
-  assert.equal(index[0].text.charCodeAt(4999), 0xd83d);
+  assert.equal(index[0].text, "a".repeat(4998), "half of the emoji would show as a broken character");
   const expanded = buildIndex(content(article("expanded", 2026, { markdown: "İ".repeat(5001) })));
   assert.equal(expanded[0].text.length, 5000);
   assert.equal(prepareIndex(expanded)[0].textKey.length, 10000);

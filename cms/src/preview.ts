@@ -41,6 +41,9 @@ export type Highlight = (code: string, info: CodeInfo) => string | undefined;
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// marked keeps the "&amp;" of an address copied from HTML, which means "&" there and in Markdown.
+const escapeUrl = (url: string) => escapeHtml(url.replace(/&amp;/g, "&"));
+
 const CACHED_BLOCKS = 200;
 
 /** Loaded on demand so the editor does not wait for Shiki; the preview is plain until it arrives. */
@@ -134,7 +137,7 @@ export function renderPreview(markdown: string, highlight?: Highlight, diagram?:
       link({ href, title, tokens }) {
         const inner = this.parser.parseInline(tokens);
         if (!allowedLink(href)) return inner;
-        const attrs = `href="${escapeHtml(href)}"${title ? ` title="${escapeHtml(title)}"` : ""}`;
+        const attrs = `href="${escapeUrl(href)}"${title ? ` title="${escapeHtml(title)}"` : ""}`;
         if (!/^https?:\/\//i.test(href)) return `<a ${attrs}>${inner}</a>`;
         const onlyImage = tokens.every((t) => t.type === "image");
         return `<a ${attrs} target="_blank" rel="noopener noreferrer"${onlyImage ? "" : ' class="external"'}>${inner}</a>`;
@@ -142,7 +145,7 @@ export function renderPreview(markdown: string, highlight?: Highlight, diagram?:
       image: ({ href, title, text }) =>
         href === ""
           ? escapeHtml(text)
-          : `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${title && !isWide({ title }) ? ` title="${escapeHtml(title)}"` : ""}>`,
+          : `<img src="${escapeUrl(href)}" alt="${escapeHtml(text)}"${title && !isWide({ title }) ? ` title="${escapeHtml(title)}"` : ""}>`,
       paragraph({ tokens }) {
         const inner = this.parser.parseInline(tokens);
         if (codeSnippet(tokens)) return `<p>${inner}</p>\n<p class="code-title">（網站更新時會從 GitHub 抓取這段程式碼，顯示在這裡）</p>\n`;
