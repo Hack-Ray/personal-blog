@@ -41,13 +41,13 @@ function withRepository(check) {
     git("-c", "user.name=CI test", "-c", "user.email=ci@example.invalid", "commit", "--allow-empty", "-qm", "fixture");
     return git("rev-parse", "HEAD");
   };
-  const run = (eventName, event, head, force = false) => {
+  const run = (eventName, event, head, force = false, refType = "branch") => {
     const eventPath = join(root, "event.json");
     const output = join(root, "output");
     writeFileSync(eventPath, JSON.stringify(event));
     writeFileSync(output, "");
     execFileSync(process.execPath, [script], { cwd: root, stdio: "pipe", env: {
-      ...process.env, GITHUB_EVENT_NAME: eventName, GITHUB_EVENT_PATH: eventPath,
+      ...process.env, GITHUB_EVENT_NAME: eventName, GITHUB_EVENT_PATH: eventPath, GITHUB_REF_TYPE: refType,
       GITHUB_SHA: head, FORCE_LIGHTHOUSE: String(force), GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: "",
     } });
     return readFileSync(output, "utf8");
@@ -74,6 +74,12 @@ test("CLI compares main push commits and includes deleted source files", () => w
   git("rm", "frontend/src/page.tsx");
   const head = commit();
   assert.equal(run("push", { before: base }, head), "run=true\n");
+}));
+
+test("CLI skips a CMS deploy's tag, which has no commit to compare, unless forced", () => withRepository(({ commit, run }) => {
+  const head = commit();
+  assert.equal(run("push", { before: "0".repeat(40) }, head, false, "tag"), "run=false\n");
+  assert.equal(run("push", { before: "0".repeat(40) }, head, true, "tag"), "run=true\n");
 }));
 
 test("CLI honors the manual checkbox and runs conservatively on missing history", () => withRepository(({ commit, run }) => {

@@ -59,14 +59,14 @@ frontend/              公開網站：Next.js（output: "export"）、TypeScript
   src/app/             每個網址一個資料夾；styles/ 是全站樣式
   src/components/      版面與多個頁面共用的元件
   src/content/         讀取 Snapshot，轉成頁面、搜尋索引、RSS 與 sitemap
-  src/tooling/         只給 scripts/ 用的模組：CSP、IndexNow、外部連結檢查
+  src/tooling/         只給 scripts/ 用的模組：CSP、IndexNow、圖片快取、外部連結檢查
   scripts/             建置的各個步驟與檢查
   sample-site-data/    範例內容，本機建置與 CI 使用
   test-fixtures/       三個子專案共用的測試資料
   e2e/                 瀏覽器測試
 infra/aws/             雲端 CMS 的 CloudFormation template
 docs/                  文件，見下表
-.github/               CI、部署與定期檢查
+.github/               CI、部署與定期檢查；actions/ 是 workflow 共用的步驟
 Dockerfile             雲端 CMS 的 image（後端加上建置好的 CMS 介面）
 biome.jsonc            cms/ 與 frontend/ 共用的 lint 規則
 AGENTS.md、.claude/    AI agent 的專案說明與工作流程
@@ -272,14 +272,14 @@ frontend/              Public site: Next.js (output: "export"), TypeScript, mark
   src/app/             One folder per URL; styles/ holds the site's styles
   src/components/      The layout's components and those that several pages share
   src/content/         Reads the Snapshot and turns it into pages, the search index, RSS and the sitemap
-  src/tooling/         Modules only scripts/ uses: CSP, IndexNow, the external link check
+  src/tooling/         Modules only scripts/ uses: CSP, IndexNow, the image cache, the external link check
   scripts/             Build steps and checks
   sample-site-data/    Sample content for local builds and CI
   test-fixtures/       Test data the three subprojects share
   e2e/                 Browser tests
 infra/aws/             CloudFormation template for the cloud CMS
 docs/                  Documentation, listed below
-.github/               CI, deploys and scheduled checks
+.github/               CI, deploys and scheduled checks; actions/ holds the steps that workflows share
 Dockerfile             Image for the cloud CMS (the backend plus the built CMS UI)
 biome.jsonc            Lint rules that cms/ and frontend/ share
 AGENTS.md, .claude/    Project notes and workflows for AI agents
