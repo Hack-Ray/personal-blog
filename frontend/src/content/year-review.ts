@@ -7,7 +7,7 @@ export interface YearReview {
   /** Newest first. */
   articles: PublishedArticle[];
   months: Archive[number]["months"];
-  /** Of all the articles, as they read now. */
+  /** Of all the articles, as they read now; counted when read, as only the review's own page needs it. */
   words: number;
   /** Most articles first. */
   topics: { taxon: Taxon; count: number }[];
@@ -25,7 +25,9 @@ export function yearReviews(content: SiteContent, timeZone: string): YearReview[
       year,
       articles,
       months,
-      words: articles.reduce((n, a) => n + wordCount(a.markdown), 0),
+      get words() {
+        return articles.reduce((n, a) => n + wordCount(a.markdown), 0);
+      },
       topics: taxonCounts(ofYear, (a) => [a.topic]),
       series: taxonCounts(ofYear, (a) => (a.series ? [a.series] : [])),
     };

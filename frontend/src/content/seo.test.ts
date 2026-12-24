@@ -101,7 +101,8 @@ test("a topic or tag description counts the articles and lists the newest three 
 test("summary is plain text of the opening, without code, images or link syntax", () => {
   const md = "# 標題\n\n![圖](images/x.png)\n\n看 [FastAPI](https://fastapi.tiangolo.com) 的 **說明**。\n\n```py\nsecret = 1\n```\n";
   assert.equal(summary(md), "標題 看 FastAPI 的 說明。");
-  assert.equal(summary("字".repeat(200)).length, 120);
+  assert.equal(summary("字".repeat(120)), "字".repeat(120));
+  assert.equal(summary("字".repeat(121)), `${"字".repeat(119)}…`);
   assert.equal(summary("清單：\n\n- 一\n- 二\n1. 三"), "清單： 一 二 三");
   assert.equal(summary("a <b>bold</b> <br/> word"), "a bold word");
   assert.equal(summary("See <https://example.com> or <me@example.com>."), "See https://example.com or me@example.com.");
