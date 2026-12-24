@@ -22,7 +22,7 @@
 2. fork → Settings → Pages → Build and deployment → Source 選 **GitHub Actions**。
 3. fork → Actions 分頁，若出現「Workflows aren't being run on this forked repository」，按啟用。
 
-預期結果：Actions 分頁看得到 `CI`、`Deploy site`、`Token expiry reminder` 三個 workflow。
+預期結果：Actions 分頁看得到 `CI`、`Deploy site`、`Token expiry reminder` 等 workflow。
 
 網站網址與 basePath 由 Pages 決定：fork 叫 `personal-blog` 時是 `https://<你的帳號>.github.io/personal-blog/`。之後在 Pages 設定自訂網域，下一次部署就會改用該網域。
 
@@ -103,10 +103,11 @@ CMS_GITHUB_TOKEN=<第 4 步的 token>
 
 失敗時：
 
-| 發布紀錄顯示 | 原因與處理 |
+| 「網站發布」頁顯示 | 原因與處理 |
 |---|---|
 | 「CONTENT_REPO and GitHub credentials … are required」 | `.env` 沒設 `CONTENT_REPO` 或 `CMS_GITHUB_TOKEN`；改完重啟後端 |
-| 「push 失敗」 | token 沒有內容 repo 的 Contents read/write，或內容 repo 的分支不存在；修好後按「重試」 |
+| 「GitHub API … returned 401／403／404」或「CONTENT_BRANCH must exist …」 | token 失效或沒有內容 repo 的 Contents read/write，或內容 repo 的分支不存在；修好後再按「更新網站」（換了 token 要先重啟後端） |
+| 「push 失敗」 | commit 已建立，但沒有寫進內容 repo 的分支，原因列在同一筆紀錄；處理後按「重試」 |
 | 「無法啟動部署」 | `.env` 沒設 `CMS_GITHUB_TOKEN` 或 `DEPLOY_REPO`，或 token 沒有 fork 的 Actions read/write；修好後重啟後端並按「重試」 |
 | 部署失敗 | 打開紀錄裡的 workflow 連結，對照第 3 步的表格 |
 

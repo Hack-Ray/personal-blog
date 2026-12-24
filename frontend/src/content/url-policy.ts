@@ -7,10 +7,10 @@ import { walkArticle } from "./article-syntax.ts";
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
-// marked writes the URL into the attribute as written, so the browser decodes
-// character references first: "&#106;avascript:" and "java&colon;" both run as
-// javascript:. Named references that decode to ASCII are the only ones that
-// can spell a scheme.
+// In an attribute, a browser reads "&#106;avascript:" and "java&colon;" as
+// javascript:. The renderers escape "&", which already stops that, but decode
+// anyway so that this check does not depend on them. Named references that
+// decode to ASCII are the only ones that can spell a scheme.
 const NAMED: Record<string, string> = {
   tab: "\t", newline: "\n", colon: ":", sol: "/", bsol: "\\", amp: "&", period: ".", num: "#",
   quest: "?", percnt: "%", plus: "+", lowbar: "_", commat: "@", semi: ";", equals: "=",

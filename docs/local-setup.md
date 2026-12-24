@@ -288,7 +288,8 @@ repo 根目錄的 `Dockerfile` 會把後端與建置好的 CMS 包成一個映�
 | 登入一直說密碼錯誤 | 重新執行 `python -m blog.auth` 設定密碼。連續錯 5 次後要等 30 秒，之後每錯一次加倍（最長 15 分鐘）；最後一次計入的嘗試後滿一小時就重新計算。想立刻解除，在資料庫執行 `DELETE FROM sign_in_attempts` |
 | 更新網站回「CONTENT_REPO and GitHub credentials … are required」 | `.env` 沒設 `CONTENT_REPO` 或 `CMS_GITHUB_TOKEN`；改完要重啟後端 |
 | 發布紀錄顯示「無法啟動部署」 | `.env` 沒設 `CMS_GITHUB_TOKEN` 或 `DEPLOY_REPO`，或 token 權限不足（需要 `DEPLOY_REPO` 的 Actions read/write）。修好後按「重試」 |
-| 發布紀錄顯示「push 失敗」 | token 沒有內容 repo 的 Contents read/write，或內容 repo 的分支不存在；修好後按「重試」 |
+| 更新網站回「GitHub API … returned 401／403／404」或「CONTENT_BRANCH must exist …」 | token 失效或沒有內容 repo 的 Contents read/write，或內容 repo 的分支不存在；修好後再按「更新網站」（換了 token 要先重啟後端） |
+| 發布紀錄顯示「push 失敗」 | commit 已建立，但沒有寫進內容 repo 的分支，原因列在同一筆紀錄；處理後按「重試」 |
 | 更新網站回「another CMS may be in use」 | 內容 repo 有不是這個 CMS 寫入的 commit。若另一個 CMS 還在用，照第 12 節「同一時間只用一個 CMS」切換；若是你手動改了內容 repo，把那個 commit revert 掉，或執行 `uv run --env-file .env python -m blog.content_repository after-restore` 讓下一次發布以資料庫為準 |
 | 更新網站回「another release is in progress」 | 另一次「更新網站」或「重試」還在執行，等它結束再按 |
 | 文章發錯，要讓網站退回去 | 沒有一鍵回到上一版網站的按鈕。在 CMS 修改文章，或在編輯器的快照面板還原較早的內容後再發布；要整篇下架就封存它。之後按「更新網站」，約 3 分鐘生效 |

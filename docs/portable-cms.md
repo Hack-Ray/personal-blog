@@ -62,7 +62,7 @@ API 先建立 Git blobs、tree 與 commit，但不移動分支。CMS 將 commit�
 
 已準備好的工作重啟後使用同一個 commit。尚未準備 Snapshot 的工作會重新讀取當時已發布內容。GitHub workflow dispatch 不提供恰好一次的保證；若回應遺失，重試可能產生另一個部署 run，既有序列化與最新內容檢查會避免舊內容覆蓋新內容。
 
-GitHub 完成提交與 GitHub Pages 完成部署是兩個狀態。背景工作完成後，發布紀錄仍會繼續追蹤 build 與 deploy。舊的同步 API 保留給既有呼叫端，CMS 介面使用新的背景工作 API。
+GitHub 完成提交與 GitHub Pages 完成部署是兩個狀態。背景工作完成後，發布紀錄仍會繼續追蹤 build 與 deploy。
 
 ## 切換執行位置
 
