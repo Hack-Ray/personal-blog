@@ -1,15 +1,17 @@
 import dataclasses
 import json
+import socket
 import threading
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest.mock import Mock
 
 import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from blog import config, github
+from blog import config, github, release
 
 
 @pytest.fixture
@@ -79,6 +81,49 @@ def test_malformed_api_response_is_a_safe_error(api_server, raw):
     responses.append((200, {}, raw))
     with pytest.raises(github.GitHubError, match="returned"):
         github.GitHubClient("token", url).call("GET", "/bad")
+
+
+@pytest.fixture
+def raw_server():
+    """Answers its one connection with the bytes in the list, then closes it."""
+    replies: list[bytes] = []
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+
+        def answer():
+            connection, _ = listener.accept()
+            with connection:
+                connection.recv(65536)
+                connection.sendall(replies[0])
+
+        thread = threading.Thread(target=answer, daemon=True)
+        thread.start()
+        yield f"http://127.0.0.1:{listener.getsockname()[1]}", replies
+        thread.join(timeout=5)
+
+
+BROKEN_REPLIES = pytest.mark.parametrize("reply", [b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{", b"not http\r\n\r\n", b""])
+
+
+@BROKEN_REPLIES
+def test_a_broken_connection_is_a_safe_error(raw_server, reply):
+    url, replies = raw_server
+    replies.append(reply)
+    with pytest.raises(github.GitHubError, match="unreachable or timed out"):
+        github.GitHubClient("token", url).call("GET", "/cut-off")
+
+
+@BROKEN_REPLIES
+def test_a_broken_connection_to_githubstatus_is_a_502(client, configure, raw_server, reply):
+    url, replies = raw_server
+    replies.append(reply)
+    configure(github_status_url=url)
+    assert client.get("/api/github-status").status_code == 502
+
+
+def test_a_timeout_of_githubstatus_is_a_502(client, monkeypatch):
+    # urllib raises it unwrapped while it waits for the response.
+    monkeypatch.setattr(release.urllib.request, "urlopen", Mock(side_effect=TimeoutError("timed out")))
+    assert client.get("/api/github-status").status_code == 502
 
 
 def test_app_signs_jwt_caches_token_and_refreshes_before_expiry(api_server, tmp_path, monkeypatch):

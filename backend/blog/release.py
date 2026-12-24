@@ -2,6 +2,7 @@
 PUB-004): export a snapshot, push it to the content repo, start the deploy
 workflow, and follow that run until the site is live."""
 
+import http.client
 import json
 import urllib.error
 import urllib.parse
@@ -80,8 +81,8 @@ class GitHubActions:
     def token_expires_at(self) -> datetime | None:
         """When the token stops working; None for a token without an expiry date."""
         expiry = self.client.request("GET", f"/repos/{self.repo}")[1].get(TOKEN_EXPIRY_HEADER)
-        # GitHub sends e.g. "2027-01-18 00:00:00 UTC".
-        return datetime.strptime(expiry, "%Y-%m-%d %H:%M:%S %Z").replace(tzinfo=UTC) if expiry else None
+        # GitHub sends "2027-01-18 00:00:00 UTC", or an offset such as "+0800" in place of "UTC".
+        return datetime.strptime(expiry.replace("UTC", "+0000"), "%Y-%m-%d %H:%M:%S %z").astimezone(UTC) if expiry else None
 
     def dispatch(self, content_commit: str) -> None:
         inputs = {"content_sha": content_commit}
@@ -144,8 +145,9 @@ def github_incidents(status_url: str | None = None) -> list[Incident]:
         ]
     except urllib.error.HTTPError as e:
         raise ReleaseError(f"GitHub Status returned {e.code}") from e
-    except urllib.error.URLError as e:
-        raise ReleaseError(f"GitHub Status unreachable: {e.reason}") from e
+    except (OSError, http.client.HTTPException) as e:
+        # A failure while waiting for or reading the response is not a URLError, so it has no reason.
+        raise ReleaseError(f"GitHub Status unreachable: {getattr(e, 'reason', e)}") from e
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         raise ReleaseError(f"GitHub Status sent an unexpected response: {e!r}") from e
 

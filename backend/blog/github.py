@@ -1,3 +1,4 @@
+import http.client
 import json
 import threading
 import time
@@ -53,14 +54,14 @@ class GitHubClient:
                 return response.read(), response.headers
         except urllib.error.HTTPError as e:
             raise GitHubError(f"GitHub API {method} {path} returned {e.code}", status=e.code) from None
-        except (urllib.error.URLError, TimeoutError, OSError):
+        except (OSError, http.client.HTTPException):
             raise GitHubError("GitHub API is unreachable or timed out") from None
 
     def call(self, method: str, path: str, body: dict | None = None) -> dict:
         raw, _ = self.request(method, path, body)
         try:
             value = json.loads(raw) if raw else {}
-        except (ValueError, UnicodeDecodeError):
+        except ValueError:
             raise GitHubError("GitHub API returned invalid JSON") from None
         if not isinstance(value, dict):
             raise GitHubError("GitHub API returned an unexpected response")
