@@ -3,6 +3,7 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 
 const COPIED_MS = 2000;
+const copyTimers = new WeakMap<HTMLElement, number>();
 
 /** The image or diagram at an element, unless a link leads elsewhere from it. */
 function zoomable(el: EventTarget): HTMLElement | null {
@@ -39,10 +40,13 @@ async function copy(text: string, control: HTMLElement, label: HTMLElement = con
     control.dataset.copy = "failed";
     label.textContent = "複製失敗";
   }
-  setTimeout(() => {
+  // Each copy starts the moment anew.
+  clearTimeout(copyTimers.get(control));
+  const timer = window.setTimeout(() => {
     delete control.dataset.copy;
     label.textContent = idle;
   }, COPIED_MS);
+  copyTimers.set(control, timer);
 }
 
 function setFolded(block: Element | null, folded: boolean) {

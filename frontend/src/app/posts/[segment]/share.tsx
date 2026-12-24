@@ -4,11 +4,9 @@ import { type MouseEvent, useEffect, useState } from "react";
 import { shareLinks } from "../../../content/share.ts";
 import { BRAND_ICONS } from "../../brand-icons.ts";
 import { Icon } from "../../site-icon.tsx";
+import { type CopyState, useCopy } from "../../use-copy.ts";
 
-const COPIED_MS = 2000;
-
-type Copy = "idle" | "copied" | "failed";
-const COPY_LABEL: Record<Copy, string> = { idle: "複製連結", copied: "已複製", failed: "複製失敗" };
+const COPY_LABEL: Record<CopyState, string> = { idle: "複製連結", copied: "已複製", failed: "複製失敗" };
 
 /** Phones get the system share sheet; a desktop's own share menu is easy to miss, so it keeps copy. */
 type Extra = "sheet" | "copy" | "none";
@@ -18,19 +16,9 @@ const pickExtra = (): Extra =>
 
 export function Share({ url, title, label = "分享這篇文章" }: { url: string; title: string; label?: string }) {
   const [extra, setExtra] = useState<Extra>("none");
-  const [copy, setCopy] = useState<Copy>("idle");
+  const { state, copy } = useCopy();
 
   useEffect(() => setExtra(pickExtra()), []);
-
-  const onCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopy("copied");
-    } catch {
-      setCopy("failed");
-    }
-    setTimeout(() => setCopy("idle"), COPIED_MS);
-  };
 
   // On phones the Facebook app claims facebook.com links and drops the sharer's URL,
   // so the Facebook button opens the share sheet there too.
@@ -68,7 +56,7 @@ export function Share({ url, title, label = "分享這篇文章" }: { url: strin
           className="icon-button"
           onClick={() =>
             navigator.share({ url, title }).catch((err) => {
-              if (err.name !== "AbortError" && navigator.clipboard) onCopy();
+              if (err.name !== "AbortError" && navigator.clipboard) copy(url);
             })
           }
           aria-label="更多分享方式"
@@ -78,12 +66,12 @@ export function Share({ url, title, label = "分享這篇文章" }: { url: strin
         </button>
       )}
       {extra === "copy" && (
-        <button type="button" className="icon-button" onClick={onCopy} aria-label={COPY_LABEL[copy]} title={COPY_LABEL[copy]}>
-          <Icon name={copy === "copied" ? "check" : "link"} />
+        <button type="button" className="icon-button" onClick={() => copy(url)} aria-label={COPY_LABEL[state]} title={COPY_LABEL[state]}>
+          <Icon name={state === "copied" ? "check" : "link"} />
         </button>
       )}
       <span className="share-status" aria-live="polite">
-        {copy === "idle" ? "" : COPY_LABEL[copy]}
+        {state === "idle" ? "" : COPY_LABEL[state]}
       </span>
     </section>
   );

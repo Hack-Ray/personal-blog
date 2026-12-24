@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { loadSiteContent } from "../content/load.ts";
-import { absoluteUrl, BASE_PATH, DEFAULT_OG_IMAGE, siteOg } from "../site.ts";
+import { absoluteUrl, BASE_PATH, DEFAULT_OG_IMAGE, siteOg, TIME_ZONE } from "../site.ts";
 import "./globals.css";
 import { THEME_COLOR, THEME_COLOR_MEDIA, THEME_SCRIPT } from "../theme.ts";
 import { GitHubPinned } from "./github-pinned.tsx";
@@ -17,6 +17,8 @@ import { ThemeToggle } from "./theme-toggle.tsx";
 
 // styles/base.css keeps content out of the unsafe areas.
 export const viewport: Viewport = { viewportFit: "cover" };
+
+const yearFormat = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: TIME_ZONE });
 
 export function generateMetadata(): Metadata {
   const { title, description } = loadSiteContent().profile.site;
@@ -126,7 +128,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             )}
           </div>
           <p>
-            <span>{site.footer || `© ${new Date().getFullYear()} ${name}`}</span>
+            <span>{site.footer || `© ${yearFormat.format(new Date())} ${name}`}</span>
             <span>
               網站更新於 <PostDate date={new Date()} />
             </span>
