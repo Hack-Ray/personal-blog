@@ -299,7 +299,7 @@ stateDiagram-v2
 |---|---|
 | 啟動；登入剩 30 分鐘以內時每分鐘（`session-expiry.ts`） | `GET /api/session` |
 | 登入覆蓋層（登入過期，或在到期提醒按「現在重新登入」） | `POST /api/session` |
-| 文章列表 `#/` | `GET /api/system-status`、`GET /api/github-token`、`GET /api/articles`（「待刪除」分頁加 `?state=pending_deletion`）、`PUT .../pinned`、`POST .../archive`、`DELETE /api/articles/{id}`、`POST .../restore`、`POST .../purge`、`GET .../draft` 與 `POST /api/articles`（複製文章）、`DELETE /api/session`、`DELETE /api/sessions` |
+| 文章列表 `#/` | `GET /api/system-status`、`GET /api/github-token`、`GET /api/articles`、`PUT .../pinned`、`POST .../archive`、`DELETE /api/articles/{id}`、`POST .../restore`、`POST .../purge`、`GET .../draft` 與 `POST /api/articles`（複製文章）、`DELETE /api/session`、`DELETE /api/sessions` |
 | 新文章 `#/new` | `POST /api/articles`（內文是所選範本的骨架），成功後 `location.replace('#/edit/<doc_id>')` |
 | 編輯器 `#/edit/<doc_id>` | `GET .../draft`、`PUT .../draft`、`GET .../published`、`POST .../publish`、`PUT .../slug`、`POST /api/images`、`GET /api/images/{id}` |
 | 快照面板 | `GET .../snapshots`、`POST .../snapshots/{id}/restore` |

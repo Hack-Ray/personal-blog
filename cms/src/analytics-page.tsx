@@ -17,6 +17,7 @@ import {
   seriesFor,
   shouldAutoSync,
 } from "./analytics.ts";
+import { useRetryAfterSignIn } from "./retry.ts";
 
 const time = new Intl.DateTimeFormat("zh-TW", { dateStyle: "short", timeStyle: "short" });
 
@@ -92,6 +93,9 @@ export function AnalyticsPage() {
     });
     return () => void (cancelled = true);
   }, [load, loadInfra, sync]);
+
+  useRetryAfterSignIn(error !== "", load);
+  useRetryAfterSignIn(infraError !== "", () => void loadInfra(false));
 
   const choose = (r: Range) => {
     setRange(r);

@@ -126,7 +126,7 @@ function SlugField({ docId, initial }: { docId: string; initial: string | null }
 
 /** The banner is above the fields, off the screen of a phone whose publish button sticks to the bottom. */
 const showBanner = (el: HTMLElement | null) => {
-  el?.scrollIntoView({ block: "nearest" });
+  el?.scrollIntoView({ block: "center" }); // clear of the sticky toolbar, however many lines it has
 };
 
 export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void }) {

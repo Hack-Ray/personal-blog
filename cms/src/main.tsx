@@ -128,9 +128,6 @@ function EditArticle({ docId }: { docId: string }) {
   return draft ? <Editor key={`${draft.doc_id}@${draft.revision}`} draft={draft} onReload={load} /> : <p>載入中…</p>;
 }
 
-/** Where signing in again after the session ended must not reset what the author typed. */
-const KEEPS_TEXT: Route["page"][] = ["new", "profile", "edit"];
-
 function Page({ route, method }: { route: Route; method: SignInMethod }) {
   switch (route.page) {
     case "list":
@@ -163,7 +160,6 @@ function App() {
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [endingSoon, setEndingSoon] = useState(false);
   const [renewing, setRenewing] = useState(false);
-  const [signIns, setSignIns] = useState(0);
   const renewButton = useRef<HTMLButtonElement>(null);
   const sessionRequest = useRef(0);
   const checkSession = useCallback(async () => {
@@ -209,8 +205,7 @@ function App() {
     <>
       {everSignedIn && (
         <div inert={!signedIn || renewing}>
-          {/* The other pages start over, as what they asked for may have failed. */}
-          <Page key={KEEPS_TEXT.includes(route.page) ? "" : signIns} route={route} method={method} />
+          <Page route={route} method={method} />
           {signedIn && endingSoon && expiresAt && (
             <p className="banner session-notice" role="status">
               {expiryNotice(expiresAt, method)}
@@ -228,7 +223,6 @@ function App() {
         <SignIn
           onClose={signedIn ? closeRenewal : undefined}
           onSignedIn={() => {
-            if (!signedIn) setSignIns((n) => n + 1);
             setSignedIn(true);
             setRenewing(false);
             setEndingSoon(false);

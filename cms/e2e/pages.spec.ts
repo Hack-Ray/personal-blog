@@ -106,6 +106,25 @@ test("a page that failed because the session had ended loads after signing in ag
   await expect(page.getByRole("heading", { name: "Topic" })).toBeVisible();
   await expect(page.locator(".banner")).toBeHidden();
 
+  // A failed action keeps what was typed and says that it failed.
+  const name = page.getByLabel("testing 的名稱");
+  await name.fill("打到一半的名稱");
+  await context.clearCookies();
+  await page.getByRole("row").filter({ has: name }).getByRole("button", { name: "改名" }).click();
+  await signInAgain();
+  await expect(name).toHaveValue("打到一半的名稱");
+  await expect(page.locator(".banner")).toHaveText("sign in required");
+
+  for (const [hash, content] of [["", docId], ["images", "全部（"], ["audit", "保留最近"], ["review", "發文數"], ["analytics", "Cloudflare 流量"]] as const) {
+    await page.waitForLoadState("networkidle");
+    await context.clearCookies();
+    await page.evaluate((to) => (location.hash = to), `#/${hash}`);
+    await signInAgain();
+    await expect(hash ? page.getByText(content).first() : page.locator(`a[href="#/edit/${content}"]`)).toBeVisible();
+    await expect(page.locator(".banner")).toBeHidden();
+    await expect(page.getByText("讀不到")).toBeHidden();
+  }
+
   for (const [hash, field] of [["profile", "網站名稱"], [`edit/${docId}`, "標題"]] as const) {
     await context.clearCookies();
     await page.evaluate((to) => (location.hash = to), `#/${hash}`);

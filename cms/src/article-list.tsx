@@ -3,6 +3,7 @@ import { ACCESS_LOGOUT, api, errorMessage, type ArticleState, type ArticleSummar
 import { copyOf } from "./article-copy.ts";
 import { type ArticleFilter, NO_FILTER, distinctTaxa, filterArticles, isFiltering } from "./article-filter.ts";
 import { STATE_LABEL } from "./labels.ts";
+import { useRetryAfterSignIn } from "./retry.ts";
 import { SystemStatusLine } from "./system-status-line.tsx";
 import { writingReminder } from "./writing-reminder.ts";
 
@@ -33,6 +34,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
   const [filter, setFilter] = useState(lastFilter);
   const [articles, setArticles] = useState<ArticleSummary[]>();
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [copying, setCopying] = useState(false);
   const acting = useRef(new Set<string>());
   const latest = useRef(0);
@@ -60,13 +62,15 @@ export function ArticleList({ method }: { method: SignInMethod }) {
   const load = useCallback(async () => {
     const request = ++latest.current;
     const all = await api.list();
-    if (request === latest.current) setArticles(all); // not an answer from before a later change
+    if (request !== latest.current) return; // an answer from before a later change
+    setArticles(all);
+    setLoadError("");
   }, []);
 
   // Both tabs come from one list, so changing tabs shows the right rows at once and only refreshes them.
-  useEffect(() => {
-    load().catch((e) => setError(String(e)));
-  }, [load, tab]);
+  const refresh = useCallback(() => void load().catch((e) => setLoadError(String(e))), [load]);
+  useEffect(refresh, [refresh, tab]);
+  useRetryAfterSignIn(loadError !== "", refresh);
 
   const narrow = (next: ArticleFilter) => {
     lastFilter = next;
@@ -173,6 +177,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
         </button>
       </div>
       {error && <p className="banner">{error}</p>}
+      {loadError && <p className="banner">{loadError}</p>}
       {reminder && <p className="hint">{reminder}</p>}
       {tab === "live" && (
         <div className="article-filter" role="search" aria-label="篩選文章">

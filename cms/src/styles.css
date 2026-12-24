@@ -173,11 +173,6 @@ textarea {
   border-radius: var(--radius);
 }
 
-/* Scrolled to when a publish fails, clear of the sticky toolbar. */
-.editor > .banner {
-  scroll-margin-top: 80px;
-}
-
 .banner.ok {
   border-color: var(--ok);
 }
