@@ -146,9 +146,10 @@ jobs:
       # (frontend/src/content/image-cache.ts). The key changes with the images and
       # with what encodes them; then the newest older cache fills in the rest.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 5
         with:
           path: frontend/.generated/image-cache
-          key: site-images-${{ hashFiles('frontend/scripts/copy-snapshot-images.ts', 'frontend/package-lock.json') }}-${{ hashFiles('site-data/images/**') }}
+          key: site-images-${{ hashFiles('frontend/scripts/copy-snapshot-images.ts', 'frontend/src/content/image-cache.ts', 'frontend/package-lock.json') }}-${{ hashFiles('site-data/images/**') }}
           restore-keys: site-images-
 
       # Building also validates the snapshot: a missing article file, a version

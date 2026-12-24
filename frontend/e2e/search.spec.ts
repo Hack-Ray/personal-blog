@@ -381,6 +381,14 @@ test("many results show 50 at a time, and a new query starts again", async ({ pa
   await expect(rows).toHaveCount(101);
   await expect(more).toHaveCount(0);
   await expect(rows.last().getByRole("link")).toBeFocused();
+  // Back from an article finds the list as long as the reader left it, and so the same place in it.
+  const left = await page.evaluate(() => scrollY);
+  expect(left).toBeGreaterThan(0);
+  await page.getByRole("link", { name: "關於" }).first().click();
+  await expect(page).toHaveURL(/\/about\/$/);
+  await page.goBack();
+  await expect(rows).toHaveCount(101);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(left);
   await page.getByRole("searchbox").first().fill("needl");
   await expect(rows).toHaveCount(50);
 });

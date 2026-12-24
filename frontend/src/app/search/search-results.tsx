@@ -16,12 +16,15 @@ const dateFormat = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeZ
 /** Rows shown at first and added by each press of the button: drawing a thousand takes a phone about a second per keystroke. */
 const ROWS = 50;
 
+/** The list the reader made longer last. Kept outside the component, so Back from an article finds the page as long as it was. */
+let expanded = { list: "", rows: ROWS };
+
 /** The children show once a finished search has found nothing. */
 export function SearchResults({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(subscribeSearch, getSearchSnapshot, getServerSearchSnapshot);
   const [loadedQuery, setLoadedQuery] = useState<string>();
   const [picked, setPicked] = useState<string>();
-  const [more, setMore] = useState({ list: "", rows: ROWS });
+  const [more, setMore] = useState(expanded);
   const list = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export function SearchResults({ children }: { children: ReactNode }) {
   // A new query may have no results in the picked topic; it then goes back to showing them all.
   if (picked !== topic && snapshot.phase === "complete") setPicked(undefined);
   const shown = topic === undefined ? hits : hits.filter(({ doc }) => doc.topic === topic);
-  // Another query or topic is another list, which starts short again.
+  // Another query or topic is another list, which starts short.
   const listKey = `${topic ?? ""}\n${loadedQuery}`;
   const rows = more.list === listKey ? more.rows : ROWS;
   const wanted = terms(loadedQuery ?? "");
@@ -95,7 +98,8 @@ export function SearchResults({ children }: { children: ReactNode }) {
           type="button"
           className="button"
           onClick={() => {
-            flushSync(() => setMore({ list: listKey, rows: rows + ROWS }));
+            expanded = { list: listKey, rows: rows + ROWS };
+            flushSync(() => setMore(expanded));
             // The last press removes the button, and the focus with it.
             list.current!.children[rows].querySelector("a")!.focus();
           }}
