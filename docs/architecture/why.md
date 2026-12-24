@@ -382,7 +382,7 @@
 - 文章不允許原始 HTML，網址走白名單；新語法以專用 Markdown 加入（FE-013、FE-023）。
 - 一份程式碼加 `.env`，不開長期雲端分支；`cms-v*` tag 才部署 CMS（BE-021）。
 - Cloudflare Access 模式下 CMS 自己驗證每個請求的 JWT，主機不留繞過 Cloudflare 的入口（BE-026）。
-- Fork 仍可選本機 CMS、Tailscale、密碼登入與 git 發布；作者的 EC2 做法是另一個選項，不是唯一做法（BE-020、BE-022、BE-027）。
+- Fork 仍可選本機 CMS、Tailscale 與密碼登入；作者的 EC2 做法是另一個選項，不是唯一做法（BE-020、BE-022、BE-027）。
 
 ### Change（delegated，可以提出修改）
 

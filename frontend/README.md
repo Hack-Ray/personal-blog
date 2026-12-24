@@ -6,7 +6,7 @@ The build reads a Content Snapshot from `SITE_DATA_DIR` (default: `sample-site-d
 
 ```sh
 npm ci
-npm test            # snapshot contract and content queries
+npm test            # unit tests
 npm run typecheck
 npm run lint        # Biome's lint rules (../biome.jsonc) and knip: unused files, exports and dependencies
 npx playwright install chromium   # once; the build renders Mermaid diagrams with it
@@ -66,9 +66,9 @@ Articles and the profile intro may not contain raw HTML or arbitrary URLs. Raw H
 
 Articles may use GitHub footnotes (`[^1]`), alert callouts (`> [!NOTE]`) and `mermaid` code blocks (`src/content/article-syntax.ts`, Addendum 04 FE-023). `scripts/render-diagrams.ts` renders the diagrams to SVG in headless Chromium before `next build`, launching it only when the snapshot has one; a diagram with a syntax error fails the build.
 
-`profile.json` is the About page: `name`, `headline`, `intro` (Markdown), `links` (`label`, `url`), `experience` (`role`, `organization`, `period`, `description`) and `projects` (`name`, optional `url`, `description`, `tags`). Links and project URLs must start with `https://` or `mailto:`. A snapshot without it gets the placeholder profile in `src/content/parse.ts`, which matches what the backend seeds.
+`profile.json` is the About page: `name`, `headline`, `location`, optional `avatar` (an `images/<file>` path), `intro` (Markdown), optional `now` (`text` in Markdown, `updated_at`), `links` (`label`, `url`), `experience` (`role`, `organization`, `period`, `description`) and `projects` (`name`, optional `url`, `description`, `outcome`, optional `demo`, `source` and `cover`, `tags`). Links and project URLs must start with `https://` or `mailto:`. A snapshot without it gets the placeholder profile in `src/content/parse.ts`, which matches what the backend seeds.
 
-It also holds `site` (`title`, `description`, `footer`): the title names the site in page titles, the header, `og:site_name` and the RSS feed; a non-empty description is the default meta description and the feed's channel description (the feed falls back to the title); a non-empty footer replaces the default `© year name` footer. `site` may be missing and then is `{"title": "Personal Blog", "description": "", "footer": ""}` (Addendum 04 FE-009); a `site` without `footer` gets `""`.
+It also holds `site` (`title`, `description`, `footer`, `aliases`): the title names the site in page titles, the header, `og:site_name` and the RSS feed; a non-empty description is the default meta description and the feed's channel description (the feed falls back to the title); a non-empty footer replaces the default `© year name` footer; `aliases` are other spellings of the title, given only to search engines. `site` may be missing and then is `{"title": "Personal Blog", "description": "", "footer": ""}` (Addendum 04 FE-009); a `site` without `footer` gets `""`.
 
 The build fails, and nothing is deployed, when the schema version is unknown, an article file is missing, its `doc_id` or `version` disagrees with the manifest, a docId is listed twice, `profile.json` is malformed, or a referenced image is missing.
 

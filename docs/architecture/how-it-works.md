@@ -345,7 +345,7 @@ stateDiagram-v2
 
 ### 3.6 背景維護、備份與資料保留
 
-唯一常駐的排程是每日備份（下面「備份與還原」）。`backend/scripts/start.sh` 每次啟動依序執行：
+CMS 執行期間有兩個背景執行緒：每日備份（下面「備份與還原」）與執行「更新網站」的 `release_jobs.py` worker。到期的清理沒有常駐排程。`backend/scripts/start.sh` 每次啟動依序執行：
 
 1. 檢查 `.env`；8000 埠上已有 CMS（`blog.api:app`）時先停掉它，被其他程式佔用時中止（`lib.sh` 的 `stop_cms`）；`docker compose up -d --wait`（Postgres 16，只綁 `127.0.0.1:5432`）。
 2. `backup.sh`。備份失敗**而且**有待執行的 migration 時中止。
@@ -427,6 +427,7 @@ backend/
     infra.py        流量數據頁的主機與備份 bucket（CloudWatch、S3）
     system_status.py  文章列表頁上方的備份與部署狀態
     audit.py        稽核 log 與操作紀錄頁的最近紀錄
+    markdown.py、url_policy.py  共用的 Markdown parser 與網址白名單（frontend 同一規則的 Python 版）
     logs.py         log 格式（JSON 或文字）與 request id
   migrations/versions/  Alembic 0001..0016（含 trigger 與 CHECK）
   scripts/          本機：start.sh、stop.sh、backup.sh、restore.sh、lib.sh
@@ -442,8 +443,8 @@ cms/src/
   session-expiry.ts 登入到期提醒的判斷與文字
   draft-sync.ts     自動儲存佇列
   editor.tsx        編輯器；preview.ts、scroll-sync.tsx、scroll-points.ts、markdown-format.ts、publish-checks.ts、article-templates.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
-  article-list.tsx、taxa-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx、review-page.tsx、audit-page.tsx、system-status-line.tsx
-  url-policy.ts     frontend 的逐字複本
+  article-list.tsx、taxa-page.tsx、images-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx、review-page.tsx、audit-page.tsx、system-status-line.tsx
+  url-policy.ts     frontend 的複本（程式相同，只有開頭註解不同）
 frontend/
   next.config.ts    basePath、SITE_ORIGIN、GISCUS_*
   src/content/      parse.ts（Snapshot 契約）、model.ts、load.ts、queries.ts、markdown.ts、
@@ -503,7 +504,7 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 6. **Taxon 名稱是全域、最後寫入者勝。** Published Version 指向 Taxon 列，所以改名會改到已上線文章下次匯出的名稱。這也是改名與合併要讓草稿 revision +1 的原因。
 7. **Published Version 不是完全不可變。** 合併 Taxon 時會 UPDATE `topic_id`／`series_id`，資料保留會 DELETE 舊版本。
 8. **沒有變更時要按「重試」。** 「沒有變更」的判斷忽略 `release_id`，所以 FAILED 之後若沒有新內容，「更新網站」只會說沒有變更，必須按最新那一列的「重試」。
-9. **狀態只在頁面開著時更新。** refresh 是拉取式，沒有人開「網站發布」頁就沒有人問 GitHub，DEPLOYED 也就不會被記錄，版本清理不會進行。
+9. **狀態只在頁面開著時更新。** refresh 是拉取式，沒有人開文章列表（備份與部署狀態列）或「網站發布」頁，就沒有人問 GitHub，DEPLOYED 也就不會被記錄，版本清理不會進行。
 10. **內容 repo 的 HEAD 檢查只在建立時做。** 內容分支的 HEAD 不是上次 release 的 commit 時會擋下（訊息「another CMS may be in use」，見 `local-setup.md` 第 12、14 節）。CMS 從不合併遠端的內容。
 11. **`/admin` 只在 import 時掛載。** 第一次 `npm run build` 之後要重啟後端。
 12. **設定與 engine 在 import 時讀取。** 測試的 `conftest.py` 先把 `TEST_DATABASE_URL` 複製到 `DATABASE_URL` 才 import `blog`。程式在呼叫時讀 `config.settings.X`，所以 monkeypatch 有效。
@@ -516,7 +517,7 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 19. **網站的測試綁定範例資料。** `verify-site.sh` 與 e2e 寫死 sample 的 `doc_id`、`/personal-blog` 與 `https://example.com`。CI 用假的 `GISCUS_*` 建置。
 20. **目錄 id 依賴兩條程式路徑同步。** `renderMarkdown` 與 `tocHeadings` 都用 `slugger()`，順序必須一致；頁面上固定的 id（`main`、`toc`、`related-title`）要列在 `headings.ts` 的保留清單。
 21. **時區**：顯示日期、彙整分年、搜尋 chunk 分年都用 `Asia/Taipei`。
-22. **一次 Release 可能佔用三條資料庫連線**（advisory lock、REPEATABLE READ 匯出、ORM session）。`export` 內 `git commit` 失敗會回 500 而不是 409，下一次會重做。
+22. **一次 Release 可能佔用三條資料庫連線**（advisory lock、REPEATABLE READ 匯出、ORM session）。匯出途中 GitHub API 失敗時不會留下 Release，那一筆 release job 記為 failed，再按「更新網站」會重做。
 23. **發布需要 `CONTENT_REPO` 與 GitHub 認證。** 沒設定時 CMS 仍可寫作，「更新網站」回 409（見 `portable-cms.md`）。
 24. **Token 到期**：只有 personal token 會到期。`CONTENT_REPO_TOKEN` 由 `token-expiry.yml` 開 issue 提醒；`CMS_GITHUB_TOKEN` 由 CMS 網站發布頁提醒。GitHub App 的 token 是短效的，由後端與 workflow 每次自動重新取得，不需要提醒，但私鑰被撤銷時發布與部署會失敗。作者的設定改用 App，原本約 2027-01-18 到期的 `CONTENT_REPO_TOKEN` 隨之退役。新 fork 第一次部署要手動執行 `Deploy site`，內容 repo 以 `test-fixtures/empty-site-data/manifest.json` 起始（見 `fork-and-deploy.md`）。
 
