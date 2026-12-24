@@ -1,0 +1,43 @@
+name: Set up the site's build
+description: Installs Node, the font of the share images and frontend/node_modules, each from a cache when nothing changed.
+
+runs:
+  using: composite
+  steps:
+    - id: node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+
+    # The share images' CJK titles need a font; the runner image's fonts vary, so install Noto once.
+    # Ubuntu's mirror is sometimes slow, so the package itself is cached.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: font
+      with:
+        path: ~/.cache/site-font
+        key: site-font-${{ runner.os }}-noto-cjk
+    - if: steps.font.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        sudo apt-get update
+        mkdir -p ~/.cache/site-font
+        cd ~/.cache/site-font
+        apt-get download fonts-noto-cjk
+    - shell: bash
+      run: sudo dpkg --install ~/.cache/site-font/*.deb
+
+    # Saved here rather than at the end of the job, so nothing a later step writes into node_modules is kept.
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: modules
+      with:
+        path: frontend/node_modules
+        key: site-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('frontend/package-lock.json') }}
+    - if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+      working-directory: frontend
+    - if: steps.modules.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: frontend/node_modules
+        key: ${{ steps.modules.outputs.cache-primary-key }}

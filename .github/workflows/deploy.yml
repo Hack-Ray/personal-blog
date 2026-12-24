@@ -117,20 +117,8 @@ jobs:
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      # The share images' CJK titles need a font; the runner image's fonts vary, so install Noto once.
-      - name: Install a CJK font
-        timeout-minutes: 25
-        run: fc-list | grep -q 'Noto Sans CJK' || { sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk; }
-
-      - run: npm ci
-        timeout-minutes: 10
-        working-directory: frontend
+      - uses: ./.github/actions/site-setup
+        timeout-minutes: 35
 
       # The build renders Mermaid diagrams in Chromium (FE-023). The same parser
       # the build uses says whether this content has any, so a release without
@@ -153,6 +141,16 @@ jobs:
         working-directory: frontend
         run: npx playwright install chromium
         timeout-minutes: 10
+
+      # Resized images from earlier builds, so a release encodes only its new ones
+      # (frontend/src/content/image-cache.ts). The key changes with the images and
+      # with what encodes them; then the newest older cache fills in the rest.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 5
+        with:
+          path: frontend/.generated/image-cache
+          key: site-images-${{ hashFiles('frontend/scripts/copy-snapshot-images.ts', 'frontend/src/content/image-cache.ts', 'frontend/package-lock.json') }}-${{ hashFiles('site-data/images/**') }}
+          restore-keys: site-images-
 
       # Building also validates the snapshot: a missing article file, a version
       # mismatch or a missing image fails here and nothing is deployed.

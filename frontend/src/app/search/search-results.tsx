@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { highlight, search, snippet, terms } from "../../content/search.ts";
 import { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, startSearch } from "./load-index.ts";
 import { Highlight } from "./highlight.tsx";
@@ -12,11 +13,19 @@ import { TIME_ZONE } from "../../site.ts";
 
 const dateFormat = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeZone: TIME_ZONE });
 
+/** Rows shown at first and added by each press of the button: drawing a thousand takes a phone about a second per keystroke. */
+const ROWS = 50;
+
+/** The list the reader made longer last. Kept outside the component, so Back from an article finds the page as long as it was. */
+let expanded = { list: "", rows: ROWS };
+
 /** The children show once a finished search has found nothing. */
 export function SearchResults({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(subscribeSearch, getSearchSnapshot, getServerSearchSnapshot);
   const [loadedQuery, setLoadedQuery] = useState<string>();
   const [picked, setPicked] = useState<string>();
+  const [more, setMore] = useState(expanded);
+  const list = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     const sync = () => setLoadedQuery(readQuery());
@@ -32,6 +41,9 @@ export function SearchResults({ children }: { children: ReactNode }) {
   // A new query may have no results in the picked topic; it then goes back to showing them all.
   if (picked !== topic && snapshot.phase === "complete") setPicked(undefined);
   const shown = topic === undefined ? hits : hits.filter(({ doc }) => doc.topic === topic);
+  // Another query or topic is another list, which starts short.
+  const listKey = `${topic ?? ""}\n${loadedQuery}`;
+  const rows = more.list === listKey ? more.rows : ROWS;
   const wanted = terms(loadedQuery ?? "");
   const nothingFound = !!loadedQuery?.trim() && snapshot.phase === "complete" && hits.length === 0;
 
@@ -67,8 +79,8 @@ export function SearchResults({ children }: { children: ReactNode }) {
           </ul>
         </div>
       )}
-      <ul className="article-list" onClick={(e) => (e.target as Element).closest("a") && rememberSearch(loadedQuery ?? "")}>
-        {shown.map(({ doc, prepared }) => (
+      <ul ref={list} className="article-list" onClick={(e) => (e.target as Element).closest("a") && rememberSearch(loadedQuery ?? "")}>
+        {shown.slice(0, rows).map(({ doc, prepared }) => (
           <li key={doc.docId}>
             <div>
               <Link href={doc.path}><Highlight segments={highlight(doc.title, wanted)} /></Link>
@@ -81,6 +93,20 @@ export function SearchResults({ children }: { children: ReactNode }) {
           </li>
         ))}
       </ul>
+      {shown.length > rows && (
+        <button
+          type="button"
+          className="button"
+          onClick={() => {
+            expanded = { list: listKey, rows: rows + ROWS };
+            flushSync(() => setMore(expanded));
+            // The last press removes the button, and the focus with it.
+            list.current!.children[rows].querySelector("a")!.focus();
+          }}
+        >
+          顯示更多（還有 {shown.length - rows} 篇）
+        </button>
+      )}
       {nothingFound && (
         <>
           <p>換個關鍵字，或減少字詞再試一次。</p>

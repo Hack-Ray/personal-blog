@@ -43,6 +43,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   Images in several widths and AVIF; full-text RSS; `llms.txt` and `security.txt`.
 - 每個主題的 RSS、JSON Feed（`/feed.json`）、年度回顧頁（`/archive/<年>/`）；文章可以直接顯示 GitHub 上的程式碼；關於頁可以寫「最近在做的事」。
   RSS for each topic, a JSON Feed (`/feed.json`) and a review page for each year (`/archive/<year>/`); articles can show code from GitHub; the About page can say what you are doing now.
+- 發布文章時的網站建置變快：字型、npm 套件與處理過的圖片會沿用上一次的，只處理新的圖片。搜尋結果一次顯示 50 筆。
+  Publishing builds the site faster: the font, the npm packages and the processed images are kept between builds, so only new images are processed. Search shows 50 results at a time.
 
 ### CMS
 

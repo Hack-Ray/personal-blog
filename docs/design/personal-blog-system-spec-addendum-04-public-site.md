@@ -288,7 +288,7 @@
   - `scripts/lighthouse.ts` 啟動 `serve-out.sh`，用 Playwright 的 Chromium 對每頁以 Lighthouse 預設的手機設定跑 3 次，取各類別中位數，低於最低分就失敗；中位數那次的 HTML／JSON 報告寫到 `frontend/lighthouse-reports/`，CI 以 artifact 上傳。accessibility、best-practices、seo 要求 100，performance 要求 85。
   - 兩者在 `ci.yml` 中接在第一次 build（範例資料）之後，空 Snapshot 重建之前。
   - 為了通過 axe，程式碼高亮用 `github-light-high-contrast`／`github-dark-default`：`github-light` 的關鍵字、字串、參數顏色與 `github-dark` 的註解顏色在 `--code-bg` 上低於 4.5:1。`src/content/code-contrast.test.ts` 檢查各語言範例的所有 token 顏色。CMS 預覽（`cms/src/preview.ts`）用同一組主題。
-  - Lighthouse 僅在前端程式（單元測試除外）、靜態資產、範例內容、build script、相依套件、Next／TypeScript 設定、品質預算、Node 版本或 CI／部署 workflow 異動時執行。只有文件、後端、CMS 或測試的 PR 略過此步；單元測試、型別、build、axe 與大小預算照常。無法判斷差異時保守執行。Actions 的 CI 可手動執行並勾選 `run_lighthouse`，不會觸發部署。
+  - Lighthouse 僅在前端程式（單元測試除外）、靜態資產、範例內容、build script、相依套件、Next／TypeScript 設定、品質預算、Node 版本或 CI／部署 workflow 異動時執行。只有文件、後端、CMS 或測試的 PR 與 `cms-v*` tag 略過此步；單元測試、型別、build、axe 與大小預算照常。無法判斷差異時保守執行。Actions 的 CI 可手動執行並勾選 `run_lighthouse`，不會觸發部署。
 - **Consequences**：
   - 搜尋頁刻意 `noindex`，Lighthouse 的 `is-crawlable` 必然失敗，所以該頁 seo 最低分是 60。
   - 文章頁的 LCP 是內文圖片，performance 較低（本機 80 至 85），最低分 70。
@@ -304,7 +304,7 @@
   - `npm run build`／`dev` 在 `copy-snapshot-images.ts` 之後執行 `scripts/generate-share-images.ts`，替每篇已發布、沒有封面也沒有上傳圖片的文章（`coverOf()` 為空）畫一張 1200×630 的 PNG，寫到 `public/og/<docId>.png`。檔名用 `docId`，換 slug 不會讓舊的分享連結失效。每次先刪除整個 `public/og` 再重畫，所以重跑結果相同；輸出與 `public/thumbs` 一樣不 commit。
   - 圖的內容是 SVG 字串（`content/share-image.ts` 的 `shareImageSvg()`，純函式，輸入標題、網站名稱、主題與日期），再由 sharp 轉成 PNG，不新增 satori 等依賴。配色取自網站的深色主題，左上角是 `public/icon.svg` 的 R 圖示與 `profile.json` 的網站名稱，標題用大字置中，左下角是主題與發布日期（`Asia/Taipei`）。
   - sharp 沒有排版引擎，所以標題自己斷行：全形字佔 1 em、半形約 0.55 em；中文逐字斷，英文在空格斷，過長的單字逐字元斷；`，。、！？）」』` 等不放在行首、`（「『` 不放在行尾；最多 3 行，字級從 88、72、60 px 取放得下的最大者，仍放不下時最後一行以「…」結尾。字元以 XML 跳脫。
-  - 字型是 sharp 內的 librsvg 透過 fontconfig 找的系統字型，`font-family` 依序為 Noto Sans CJK TC、Noto Sans TC、PingFang TC、Microsoft JhengHei、sans-serif，所以 Mac 本機也能 build。只要有標題、網站名稱或主題含中日韓字元，腳本就用 `fc-list :lang=zh-tw` 檢查，沒有任何中文字型就讓 build 失敗，而不是輸出方框；沒有 `fc-list` 時只警告。`ci.yml` 的 frontend job 與 `deploy.yml` 的 build job 在 build 前檢查是否已有 Noto Sans CJK，沒有才 `apt-get install fonts-noto-cjk`。
+  - 字型是 sharp 內的 librsvg 透過 fontconfig 找的系統字型，`font-family` 依序為 Noto Sans CJK TC、Noto Sans TC、PingFang TC、Microsoft JhengHei、sans-serif，所以 Mac 本機也能 build。只要有標題、網站名稱或主題含中日韓字元，腳本就用 `fc-list :lang=zh-tw` 檢查，沒有任何中文字型就讓 build 失敗，而不是輸出方框；沒有 `fc-list` 時只警告。`ci.yml` 的 frontend job 與 `deploy.yml` 的 build job 在 build 前以 `.github/actions/site-setup` 安裝 Ubuntu 的 `fonts-noto-cjk`，套件檔放在 Actions cache。
   - 文章頁的 `og:image`、`twitter:image` 與 JSON-LD `BlogPosting.image` 都由 `shareImageOf()` 決定：有封面或上傳圖片用該圖，否則 `/og/<docId>.png`，三處一致；因為規則是確定的，不另存清單。畫出來的圖輸出 `og:image:width`／`height`（1200、630）與 `og:image:alt`。`twitter:card` 一律 `summary_large_image`。RSS 沒有圖片欄位，不變。首頁、列表等非文章頁、導向頁與封存頁維持 `og-default.png` 或不輸出。
   - 以 4 個並行的 worker 畫圖。本機（4 核心）範例資料 2 張約 0.1 秒；1000 篇（壓力測試資料）約 24 秒、31 MB。PNG 用調色盤與低壓縮等級，因為最高壓縮要 2.3 倍時間，只省 2% 的檔案大小。
 - **Consequences**：build 多了一個耗時隨文章數線性成長的步驟，以及對系統中文字型的依賴；fork 的人在本機 build 含中文標題的內容時需要先裝中文字型。圖的外觀改在 `share-image.ts`，不需要動 CMS。分享平台會快取圖片，標題改了以後平台上的預覽要等它重抓。
