@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { SIGNED_IN, api, type Draft, type DraftContent, type PublishedContent, type TaxonKind, type TaxonUsage } from "./api.ts";
+import { SIGNED_IN, api, errorMessage, type Draft, type DraftContent, type PublishedContent, type TaxonKind, type TaxonUsage } from "./api.ts";
 import { DraftSync, type SyncStatus } from "./draft-sync.ts";
 import { statusLabel, unsavedReason } from "./editor-status.ts";
 import { STATE_LABEL } from "./labels.ts";
@@ -123,6 +123,11 @@ function SlugField({ docId, initial }: { docId: string; initial: string | null }
     </div>
   );
 }
+
+/** The banner is above the fields, off the screen of a phone whose publish button sticks to the bottom. */
+const showBanner = (el: HTMLElement | null) => {
+  el?.scrollIntoView({ block: "center" }); // clear of the sticky toolbar, however many lines it has
+};
 
 export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void }) {
   const [content, setContent] = useState<DraftContent>(draft);
@@ -256,7 +261,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
         const next = at === caret ? at + snippet.length : caret; // stays where the author is typing an image's text
         el?.setSelectionRange(next, next);
       } catch (e) {
-        setUploadError(`${file.name}：${e instanceof Error ? e.message : String(e)}`);
+        setUploadError(`${file.name}：${errorMessage(e)}`);
       } finally {
         setUploading((n) => n - 1);
       }
@@ -357,7 +362,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
         </p>
       )}
       {notice && <p className="banner ok">{notice}</p>}
-      {publishError && <p className="banner">發布失敗，或沒有收到結果：{publishError}。重新載入這一頁可以確認有沒有發布。</p>}
+      {publishError && <p ref={showBanner} className="banner">發布失敗，或沒有收到結果：{publishError}。重新載入這一頁可以確認有沒有發布。</p>}
       <div className="meta-fields">
         <Field label="標題">
           <input value={content.title} onChange={(e) => update({ ...content, title: e.target.value })} />

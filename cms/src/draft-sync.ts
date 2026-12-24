@@ -1,4 +1,4 @@
-import { ApiError, type Draft, type DraftApi, type DraftContent, type Published } from "./api.ts";
+import { ApiError, errorMessage, type Draft, type DraftApi, type DraftContent, type Published } from "./api.ts";
 import { sameContent } from "./editor-status.ts";
 
 export type SyncStatus =
@@ -90,7 +90,7 @@ export class DraftSync {
     if (e instanceof ApiError && e.status === 409 && e.body.current_revision !== undefined) {
       this.set({ kind: "conflict", currentRevision: e.body.current_revision });
     } else {
-      this.set({ kind: "error", message: e instanceof Error ? e.message : String(e) });
+      this.set({ kind: "error", message: errorMessage(e) });
     }
   }
 

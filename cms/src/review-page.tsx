@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { pageLink, SyncError, Tile, TopTable } from "./analytics-page.tsx";
 import { formatCount } from "./analytics.ts";
-import { api, type Review } from "./api.ts";
+import { api, errorMessage, type Review } from "./api.ts";
+import { useRetryAfterSignIn } from "./retry.ts";
 import { type Period, type Span, bounds, change, isCurrent, periodLabel, periodOf, shift } from "./review.ts";
 
 const SPANS: Record<Span, string> = { month: "每月", quarter: "每季" };
@@ -12,15 +13,18 @@ export function ReviewPage() {
   // Shown with the period it belongs to, never under another one's name.
   const [loaded, setLoaded] = useState<{ period: Period; now: Review; before: Review }>();
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  // A new `attempt` asks again for the same period.
   useEffect(() => {
     let stale = false;
     setError("");
     Promise.all([api.review(...bounds(period)), api.review(...bounds(shift(period, -1)))]).then(
       ([now, before]) => !stale && setLoaded({ period, now, before }),
-      (e) => !stale && setError(e instanceof Error ? e.message : String(e)),
+      (e) => !stale && setError(errorMessage(e)),
     );
     return () => void (stale = true);
-  }, [period]);
+  }, [period, attempt]);
+  useRetryAfterSignIn(error !== "", () => setAttempt((n) => n + 1));
   const current = isCurrent(period, new Date());
   return (
     <div className="analytics">

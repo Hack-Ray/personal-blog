@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { formatBytes } from "./analytics.ts";
 import { api, type ImageUsage } from "./api.ts";
 import { PROFILE_LABEL, imageDate, isUnused, olderPlacesLabel, unusedNote } from "./images.ts";
 import { STATE_LABEL } from "./labels.ts";
+import { useRetryAfterSignIn } from "./retry.ts";
 
 function Usage({ image }: { image: ImageUsage }) {
   if (isUnused(image)) return <span className="state">{unusedNote(image.delete_after)}</span>;
@@ -50,7 +51,12 @@ export function ImagesPage() {
   const [images, setImages] = useState<ImageUsage[]>();
   const [unusedOnly, setUnusedOnly] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => void api.images().then(setImages, (e) => setError(String(e))), []);
+  const load = useCallback(() => {
+    setError("");
+    api.images().then(setImages, (e) => setError(String(e)));
+  }, []);
+  useEffect(load, [load]);
+  useRetryAfterSignIn(error !== "", load);
 
   const unused = images?.filter(isUnused) ?? [];
   const shown = (unusedOnly ? unused : images) ?? [];

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, type TaxonKind, type TaxonUsage } from "./api.ts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, errorMessage, type TaxonKind, type TaxonUsage } from "./api.ts";
+import { useRetryAfterSignIn } from "./retry.ts";
 
 const KINDS: { kind: TaxonKind; label: string }[] = [
   { kind: "topics", label: "Topic" },
@@ -7,7 +8,7 @@ const KINDS: { kind: TaxonKind; label: string }[] = [
   { kind: "series", label: "系列" },
 ];
 
-function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage; others: TaxonUsage[]; run: (action: () => Promise<unknown>) => void }) {
+function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage; others: TaxonUsage[]; run: (taxon: TaxonUsage, action: () => Promise<unknown>) => void }) {
   const [name, setName] = useState(taxon.name);
   const [into, setInto] = useState("");
   const renamed = name.trim() !== "" && name.trim() !== taxon.name;
@@ -15,7 +16,7 @@ function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage;
     <tr>
       <td>
         <input aria-label={`${taxon.slug} 的名稱`} value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="button" disabled={!renamed} onClick={() => run(() => api.renameTaxon(kind, taxon.slug, name.trim()))}>
+        <button type="button" disabled={!renamed} onClick={() => run(taxon, () => api.renameTaxon(kind, taxon.slug, name.trim()))}>
           改名
         </button>
       </td>
@@ -39,7 +40,7 @@ function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage;
               disabled={!into}
               onClick={() =>
                 window.confirm(`把「${taxon.name}」合併到「${others.find((o) => o.slug === into)?.name}」？已發布的文章也會改用後者，原本的網址 /${kind}/${taxon.slug}/ 會失效。`) &&
-                run(() => api.mergeTaxon(kind, taxon.slug, into))
+                run(taxon, () => api.mergeTaxon(kind, taxon.slug, into))
               }
             >
               合併
@@ -47,7 +48,7 @@ function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage;
           </>
         )}
         {!taxon.in_use && (
-          <button type="button" onClick={() => run(() => api.deleteTaxon(kind, taxon.slug))}>
+          <button type="button" onClick={() => run(taxon, () => api.deleteTaxon(kind, taxon.slug))}>
             刪除
           </button>
         )}
@@ -59,17 +60,33 @@ function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage;
 export function TaxaPage() {
   const [taxa, setTaxa] = useState<Record<TaxonKind, TaxonUsage[]>>();
   const [error, setError] = useState("");
-  const load = useCallback(() => api.taxa().then(setTaxa, (e) => setError(String(e))), []);
+  const [loadError, setLoadError] = useState("");
+  const load = useCallback(
+    () =>
+      api.taxa().then(
+        (all) => {
+          setTaxa(all);
+          setLoadError("");
+        },
+        (e) => setLoadError(String(e)),
+      ),
+    [],
+  );
   useEffect(() => void load(), [load]);
+  useRetryAfterSignIn(loadError !== "", load);
 
-  const run = async (action: () => Promise<unknown>) => {
+  const running = useRef(new Set<TaxonUsage>());
+  const run = async (taxon: TaxonUsage, action: () => Promise<unknown>) => {
+    if (running.current.has(taxon)) return; // the second click of a double click
+    running.current.add(taxon);
     setError("");
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     }
     await load();
+    running.current.delete(taxon);
   };
 
   return (
@@ -82,7 +99,8 @@ export function TaxaPage() {
         改名與合併立即套用到草稿與已發布的文章，到「網站發布 → 更新網站」後才會出現在網站上。篇數只算目前的草稿；沒有任何草稿或已發布版本使用時才能刪除。編輯中的文章若仍填著被合併的 slug，下次自動儲存會重新建立它。
       </p>
       {error && <p className="banner">{error}</p>}
-      {!taxa && !error && <p>載入中…</p>}
+      {loadError && <p className="banner">{loadError}</p>}
+      {!taxa && !loadError && <p>載入中…</p>}
       {taxa &&
         KINDS.map(({ kind, label }) => (
           <section key={kind}>

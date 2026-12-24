@@ -1,4 +1,4 @@
-import { ApiError } from "./api.ts";
+import { ApiError, errorMessage } from "./api.ts";
 import { isSlug } from "./taxa.ts";
 
 const MAX_LENGTH = 80;
@@ -35,5 +35,5 @@ export function onSlugBlur(
 export function slugSaveFailed(e: unknown): SlugStatus {
   if (e instanceof ApiError && e.status === 409 && typeof e.body.suggestion === "string") return { kind: "taken", suggestion: e.body.suggestion };
   if (e instanceof ApiError && e.status === 422) return { kind: "invalid", message: e.message };
-  return { kind: "error", message: e instanceof Error ? e.message : String(e) };
+  return { kind: "error", message: errorMessage(e) };
 }

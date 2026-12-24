@@ -1,11 +1,11 @@
 import type { GitHubToken, ReleaseStatus, SystemStatus } from "./api.ts";
+import { deploying } from "./deploy-delay.ts";
 import { RELEASE_LABEL } from "./labels.ts";
 import { tokenWarning } from "./token-warning.ts";
 
 const time = new Intl.DateTimeFormat("zh-TW", { dateStyle: "short", timeStyle: "short" });
 const day = new Intl.DateTimeFormat("zh-TW", { dateStyle: "short" });
 const FAILED: ReleaseStatus[] = ["push_failed", "dispatch_failed", "failed"];
-const PENDING: ReleaseStatus[] = ["dispatched", "building"];
 
 export interface StatusItem {
   label: string;
@@ -25,7 +25,7 @@ export function backupItem({ known, at, late, error }: SystemStatus["backup"]): 
 export function deployItem({ live_from, latest, job_failed }: SystemStatus["deploy"]): StatusItem {
   return {
     label: "上次成功更新網站",
-    value: (live_from ? time.format(new Date(live_from)) : "還沒有") + (latest && PENDING.includes(latest) ? "（新的更新進行中）" : ""),
+    value: (live_from ? time.format(new Date(live_from)) : "還沒有") + (latest && deploying(latest) ? "（新的更新進行中）" : ""),
     warning: latest && FAILED.includes(latest) ? `最近一次：${RELEASE_LABEL[latest]}` : job_failed ? "最近一次沒有完成" : "",
   };
 }

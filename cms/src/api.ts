@@ -245,6 +245,9 @@ export class ApiError extends Error {
   }
 }
 
+/** The message without the class name in front that String() adds. */
+export const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
 // Fired when the session ends mid-use, and once the author signs in again.
 export const SIGNED_OUT = "cms:signed-out";
 export const SIGNED_IN = "cms:signed-in";
@@ -285,7 +288,8 @@ export const api = {
   signIn: (password: string) => request<void>("POST", "/session", { password }),
   signOut: () => request<void>("DELETE", "/session"),
   signOutEverywhere: () => request<void>("DELETE", "/sessions"),
-  list: (state?: ArticleState) => request<ArticleSummary[]>("GET", `/articles${state ? `?state=${state}` : ""}`),
+  /** Every article, those pending deletion included. */
+  list: () => request<ArticleSummary[]>("GET", "/articles"),
   create: (content: DraftContent) => request<Draft>("POST", "/articles", content),
   draft: (docId: string) => request<Draft>("GET", `/articles/${docId}/draft`),
   save: (docId: string, baseRevision: number, content: DraftContent) =>

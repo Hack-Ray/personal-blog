@@ -1,5 +1,6 @@
 import { Marked, type Token, type Tokens } from "marked";
 import type { MouseEvent } from "react";
+import { errorMessage } from "./api.ts";
 import {
   articleSyntax,
   type CodeInfo,
@@ -98,7 +99,7 @@ export function loadMermaid(): Promise<RenderDiagram> {
         try {
           return diagramHtml(await svg("light"), await svg("dark"));
         } catch (e) {
-          return `<pre class="diagram-error">圖表無法顯示，網站建置也會失敗：${escapeHtml(e instanceof Error ? e.message : String(e))}</pre>\n`;
+          return `<pre class="diagram-error">圖表無法顯示，網站建置也會失敗：${escapeHtml(errorMessage(e))}</pre>\n`;
         }
       }));
   });

@@ -23,7 +23,7 @@ export function TaxonPicker({ label, options, value, max, onChange }: Props) {
   const entry = useMemo(() => entryFor(options, query), [options, query]);
   const rows = useMemo(() => {
     const found: Row[] = suggest(options, query, value).map((o) => ({ key: o.slug, taxon: { slug: o.slug, name: o.name }, usage: o }));
-    if (entry.kind === "new") found.push({ key: "new", taxon: entry.taxon });
+    if (entry.kind === "new") found.push({ key: "+new", taxon: entry.taxon });
     return found;
   }, [options, query, value, entry]);
   const invalid = query.trim() !== "" && entry.kind === "invalid" && rows.length === 0;

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ApiError, api, type SavedProfile } from "./api.ts";
+import { ApiError, api, errorMessage, type SavedProfile } from "./api.ts";
 import { useLeaveGuard } from "./leave-guard.ts";
 import { renderPreview, scrollToAnchor } from "./preview.ts";
 import { EMPTY_ROW, describeError, fromForm, move, sameForm, toForm, validate, type ProfileForm } from "./profile-form.ts";
+import { useRetryAfterSignIn } from "./retry.ts";
 
 type Status = { kind: "idle" } | { kind: "saving" } | { kind: "conflict" } | { kind: "error"; message: string };
 type ListKey = "links" | "experience" | "projects";
@@ -27,7 +28,7 @@ function ImageField({ label, name, image, round, onChange, onBusy }: { label: st
       onChange((await api.uploadImage(file)).id);
       setStatus("");
     } catch (e) {
-      setStatus(`${name}上傳失敗：${e instanceof Error ? e.message : String(e)}`);
+      setStatus(`${name}上傳失敗：${errorMessage(e)}`);
     } finally {
       onBusy?.(false);
     }
@@ -115,6 +116,7 @@ export function ProfilePage() {
 
   const load = useCallback(() => {
     setStatus({ kind: "idle" });
+    setLoadError("");
     api.profile().then(
       (p) => {
         setSaved(p);
@@ -124,6 +126,7 @@ export function ProfilePage() {
     );
   }, []);
   useEffect(load, [load]);
+  useRetryAfterSignIn(loadError !== "", load);
 
   const dirty = saved !== undefined && form !== undefined && !sameForm(form, toForm(saved.content));
   useLeaveGuard(dirty, dirty ? "「網站與關於」還有未儲存的修改，離開會捨棄它們。確定要離開嗎？" : undefined);
@@ -141,7 +144,7 @@ export function ProfilePage() {
     try {
       const next = await api.saveProfile(saved.revision, fromForm(form));
       setSaved(next);
-      setForm(toForm(next.content));
+      setForm((current) => (current === form ? toForm(next.content) : current)); // keeps what was typed meanwhile
       setStatus({ kind: "idle" });
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setStatus({ kind: "conflict" });
