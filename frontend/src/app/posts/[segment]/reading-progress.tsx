@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Icon } from "../../site-icon.tsx";
+import { Icon } from "../../../components/site-icon.tsx";
 
 /** A bar showing how far the reader is through the page, and a back-to-top button once they scroll past the first screen. */
 export function ReadingProgress() {

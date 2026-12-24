@@ -23,6 +23,8 @@ A self-hosted blog: you write in your own CMS, and the public site is a static s
 
 ## 繁體中文
 
+[架構](#架構) · [目錄結構](#目錄結構) · [發布流程](#發布流程) · [優勢](#優勢) · [怎麼用](#git-clone-之後怎麼用)
+
 ### 架構
 
 ```text
@@ -37,15 +39,64 @@ A self-hosted blog: you write in your own CMS, and the public site is a static s
                └────────────────────────→ GitHub Actions：CI → 建置 frontend/ → GitHub Pages
 ```
 
-| 目錄 | 內容 | 技術 |
-| --- | --- | --- |
-| `backend/` | CMS API，在本機或雲端的容器執行。保存草稿、已發布版本、草稿快照、圖片與登入資料，並負責「更新網站」。 | Python 3.12+、FastAPI、PostgreSQL 16、SQLAlchemy、Alembic、uv |
-| `cms/` | CMS 介面，由後端在 `/admin/` 提供。 | Vite、React、TypeScript |
-| `frontend/` | 公開網站，從內容 Snapshot 產生靜態頁面。 | Next.js（`output: "export"`）、TypeScript、marked、shiki |
-| `docs/` | Fork 與部署教學、本機安裝步驟、網域與 CDN、流量數據、雲端 CMS、作者的部署紀錄；`docs/architecture/` 是架構導覽（系統怎麼運作、為什麼這樣設計）；`docs/design/` 是設計紀錄（Baseline 與 Addendum 01–04）；`docs/backlog.md` 是待辦事項。 | |
-| `.github/workflows/` | `ci.yml` 跑三組測試；`deploy.yml` 建置並部署網站；`deploy-alert.yml` 在部署失敗或網站快到 GitHub Pages 大小上限時開 issue，並列出最近的 build 時間；`token-expiry.yml` 在內容 repo 的 token 快到期時開 issue；`cms-image.yml` 檢查 CMS 容器；`codeql.yml` 掃描程式碼的安全問題；`scorecard.yml` 檢查 repo 的安全設定；`sbom.yml` 在 release 附上 CMS 容器的套件清單；`visual-diff.yml` 列出 PR 改到外觀的頁面，並留言比較頁面大小與 Lighthouse 分數；`external-links.yml` 每週檢查外部連結，有失效的就開 issue；`cms-deploy.yml` 以 `cms-v*` tag 部署雲端 CMS（預設停用）。 | GitHub Actions |
+### 目錄結構
 
-網站內容不在這個 repo，而在你自己建立的 private 內容 repo。發布流程：
+```text
+backend/               CMS API：Python 3.12+、FastAPI、PostgreSQL 16、SQLAlchemy、Alembic、uv
+  blog/                程式，一個檔案負責一件事（articles、images、release…）；api.py 是所有路由
+  migrations/          資料表的變更
+  scripts/             啟動、備份、還原與雲端部署
+  tests/
+cms/                   CMS 介面，由後端在 /admin/ 提供：Vite、React、TypeScript
+  src/                 第一層是各畫面共用的檔案：進入點、API、登入、樣式
+    articles/          文章列表、篩選、範本
+    editor/            編輯器、自動儲存、發布前檢查、快照
+    markdown/          預覽與文章語法
+    releases/          「網站發布」頁、部署與系統狀態
+    pages/             其他頁面：分類、圖片、網站與關於、流量數據、寫作回顧、操作紀錄
+  e2e/                 瀏覽器測試
+frontend/              公開網站：Next.js（output: "export"）、TypeScript、marked、shiki
+  src/app/             每個網址一個資料夾；styles/ 是全站樣式
+  src/components/      版面與多個頁面共用的元件
+  src/content/         讀取 Snapshot，轉成頁面、搜尋索引、RSS 與 sitemap
+  src/tooling/         只給 scripts/ 用的模組：CSP、IndexNow、圖片快取、外部連結檢查
+  scripts/             建置的各個步驟與檢查
+  sample-site-data/    範例內容，本機建置與 CI 使用
+  test-fixtures/       三個子專案共用的測試資料
+  e2e/                 瀏覽器測試
+infra/aws/             雲端 CMS 的 CloudFormation template
+docs/                  文件，見下表
+.github/               CI、部署與定期檢查；actions/ 是 workflow 共用的步驟
+Dockerfile             雲端 CMS 的 image（後端加上建置好的 CMS 介面）
+biome.jsonc            cms/ 與 frontend/ 共用的 lint 規則
+AGENTS.md、.claude/    AI agent 的專案說明與工作流程
+```
+
+新功能該放哪裡，見 [`how-it-works.md` 第 4 節](docs/architecture/how-it-works.md#4-程式碼位置)。
+
+| 想做的事 | 文件 |
+| --- | --- |
+| 架自己的部落格 | [`fork-and-deploy.md`](docs/fork-and-deploy.md)、[`site-domain.md`](docs/site-domain.md)（網域與 CDN）、[`portable-cms.md`](docs/portable-cms.md)（API 發布與 GitHub App） |
+| 在本機安裝、備份與還原 | [`local-setup.md`](docs/local-setup.md) |
+| 把 CMS 放到雲端 | [`cloud-ec2.md`](docs/cloud-ec2.md) 或 [`cloud-tailscale.md`](docs/cloud-tailscale.md)，共用的參考是 [`cms-deployment.md`](docs/cms-deployment.md) |
+| 看流量數據 | [`analytics.md`](docs/analytics.md) |
+| 了解架構 | [`docs/architecture/`](docs/architecture/README.md)（怎麼運作、為什麼）、[`docs/design/`](docs/design/)（決策紀錄） |
+| 看待辦事項與作者的環境 | [`backlog.md`](docs/backlog.md)、[`maintainer-notes.md`](docs/maintainer-notes.md) |
+
+| GitHub Actions（`.github/workflows/`） | 用途 |
+| --- | --- |
+| `ci.yml`、`lint.yml` | 三組測試、lint 規則與沒用到的程式碼 |
+| `visual-diff.yml` | 列出 PR 改到外觀的頁面，比較頁面大小與 Lighthouse 分數 |
+| `deploy.yml`、`deploy-alert.yml` | 部署網站；部署失敗或網站快到大小上限時開 issue |
+| `cms-image.yml`、`dev-compose.yml`、`cms-deploy.yml`、`sbom.yml` | 檢查 CMS 容器與本機試用環境、部署雲端 CMS（預設停用）、在 release 附上套件清單 |
+| `codeql.yml`、`scorecard.yml` | 掃描程式碼與 repo 設定的安全問題 |
+| `token-expiry.yml`、`external-links.yml` | 每週檢查 token 期限與外部連結，有問題就開 issue |
+
+每個 workflow 的觸發條件與細節在 [`how-it-works.md` 第 3.7 節](docs/architecture/how-it-works.md#37-ci-與部署-workflow)。
+
+### 發布流程
+
+網站內容不在這個 repo，而在你自己建立的 private 內容 repo。
 
 1. 在 CMS 按「發布」：在資料庫建立一個新的 Published Version。這一步不會改變網站。
 2. 在「網站發布」頁按「更新網站」：後端把所有已發布文章、網站名稱與簡介、關於頁匯出成 Snapshot（`manifest.json`、`profile.json`、`articles/`、`images/`），透過 GitHub API commit 到內容 repo，再啟動 `Deploy site` workflow。
@@ -182,6 +233,8 @@ Fork 不會自動更新，要由你把原 repo 的新版本拉進來。原 repo 
 
 ## English
 
+[Architecture](#architecture) · [Directory layout](#directory-layout) · [Publishing](#publishing) · [Advantages](#advantages) · [Using the project](#using-the-project-after-git-clone)
+
 ### Architecture
 
 More diagrams, in English: [the release flow, release states and the cloud CMS](docs/architecture/diagrams.en.md).
@@ -199,15 +252,66 @@ Your computer or a cloud host              GitHub
                └────────────────────────→ GitHub Actions: CI → build frontend/ → GitHub Pages
 ```
 
-| Directory | What it holds | Stack |
-| --- | --- | --- |
-| `backend/` | The CMS API, run locally or in a cloud container. Stores drafts, published versions, draft snapshots, images and the sign-in, and runs "更新網站" (Update site). | Python 3.12+, FastAPI, PostgreSQL 16, SQLAlchemy, Alembic, uv |
-| `cms/` | The CMS UI, served by the backend at `/admin/`. | Vite, React, TypeScript |
-| `frontend/` | The public site, generated as static pages from a content Snapshot. | Next.js (`output: "export"`), TypeScript, marked, shiki |
-| `docs/` | Fork and deploy guide, local setup guide, domain and CDN, traffic data, cloud CMS, the author's deployment notes; `docs/architecture/` is the architecture guide (how the system works and why it is built this way); `docs/design/` holds the design record (Baseline and Addendum 01–04); `docs/backlog.md` lists open work. Written in Traditional Chinese, except the [architecture diagrams](docs/architecture/diagrams.en.md). | |
-| `.github/workflows/` | `ci.yml` runs the three test suites; `deploy.yml` builds and deploys the site; `deploy-alert.yml` opens an issue when a deploy fails or the site gets close to the size limit of GitHub Pages, and lists recent build times; `token-expiry.yml` opens one when the content repo token is about to expire; `cms-image.yml` checks the CMS container; `codeql.yml` scans the code for security problems; `scorecard.yml` checks the repo's security settings; `sbom.yml` attaches the CMS container's package list to a release; `visual-diff.yml` lists the pages whose look a pull request changes and comments with the difference in page weight and Lighthouse scores; `external-links.yml` checks external links every week and opens an issue for broken ones; `cms-deploy.yml` deploys a cloud CMS on a `cms-v*` tag (off by default). | GitHub Actions |
+### Directory layout
 
-The site's content does not live in this repo. It lives in a private content repo you create. Publishing works like this:
+```text
+backend/               CMS API: Python 3.12+, FastAPI, PostgreSQL 16, SQLAlchemy, Alembic, uv
+  blog/                The code, one file per concern (articles, images, release…); api.py has every route
+  migrations/          Database schema changes
+  scripts/             Start, back up, restore and deploy to the cloud
+  tests/
+cms/                   CMS UI, served by the backend at /admin/: Vite, React, TypeScript
+  src/                 Top level: what every screen shares (entry point, API, sign-in, styles)
+    articles/          Article list, filters, templates
+    editor/            Editor, autosave, checks before publishing, snapshots
+    markdown/          Preview and article syntax
+    releases/          The "網站發布" (Releases) page, deploy and system status
+    pages/             The other pages: taxonomy, images, site and About, traffic, writing review, audit log
+  e2e/                 Browser tests
+frontend/              Public site: Next.js (output: "export"), TypeScript, marked, shiki
+  src/app/             One folder per URL; styles/ holds the site's styles
+  src/components/      The layout's components and those that several pages share
+  src/content/         Reads the Snapshot and turns it into pages, the search index, RSS and the sitemap
+  src/tooling/         Modules only scripts/ uses: CSP, IndexNow, the image cache, the external link check
+  scripts/             Build steps and checks
+  sample-site-data/    Sample content for local builds and CI
+  test-fixtures/       Test data the three subprojects share
+  e2e/                 Browser tests
+infra/aws/             CloudFormation template for the cloud CMS
+docs/                  Documentation, listed below
+.github/               CI, deploys and scheduled checks; actions/ holds the steps that workflows share
+Dockerfile             Image for the cloud CMS (the backend plus the built CMS UI)
+biome.jsonc            Lint rules that cms/ and frontend/ share
+AGENTS.md, .claude/    Project notes and workflows for AI agents
+```
+
+For where a new feature goes, see [`how-it-works.md` section 4](docs/architecture/how-it-works.md#4-程式碼位置).
+
+The documents are in Traditional Chinese, except the [architecture diagrams](docs/architecture/diagrams.en.md).
+
+| To | Read |
+| --- | --- |
+| Set up your own blog | [`fork-and-deploy.md`](docs/fork-and-deploy.md), [`site-domain.md`](docs/site-domain.md) (domain and CDN), [`portable-cms.md`](docs/portable-cms.md) (API publishing and GitHub App) |
+| Install locally, back up and restore | [`local-setup.md`](docs/local-setup.md) |
+| Run the CMS on a cloud host | [`cloud-ec2.md`](docs/cloud-ec2.md) or [`cloud-tailscale.md`](docs/cloud-tailscale.md); [`cms-deployment.md`](docs/cms-deployment.md) covers what both share |
+| See traffic data | [`analytics.md`](docs/analytics.md) |
+| Understand the architecture | [`docs/architecture/`](docs/architecture/README.md) (how and why), [`docs/design/`](docs/design/) (decision record) |
+| See open work and the author's setup | [`backlog.md`](docs/backlog.md), [`maintainer-notes.md`](docs/maintainer-notes.md) |
+
+| GitHub Actions (`.github/workflows/`) | Purpose |
+| --- | --- |
+| `ci.yml`, `lint.yml` | The three test suites, lint rules and unused code |
+| `visual-diff.yml` | Lists the pages whose look a pull request changes, and compares page weight and Lighthouse scores |
+| `deploy.yml`, `deploy-alert.yml` | Deploy the site; open an issue when a deploy fails or the site nears the size limit |
+| `cms-image.yml`, `dev-compose.yml`, `cms-deploy.yml`, `sbom.yml` | Check the CMS container and the local trial setup, deploy a cloud CMS (off by default), attach the package list to a release |
+| `codeql.yml`, `scorecard.yml` | Scan the code and the repo settings for security problems |
+| `token-expiry.yml`, `external-links.yml` | Check the token's expiry and external links every week, and open an issue when something is wrong |
+
+The triggers and details of each workflow are in [`how-it-works.md` section 3.7](docs/architecture/how-it-works.md#37-ci-與部署-workflow).
+
+### Publishing
+
+The site's content does not live in this repo. It lives in a private content repo you create.
 
 1. Press "發布" (Publish) in the CMS. This creates a new Published Version in the database and does not change the site.
 2. Press "更新網站" (Update site) on the "網站發布" (Releases) page. The backend exports every published article, the site name and description, and the About page as a Snapshot (`manifest.json`, `profile.json`, `articles/`, `images/`), commits it to the content repo through the GitHub API, and starts the `Deploy site` workflow.

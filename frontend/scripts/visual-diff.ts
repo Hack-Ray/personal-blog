@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { type Browser, chromium } from "@playwright/test";
 import sharp from "sharp";
-import { type Bitmap, pixelDiff } from "../src/content/pixel-diff.ts";
+import { type Bitmap, pixelDiff } from "../src/tooling/pixel-diff.ts";
 import { basePath, loadBudget } from "./quality-budget.ts";
 
 const [before, after, report] = process.argv.slice(2).map((p) => resolve(p));

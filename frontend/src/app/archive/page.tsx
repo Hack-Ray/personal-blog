@@ -3,7 +3,7 @@ import { loadSiteContent } from "../../content/load.ts";
 import { archive, published } from "../../content/queries.ts";
 import { yearReviewPath } from "../../content/year-review.ts";
 import { absoluteUrl, TIME_ZONE } from "../../site.ts";
-import { NoArticles } from "../empty-state.tsx";
+import { NoArticles } from "../../components/empty-state.tsx";
 import { archiveMonths } from "./archive-months.ts";
 import { SortableList } from "./sortable-list.tsx";
 

@@ -2,7 +2,7 @@ import { Marked, marked, type MarkedExtension, Renderer, type Token, type Tokens
 import type { ShikiTransformer } from "shiki/core";
 
 // Footnotes, callouts, Mermaid diagrams and code from GitHub, the Markdown articles add to
-// CommonMark (FE-023, FE-024). cms/src/article-syntax.ts is a copy, so the preview
+// CommonMark (FE-023, FE-024). cms/src/markdown/article-syntax.ts is a copy, so the preview
 // renders them like the site.
 
 const escapeHtml = (s: string) =>

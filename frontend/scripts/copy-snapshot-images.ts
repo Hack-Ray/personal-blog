@@ -3,7 +3,7 @@ import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
 import sharp, { type Sharp } from "sharp";
 import { BANNER_WIDTH, bannerImages, bannerOf, THUMBNAIL_WIDTH, thumbnailOf } from "../src/content/card.ts";
-import { openImageCache, sha256 } from "../src/content/image-cache.ts";
+import { openImageCache, sha256 } from "../src/tooling/image-cache.ts";
 import { type ImageInfo, VARIANT_WIDTHS, variantOf } from "../src/content/responsive-images.ts";
 import { IMAGE_SIZES_FILE, loadSiteContent, SITE_DATA_DIR } from "../src/content/load.ts";
 import { eachOf } from "./pool.ts";

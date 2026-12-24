@@ -4,8 +4,8 @@ import { loadSiteContent } from "../content/load.ts";
 import { pinned, postPath, published, readingPaths } from "../content/queries.ts";
 import { collectionPage, webSite } from "../content/structured-data.ts";
 import { absoluteUrl, BASE_PATH } from "../site.ts";
-import { ArticleList } from "./article-list.tsx";
-import { JsonLd } from "./json-ld.tsx";
+import { ArticleList } from "../components/article-list.tsx";
+import { JsonLd } from "../components/json-ld.tsx";
 
 export const metadata: Metadata = { alternates: { canonical: absoluteUrl("/") } };
 

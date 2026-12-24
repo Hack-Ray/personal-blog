@@ -172,7 +172,7 @@
   - CMS 介面使用公開網站的設計變數（顏色、間距、圓角、陰影、標題大小）、字體與行高，深淺色跟隨系統設定。變數複製在 `cms/src/tokens.css`，測試會確認兩邊的值相同；只有 CMS 需要的顏色（錯誤、成功、圖表）留在 `cms/src/styles.css`。
   - CMS 編輯器與「網站與關於」的預覽使用和公開網站相同的排版（從 `src/app/styles/` 複製 `.article-body` 樣式）、圖說、外部連結標記與 Shiki 主題。Shiki 只載入網站支援的語言與兩個主題，開啟編輯器後才非同步載入；載入前程式碼以純文字顯示。CMS 用 JavaScript regex engine，避免載入 WASM，極少數語法的配色可能與網站略有不同。編輯器的「手機寬度預覽」把預覽內容縮成 390px 手機上的文章寬度（358px，即 `main` 扣掉左右各 16px 的 padding），選擇只保留到重新載入。
   - 發布前檢查：按「發布」時，若沒有 Tag、有圖片沒有替代文字、標題超過 60 字、摘要空白或超過 120 字、超過 500 字卻沒有小標題、有 `http://` 連結或圖片、內文有 `TODO`、留有新增文章時範本的提示文字、封面圖已不在文章中、或站內文章連結（`/posts/…/`）指向不存在、未發布或已封存的文章，先列出提醒並詢問是否仍要發布。提醒不會阻擋發布。編輯時，字數旁也會顯示有幾張圖片沒有替代文字，按「去填寫」跳到那張圖片的 `![]`。
-- **Consequences**：預覽與網站的 renderer 是兩份程式碼（`cms/src/preview.ts` 與 `frontend/src/content/markdown.ts`），修改其一時要同步另一份。
+- **Consequences**：預覽與網站的 renderer 是兩份程式碼（`cms/src/markdown/preview.ts` 與 `frontend/src/content/markdown.ts`），修改其一時要同步另一份。
 
 ### FE-013：文章不允許原始 HTML，網址採白名單
 
@@ -241,7 +241,7 @@
 - **Status**：Confirmed（使用者 2026-10-27 同意加上 CSP）
 - **Context**：GitHub Pages 不能設定回應標頭。逐頁的 CSP 標頭含 inline script hash，每次部署都會變；Cloudflare 的 Transform Rules 是固定規則，要逐頁套用得寫 Worker 並在每次部署後同步，還會在 HTML 與設定不同步的那段時間擋掉 script。
 - **Decision**：
-  - build 在每個 HTML 的 charset 之後插入 `<meta http-equiv="Content-Security-Policy">`，政策由 `frontend/src/content/cdn-headers.ts` 依該頁的 inline script 計算。script 只允許 `'self'`、`https://giscus.app` 與該頁 inline script 的 SHA-256；`style-src` 保留 `'unsafe-inline'`，並允許 giscus 載入自己的樣式表（`https://giscus.app/default.css`）；`img-src` 允許 `https:` 與 `data:`；`connect-src` 只有 `'self'`；`frame-src` 只有 giscus；`object-src 'none'`、`base-uri 'self'`、`form-action 'self'`。
+  - build 在每個 HTML 的 charset 之後插入 `<meta http-equiv="Content-Security-Policy">`，政策由 `frontend/src/tooling/cdn-headers.ts` 依該頁的 inline script 計算。script 只允許 `'self'`、`https://giscus.app` 與該頁 inline script 的 SHA-256；`style-src` 保留 `'unsafe-inline'`，並允許 giscus 載入自己的樣式表（`https://giscus.app/default.css`）；`img-src` 允許 `https:` 與 `data:`；`connect-src` 只有 `'self'`；`frame-src` 只有 giscus；`object-src 'none'`、`base-uri 'self'`、`form-action 'self'`。
   - meta 不支援 `frame-ancestors`。`frame-ancestors 'none'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin` 是每個回應都一樣的固定標頭，由 CDN 加上（Cloudflare 用一條 Response Header Transform Rule）。步驟在 `docs/site-domain.md`。
   - e2e 測試在沒有任何回應標頭的靜態伺服器上執行，所以也檢查 meta CSP：頁面沒有 CSP 違規，未列入的 inline script 不會執行。
 - **Consequences**：CSP 在沒有 CDN 的 fork 上也生效，部署不需要同步 CDN 設定。meta 版 CSP 沒有 Report-Only 模式，政策錯誤會在部署後直接擋住功能，所以靠 e2e 在合併前發現。CDN 若往 HTML 插入其他網域的 script（例如 Cloudflare Web Analytics 的自動注入）會被擋下，Rocket Loader 必須關閉。
@@ -280,14 +280,14 @@
   - `e2e/a11y.spec.ts` 用 `@axe-core/playwright`（固定版本）對每頁以 WCAG 2 A/AA 規則檢查，淺色與深色主題各跑手機（390px）與電腦（1280px）寬度，違規數必須為 0，沒有停用任何規則。主題以 localStorage 的 `theme` 設定。
   - 深色模式的底色是帶一點藍綠的深灰，分三層：頁面（`--bg`）、卡片、選單、輸入框與按鈕（`--surface`）、程式碼與強調的卡片（`--code-bg`），越上層越亮，因為深色背景上幾乎看不出陰影。淺色模式的 `--surface` 與頁面同為白色。文字在每一層上至少 4.5:1，由 `src/app/accent.test.ts` 檢查。
   - 按鈕只有一套：`.button`（次要，外框）、`.button-primary`（頁面的主要動作，填滿）、`.icon-button`（只有圖示，40px；放在 36px 高的列裡時縮小，`.icon-button-plain` 去掉外框）。選單選項、分頁數字與程式碼的「展開全部」是清單或區塊的一部分，不套用。
-  - 圖示集中在 `src/app/site-icon.tsx`（24×24、2px 圓角線條、沿用文字顏色），用 `<Icon name="…" />` 內嵌成 SVG，不用 ☰、✕、→ 這類文字符號，因為各系統的字型畫法不同。其他網站的標誌在 `brand-icons.ts`。Markdown 裡外部連結的 ↗ 與「+N」是文字，維持原樣。
+  - 圖示集中在 `src/components/site-icon.tsx`（24×24、2px 圓角線條、沿用文字顏色），用 `<Icon name="…" />` 內嵌成 SVG，不用 ☰、✕、→ 這類文字符號，因為各系統的字型畫法不同。其他網站的標誌在 `brand-icons.ts`。Markdown 裡外部連結的 ↗ 與「+N」是文字，維持原樣。
   - `npm run dev` 時 `/styleguide/` 並排列出主要元件的淺色與深色樣子，可切換手機與桌面寬度。檔名是 `page.dev.tsx`，`next.config.ts` 只在開發時把它當成頁面，正式網站沒有這一頁。
   - 鍵盤焦點外框全站只有一種：`styles/base.css` 的 `:focus-visible`（強調色、2px、外移 2px）；外框會被裁切或蓋到文字的元件改為內移。`e2e/site.spec.ts` 逐一按 Tab 檢查外框樣式與是否被裁切。
   - 觸控螢幕（`pointer: coarse`）上，分享按鈕、目錄、分頁、分類與標籤 chip 的可點範圍至少 44×44px，由 e2e 檢查；滑鼠操作時維持較緊湊的尺寸。
   - `scripts/check-budget.ts` 讀 `out/`，加總每頁 HTML 與它引用的 JS、CSS 的位元組，超過預算就失敗並印出表格。圖片每張只算一個檔案：有 `srcset` 時算其中最大的（瀏覽器優先選的 AVIF），否則算 `src`；延遲載入的也算。搜尋索引是 `search-metadata.json` 加所有年份 chunk。這些都用範例內容量，所以擋的是程式造成的變大，不會因為作者放了大圖或文章變多而擋下發布。頁面預算是 2026-10-28 實測值加約 15%（進位到 KB），圖片與搜尋索引是 2026-12-23 實測值加約 15%。首頁的 JavaScript 超過 95% 是 React 與 Next.js，網站自己的部分只有頁首搜尋、導覽、色彩模式、換頁時的捲動位置與 404 的最新文章。首頁不需要的留言、分享、複製與目錄不在首頁 HTML 引用的程式裡，由瀏覽器測試檢查；首頁載入後，Next.js 會為連到文章的連結預先下載它們。
   - `scripts/lighthouse.ts` 啟動 `serve-out.sh`，用 Playwright 的 Chromium 對每頁以 Lighthouse 預設的手機設定跑 3 次，取各類別中位數，低於最低分就失敗；中位數那次的 HTML／JSON 報告寫到 `frontend/lighthouse-reports/`，CI 以 artifact 上傳。accessibility、best-practices、seo 要求 100，performance 要求 85。
   - 兩者在 `ci.yml` 中接在第一次 build（範例資料）之後，空 Snapshot 重建之前。
-  - 為了通過 axe，程式碼高亮用 `github-light-high-contrast`／`github-dark-default`：`github-light` 的關鍵字、字串、參數顏色與 `github-dark` 的註解顏色在 `--code-bg` 上低於 4.5:1。`src/content/code-contrast.test.ts` 檢查各語言範例的所有 token 顏色。CMS 預覽（`cms/src/preview.ts`）用同一組主題。
+  - 為了通過 axe，程式碼高亮用 `github-light-high-contrast`／`github-dark-default`：`github-light` 的關鍵字、字串、參數顏色與 `github-dark` 的註解顏色在 `--code-bg` 上低於 4.5:1。`src/content/code-contrast.test.ts` 檢查各語言範例的所有 token 顏色。CMS 預覽（`cms/src/markdown/preview.ts`）用同一組主題。
   - Lighthouse 僅在前端程式（單元測試除外）、靜態資產、範例內容、build script、相依套件、Next／TypeScript 設定、品質預算、Node 版本或 CI／部署 workflow 異動時執行。只有文件、後端、CMS 或測試的 PR 與 `cms-v*` tag 略過此步；單元測試、型別、build、axe 與大小預算照常。無法判斷差異時保守執行。Actions 的 CI 可手動執行並勾選 `run_lighthouse`，不會觸發部署。
 - **Consequences**：
   - 搜尋頁刻意 `noindex`，Lighthouse 的 `is-crawlable` 必然失敗，所以該頁 seo 最低分是 60。
@@ -314,7 +314,7 @@
 - **Status**：Confirmed（使用者 2026-10-28 指定）
 - **Context**：文章需要註腳、提示框與流程圖。FE-013 不允許原始 HTML，所以照它的做法為每一種需求加專用語法，由 renderer 產生固定的 HTML。
 - **Decision**：
-  - 語法與 GitHub 相同：註腳 `文字[^1]` 與 `[^1]: 內容`，提示框是第一行為 `[!NOTE]`、`[!TIP]`、`[!IMPORTANT]`、`[!WARNING]`、`[!CAUTION]` 的引言，圖表是語言為 `mermaid` 的程式碼區塊。實作在 `frontend/src/content/article-syntax.ts`，CMS 用逐字複本 `cms/src/article-syntax.ts`，由測試確認兩者相同。
+  - 語法與 GitHub 相同：註腳 `文字[^1]` 與 `[^1]: 內容`，提示框是第一行為 `[!NOTE]`、`[!TIP]`、`[!IMPORTANT]`、`[!WARNING]`、`[!CAUTION]` 的引言，圖表是語言為 `mermaid` 的程式碼區塊。實作在 `frontend/src/content/article-syntax.ts`，CMS 用逐字複本 `cms/src/markdown/article-syntax.ts`，由測試確認兩者相同。
   - 註腳是自己寫的 marked extension，不用 `marked-footnote`：它把註腳標籤原樣寫進 `aria-label`，標籤含 `"` 時會插入屬性。註腳依第一次引用的順序編號，放在文末的「註腳」區塊，有回到內文的連結；沒有被引用的註腳不顯示，沒有對應註腳的 `[^x]` 保持原文。id 是 `fn_1`、`fnref_1`，`headings.ts` 的 slug 不會產生 `_`，所以不會與標題衝突。註腳內容與內文走同一套網址與跳脫規則。
   - 視窗寬 1240px 以上時，註腳移到內文右側、引用處旁邊（`sidenotes.tsx`），靠得太近的往下排，遇到寬圖就排到圖的下方。HTML 仍是文末的同一份清單，不重複輸出，所以較窄的視窗、列印、RSS 與沒有 JavaScript 時照舊在文末，螢幕閱讀器的順序也不變。
   - 寬圖：圖片標題寫 `wide`（`![說明](images/… "wide")`）且單獨成段、有替代文字時，圖片可以超出內文寬度，最寬 940px，也不超過原圖寬度。視窗寬 1240px 以上時左側是目錄，只向右超出；較窄時向兩側超出；手機上和一般圖片一樣。`wide` 不會顯示成標題。用標題而不加新語法，因為所有讀 Markdown 的程式（後端、搜尋、RSS）本來就認得標題。CMS 預覽維持內文寬度。

@@ -1,6 +1,6 @@
 """Which link and image URLs an article or the profile intro may contain.
 
-Copy of frontend/src/content/url-policy.ts (cms/src/url-policy.ts is the other
+Copy of frontend/src/content/url-policy.ts (cms/src/markdown/url-policy.ts is the other
 copy), so a publish or profile save through the API is refused for the URLs the
 site build would refuse. All three are tested against
 frontend/test-fixtures/url-policy.json.

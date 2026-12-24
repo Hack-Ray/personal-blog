@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { absoluteUrl } from "../../site.ts";
-import { TaxonIndex } from "../taxon-index.tsx";
+import { TaxonIndex } from "../../components/taxon-index.tsx";
 
 export const metadata: Metadata = { title: "系列", alternates: { canonical: absoluteUrl("/series/") } };
 

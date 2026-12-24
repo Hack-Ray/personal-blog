@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { loadSiteContent, SITE_DATA_DIR } from "../src/content/load.ts";
 import { parseArticleFile } from "../src/content/parse.ts";
-import { retiredPages, taxaOf } from "../src/content/retired-taxa.ts";
+import { retiredPages, taxaOf } from "../src/tooling/retired-taxa.ts";
 
 const { SITE_ORIGIN, BASE_PATH = "" } = process.env;
 if (!SITE_ORIGIN) throw new Error("SITE_ORIGIN is required, such as https://blog.example.com");

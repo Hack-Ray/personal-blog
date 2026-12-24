@@ -2,9 +2,9 @@
 
 import { type MouseEvent, useEffect, useState } from "react";
 import { shareLinks } from "../../../content/share.ts";
-import { BRAND_ICONS } from "../../brand-icons.ts";
-import { Icon } from "../../site-icon.tsx";
-import { type CopyState, useCopy } from "../../use-copy.ts";
+import { BRAND_ICONS } from "../../../components/brand-icons.ts";
+import { Icon } from "../../../components/site-icon.tsx";
+import { type CopyState, useCopy } from "./use-copy.ts";
 
 const COPY_LABEL: Record<CopyState, string> = { idle: "複製連結", copied: "已複製", failed: "複製失敗" };
 

@@ -2,9 +2,9 @@ import Link from "next/link";
 import { loadSiteContent } from "../../content/load.ts";
 import { page, pageNumbers, taxonCounts } from "../../content/queries.ts";
 import { collectionPage } from "../../content/structured-data.ts";
-import { ArticleList } from "../article-list.tsx";
-import { Icon } from "../site-icon.tsx";
-import { JsonLd } from "../json-ld.tsx";
+import { ArticleList } from "../../components/article-list.tsx";
+import { Icon } from "../../components/site-icon.tsx";
+import { JsonLd } from "../../components/json-ld.tsx";
 
 // The ones with the most articles; more would push the articles off a phone's screen.
 const TOPICS = 8;

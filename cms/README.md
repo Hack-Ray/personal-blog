@@ -4,14 +4,14 @@ Admin UI for the CMS: article list with the Pending Deletion area, a split Markd
 
 ```sh
 npm ci
-npm test         # unit tests (src/*.test.ts)
+npm test         # unit tests (src/**/*.test.ts)
 npm run build    # typecheck, then write dist/
 npm run lint     # Biome's lint rules (../biome.jsonc) and knip: unused files, exports and dependencies
 npm run test:e2e # browser tests on the built CMS and a throwaway backend (below)
 npm run dev      # Vite dev server; proxies /api to 127.0.0.1:8000
 ```
 
-`src/draft-sync.ts` owns the Auto Save and Publish protocol (ART-021): one request at a time, each carrying the revision the previous one returned. A 409 stops Auto Save until the author reloads.
+`src/editor/draft-sync.ts` owns the Auto Save and Publish protocol (ART-021): one request at a time, each carrying the revision the previous one returned. A 409 stops Auto Save until the author reloads.
 
 `npm run test:e2e` signs in, creates, saves and publishes an article, and checks that a second tab's edit is not overwritten (409). `e2e/a11y.spec.ts` checks every page with axe (WCAG 2 A/AA) on phone and desktop, light and dark; add a new page to its `PAGES`. `e2e/serve.sh` starts the backend on port 8011 with a new database, `blog_e2e` on the local PostgreSQL by default. It **drops** that database first; set `E2E_DATABASE_URL` for another one, whose name must end in `_e2e`. The backend gets no GitHub credentials, so the tests cannot publish the site. The first run needs `npx playwright install chromium`.
 

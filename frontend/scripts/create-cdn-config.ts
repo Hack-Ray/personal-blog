@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { cacheControl, MUTABLE_CACHE, SECURITY_HEADERS, withCspMeta } from "../src/content/cdn-headers.ts";
-import { securityTxt } from "../src/content/security-txt.ts";
+import { cacheControl, MUTABLE_CACHE, SECURITY_HEADERS, withCspMeta } from "../src/tooling/cdn-headers.ts";
+import { securityTxt } from "../src/tooling/security-txt.ts";
 
 const out = process.argv[2] ?? join(import.meta.dirname, "..", "out");
 const basePath = process.env.BASE_PATH ?? "/personal-blog";

@@ -16,6 +16,8 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
   A cloud CMS now writes its log as one JSON object per line. Set `LOG_FORMAT=text` if something reads the old text format.
 - 部署後會以 IndexNow 通知 Bing 等搜尋引擎哪些頁面變了。不想通知時，把 Actions variable `INDEXNOW` 設為 `off`。
   Each deploy tells Bing and other search engines through IndexNow which pages changed. Set the Actions variable `INDEXNOW` to `off` to stop that.
+- `cms/src/` 依功能分成資料夾，公開網站的共用元件移到 `frontend/src/components/`，只給腳本用的模組移到 `frontend/src/tooling/`。改過這些檔案的 fork，同步時 git 多半會認出搬移；新位置見 [README](README.md) 的「目錄結構」。
+  `cms/src/` is split into folders by feature, the site's shared components moved to `frontend/src/components/`, and modules only the scripts use moved to `frontend/src/tooling/`. If your fork changed these files, git follows most of the moves when you sync; see "Directory layout" in the [README](README.md) for the new places.
 - 網站的外觀改變很多。同步前可以先在本機建置，確認你的內容看起來正常。
   The site looks quite different. Build it locally with your content before you sync, to check how it looks.
 

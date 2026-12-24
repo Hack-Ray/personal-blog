@@ -246,14 +246,14 @@ stateDiagram-v2
 
 **建置流程**：
 
-1. `scripts/copy-snapshot-images.ts`（`npm run build`／`dev` 之前）：刪除並重建 `public/images`、`public/thumbs`、`public/banners`、`public/resized`，用 sharp 產生 704 px 寬的 WebP 縮圖、內文圖片的多種寬度 WebP 與 AVIF，以及置頂文章與文章頁頂部封面的 1440 px 版本。處理過的圖存在 `.generated/image-cache`（`content/image-cache.ts`），之後的 build 只處理新的圖；改了這支腳本或 sharp 版本就全部重做。接著 `scripts/render-diagrams.ts` 用 headless Chromium 把 Mermaid 區塊算繪成淺色與深色 SVG，寫入 `.generated/diagrams.json`；沒有圖表時不啟動瀏覽器（FE-023）。
+1. `scripts/copy-snapshot-images.ts`（`npm run build`／`dev` 之前）：刪除並重建 `public/images`、`public/thumbs`、`public/banners`、`public/resized`，用 sharp 產生 704 px 寬的 WebP 縮圖、內文圖片的多種寬度 WebP 與 AVIF，以及置頂文章與文章頁頂部封面的 1440 px 版本。處理過的圖存在 `.generated/image-cache`（`tooling/image-cache.ts`），之後的 build 只處理新的圖；改了這支腳本或 sharp 版本就全部重做。接著 `scripts/render-diagrams.ts` 用 headless Chromium 把 Mermaid 區塊算繪成淺色與深色 SVG，寫入 `.generated/diagrams.json`；沒有圖表時不啟動瀏覽器（FE-023）。
 2. `scripts/generate-share-images.ts`：刪除並重建 `public/og`，替沒有封面也沒有上傳圖片的已發布文章，依標題畫 1200×630 的 `og/<docId>.png`（見下方「分享圖」）。
    `scripts/fetch-code-snippets.ts` 抓取文章嵌入的 GitHub 程式碼，寫入 `.generated/code-snippets.json`；抓不到時只警告（FE-024）。
 3. `content/load.ts` 的 `loadSiteContent()` 讀檔並快取，交給 `content/parse.ts` 的 `parseSnapshot()`。
 4. `parseSnapshot` 是 Snapshot 格式的權威與驗證器：`schema_version` 必須是 1；`doc_id` 必須是大寫 ULID；每篇的 `doc_id`／`version` 必須與 manifest 一致；引用的圖必須存在；`blockedUrls` 必須為空；cover 必須在自己的引用中；`doc_id` 不能重複；`slug`／`redirect_from` 格式正確，且任一個 `/posts/<片段>/` 只屬於一篇文章；沒有 `profile.json` 時用 `DEFAULT_PROFILE`。任何錯誤丟 `ContentError`，建置失敗，什麼都不會部署。
 5. 產生 static params，server render 每一頁。
 6. route handler 產生 `feed.xml`、`topics/<slug>/feed.xml`、`feed.json`、`sitemap.xml`、`llms.txt`、`latest-posts.json`、`search-metadata.json`、`search-data/<YYYY-hash>/chunk.json`，以及 `404.html`。
-7. `scripts/create-cdn-config.ts`（`next build` 之後）：在每個 HTML 的 charset 之後插入 `<meta http-equiv="Content-Security-Policy">`，script 只允許 `'self'`、giscus 與該頁 inline script 的 SHA-256（`content/cdn-headers.ts`），找不到插入點時建置失敗；再寫出 `out/cdn-headers.json`，列出每個檔案的快取標頭與 CDN 要加的固定安全標頭（`frame-ancestors 'none'` 等，meta 不支援）。見 Addendum 04 FE-018。
+7. `scripts/create-cdn-config.ts`（`next build` 之後）：在每個 HTML 的 charset 之後插入 `<meta http-equiv="Content-Security-Policy">`，script 只允許 `'self'`、giscus 與該頁 inline script 的 SHA-256（`tooling/cdn-headers.ts`），找不到插入點時建置失敗；再寫出 `out/cdn-headers.json`，列出每個檔案的快取標頭與 CDN 要加的固定安全標頭（`frame-ancestors 'none'` 等，meta 不支援）。見 Addendum 04 FE-018。
 
 `content/model.ts` 定義網站看到的模型：`PublishedArticle`（`state: "published"`）與 `ArchivedArticle`（只有 `docId`），兩者都可帶 `slug` 與 `redirectFrom`。文章連結一律用 `queries.ts` 的 `postPath`；client component 不能 import 它，所以 `search-metadata.json` 與 `latest-posts.json` 直接帶 `path`。RSS 的 `<guid>` 與 giscus 仍以 `docId` 為鍵，換網址不影響。草稿與待刪除文章不會出現在 Snapshot。
 
@@ -368,7 +368,7 @@ CMS 執行期間有執行「更新網站」的 `release_jobs.py` worker；`BACKU
 
 | Workflow | 觸發 | 內容 |
 |---|---|---|
-| `ci.yml` | pull_request、`workflow_call`（push 到 main 時由 `deploy.yml` 呼叫） | **frontend**：單元測試與覆蓋率門檻、typecheck、build、`verify-site.sh`、`check-links`、`check-budget`（頁面、圖片與搜尋索引的位元組預算）、Playwright（含 axe 無障礙檢查）、Lighthouse（僅影響效能的異動或手動指定時執行，`cms-v*` tag 不執行；報告以 artifact 上傳）、空 Snapshot build。覆蓋率以外的門檻都在 `frontend/quality-budget.json`（FE-021）。覆蓋率門檻寫在兩個 `package.json` 的 `test:coverage`，比現況低一點；只算 `.ts` 模組，元件（`.tsx`）由瀏覽器測試檢查。`frontend/src/content` 與 `cms/src` 第一層沒有測試的新模組也算進去（`every-module.test.ts`）。**cms**：測試與覆蓋率門檻、build、Playwright（登入、建立、儲存、發布、409 衝突，以及每一頁的 axe 無障礙檢查；`cms/e2e/serve.sh` 用拋棄式資料庫啟動真正的後端，沒有 GitHub 憑證）。**backend**：Postgres 16 service、`ruff check`、`ruff format --check`、pytest（也安裝 frontend，因為 `test_exporter` 用前端 parser 驗證匯出結果） |
+| `ci.yml` | pull_request、`workflow_call`（push 到 main 時由 `deploy.yml` 呼叫） | **frontend**：單元測試與覆蓋率門檻、typecheck、build、`verify-site.sh`、`check-links`、`check-budget`（頁面、圖片與搜尋索引的位元組預算）、Playwright（含 axe 無障礙檢查）、Lighthouse（僅影響效能的異動或手動指定時執行，`cms-v*` tag 不執行；報告以 artifact 上傳）、空 Snapshot build。覆蓋率以外的門檻都在 `frontend/quality-budget.json`（FE-021）。覆蓋率門檻寫在兩個 `package.json` 的 `test:coverage`，比現況低一點；只算 `.ts` 模組，元件（`.tsx`）由瀏覽器測試檢查。`frontend/src/content`、`frontend/src/tooling` 與 `cms/src` 沒有測試的新模組也算進去（`every-module.test.ts`）。**cms**：測試與覆蓋率門檻、build、Playwright（登入、建立、儲存、發布、409 衝突，以及每一頁的 axe 無障礙檢查；`cms/e2e/serve.sh` 用拋棄式資料庫啟動真正的後端，沒有 GitHub 憑證）。**backend**：Postgres 16 service、`ruff check`、`ruff format --check`、pytest（也安裝 frontend，因為 `test_exporter` 用前端 parser 驗證匯出結果） |
 | `deploy.yml` | push 到 main、`workflow_dispatch`（`content_sha`） | **ci**：只在 push 時呼叫 `ci.yml`。**site-changes**：只在 push 時執行，比對 `github.event.before` 與這次 commit，有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 才輸出 `changed=true`；找不到前一個 commit 時也視為有改。**build**：push 時只在 site-changes 不是 `false` 時執行，`workflow_dispatch` 一律執行；checkout 程式於觸發的 ref、checkout 內容 repo 於 `content_sha`（沒給就用 HEAD）到 `site-data`、`configure-pages`、`site-setup`、還原先前處理過的圖片、`npm run build`、`check-links.ts`、`index-now.ts`（和線上的 sitemap 比較，找出有變的網址）、上傳 `frontend/out`。**deploy**：build 成功且 ci 成功或被 skip 時執行；`ls-remote` 內容 HEAD，等於建置的 commit 才執行 `Deploy to GitHub Pages`，上線後以 IndexNow 通知搜尋引擎有變的網址（FE-014） |
 | `deploy-alert.yml` | `Deploy site` 在 `main` 的 run 結束時（`workflow_run`） | 失敗時開一個「網站部署失敗」issue，附 run 連結與失敗的工作（這次 push 不需要部署網站時不開）；issue 還開著時改為留言；之後真的部署到 Pages 的 run 會關閉它。部署成功後另外看 `github-pages` artifact 的大小，超過 700 MB（Pages 上限是 1 GB）時開 issue 提醒，低於時關閉；並在這個 run 的摘要列出最近 10 次 build 的秒數，這次比平常慢很多時加上警告。獨立於 `deploy.yml`，所以不影響部署時間，也不改變 CMS 讀到的結果；不 checkout 程式碼 |
 | `token-expiry.yml` | 每週一 01:00 UTC | 只用於 personal token：設了 `APP_CLIENT_ID` 時整個 job 略過。讀 `CONTENT_REPO_TOKEN` 的 `github-authentication-token-expiration` header，30 天內到期或 token 被拒絕時開 issue（已有未關閉的就不重開）；GitHub 沒有回應、限流或 5xx 時只讓 run 失敗 |
@@ -443,17 +443,23 @@ infra/aws/cms-ec2.yaml  作者雲端 CMS 的 CloudFormation template（EC2、S3�
 cms/src/
   main.tsx          hash router、登入閘門
   api.ts            fetch 包裝與 wire type
-  session-expiry.ts 登入到期提醒的判斷與文字
-  draft-sync.ts     自動儲存佇列
-  editor.tsx        編輯器；preview.ts、scroll-sync.tsx、scroll-points.ts、markdown-format.ts、publish-checks.ts、article-templates.ts、cover.ts、snapshot-panel.tsx、published-diff.ts、line-diff.ts、diff-view.tsx
-  article-list.tsx、taxa-page.tsx、images-page.tsx、profile-page.tsx、releases.tsx、analytics-page.tsx、review-page.tsx、audit-page.tsx、system-status-line.tsx
-  url-policy.ts     frontend 的複本（程式相同，只有開頭註解不同）
+  其他第一層檔案     各畫面共用：登入（sign-in.tsx、session-expiry.ts、retry.ts）、離開保護（leave-guard.ts）、
+                    狀態的中文名稱（labels.ts）、Topic 與 Tag（taxa.ts）、樣式（styles.css、tokens.css）
+  articles/         文章列表（article-list.tsx）、篩選、複製、範本、寫作提醒
+  editor/           編輯器（editor.tsx）、自動儲存佇列（draft-sync.ts）、發布前檢查（publish-checks.ts）、
+                    快照、版本差異、封面、slug、格式工具列、同步捲動
+  markdown/         預覽（preview.ts）與它用到的模組；article-syntax.ts、url-policy.ts、plain-text.ts、reading.ts
+                    是 frontend/src/content/ 的複本（程式相同，只有開頭註解不同）
+  releases/         「網站發布」頁（releases.tsx）、部署狀態、token 到期警告、文章列表上方的系統狀態
+  pages/            其他頁面：分類、圖片、網站與關於、流量數據、寫作回顧、操作紀錄
 frontend/
   next.config.ts    basePath、SITE_ORIGIN、GISCUS_*
-  src/content/      parse.ts（Snapshot 契約）、model.ts、load.ts、queries.ts、markdown.ts、
-                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、year-review.ts、sitemap.ts、llms.ts、index-now.ts、retired-taxa.ts、outdated.ts、
-                    cdn-headers.ts（CSP 與快取標頭）
-  src/app/          路由與 client component
+  src/app/          路由，以及只有該路由使用的元件；styles/ 是全站樣式
+  src/components/   版面與多個頁面共用的元件
+  src/content/      讀取與轉換內容：parse.ts（Snapshot 契約）、model.ts、load.ts、queries.ts、markdown.ts、
+                    url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、year-review.ts、sitemap.ts、llms.ts、outdated.ts
+  src/tooling/      只給 scripts/ 用、不進頁面的模組：cdn-headers.ts（CSP 與快取標頭）、security-txt.ts、index-now.ts、
+                    retired-taxa.ts、external-links.ts、pixel-diff.ts、image-cache.ts
   scripts/          copy-snapshot-images.ts、render-diagrams.ts、fetch-code-snippets.ts、generate-share-images.ts、create-cdn-config.ts（CSP、`cdn-headers.json`、`security.txt`）、check-snapshot.ts、check-links.ts、check-external-links.ts、index-now.ts、retired-taxa.ts、check-budget.ts、page-size.ts、compare-builds.ts、visual-diff.ts、pool.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
   sample-site-data/ 本機與 CI 用的範例 Snapshot（3 篇已發布、1 篇封存、2 張圖）
   test-fixtures/    跨專案共用的測試資料
@@ -472,20 +478,20 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 4. `backend/blog/api.py`：`DraftBody`、`DraftOut`。
 5. `backend/blog/exporter.py` 的 `render_snapshot`：寫入 `articles/<doc_id>.json`，並把欄位加進 `backend/blog/snapshot.schema.json`；沒加時匯出會被拒絕。
 6. `frontend/src/content/parse.ts`（`parseArticleFile`）與 `model.ts`，再到用到的頁面。選填欄位不必升 `SCHEMA_VERSION`；改變既有欄位意義時才升，而且 backend 的 `schema_version` 要一起改。
-7. `cms/src/api.ts` 的型別與 `editor.tsx`。
+7. `cms/src/api.ts` 的型別與 `cms/src/editor/editor.tsx`。
 8. 測試：`backend/tests/test_exporter.py`（會用 `frontend/scripts/check-snapshot.ts` 驗證）、`backend/tests/test_snapshot_schema.py` 的 `FULL`、`frontend/sample-site-data/`、`frontend/src/content/content.test.ts`。
 
-**新增 Profile 欄位**：`backend/blog/profile.py` 的 `ProfileContent`、`backend/blog/snapshot.schema.json` 的 `profile`、`frontend/src/content/parse.ts` 的 `parseProfile` 與 `DEFAULT_PROFILE`（兩邊的預設值互為鏡像）、`cms/src/profile-form.ts` 與 `profile-page.tsx`。
+**新增 Profile 欄位**：`backend/blog/profile.py` 的 `ProfileContent`、`backend/blog/snapshot.schema.json` 的 `profile`、`frontend/src/content/parse.ts` 的 `parseProfile` 與 `DEFAULT_PROFILE`（兩邊的預設值互為鏡像）、`cms/src/pages/profile-form.ts` 與 `cms/src/pages/profile-page.tsx`。
 
-**改 Markdown 渲染或網址政策**：同時改 `frontend/src/content/markdown.ts` 與 `cms/src/preview.ts`；註腳、提示框與圖表改 `frontend/src/content/article-syntax.ts` 後複製到 `cms/src/article-syntax.ts`，註腳的規則還要同步 `backend/blog/markdown.py`；網址政策改 `frontend/src/content/url-policy.ts` 後複製到 `cms/src/url-policy.ts` 與 `backend/blog/url_policy.py`，並更新 `frontend/test-fixtures/url-policy.json`；字數與閱讀時間改 `frontend/src/content/plain-text.ts` 或 `reading.ts` 後複製到 `cms/src/`。圖片引用規則改了要同步 `backend/blog/images.py` 的 `refs`、`frontend/src/content/parse.ts` 的 `imagePaths`、`cms/src/cover.ts`，共用 fixture 是 `frontend/test-fixtures/image-refs.json`。圖片引用與網址政策都要讀註腳裡的內容：前端與 CMS 用 `article-syntax.ts` 的 `walkArticle`，後端用 `blog/markdown.py` 的 `parser`。
+**改 Markdown 渲染或網址政策**：同時改 `frontend/src/content/markdown.ts` 與 `cms/src/markdown/preview.ts`；註腳、提示框與圖表改 `frontend/src/content/article-syntax.ts` 後複製到 `cms/src/markdown/article-syntax.ts`，註腳的規則還要同步 `backend/blog/markdown.py`；網址政策改 `frontend/src/content/url-policy.ts` 後複製到 `cms/src/markdown/url-policy.ts` 與 `backend/blog/url_policy.py`，並更新 `frontend/test-fixtures/url-policy.json`；字數與閱讀時間改 `frontend/src/content/plain-text.ts` 或 `reading.ts` 後複製到 `cms/src/markdown/`。圖片引用規則改了要同步 `backend/blog/images.py` 的 `refs`、`frontend/src/content/parse.ts` 的 `imagePaths`、`cms/src/editor/cover.ts`，共用 fixture 是 `frontend/test-fixtures/image-refs.json`。圖片引用與網址政策都要讀註腳裡的內容：前端與 CMS 用 `article-syntax.ts` 的 `walkArticle`，後端用 `blog/markdown.py` 的 `parser`。
 
-**新的後台操作**：領域邏輯放在對應的 `backend/blog/<module>.py`，用 `_locked` 與 `ALLOWED_FROM` 表達狀態規則；例外在 `api.py` 對應成 HTTP；路由不需要另外處理驗證。CMS 端在 `api.ts` 加方法，畫面放在對應的 `*-page.tsx`。
+**新的後台操作**：領域邏輯放在對應的 `backend/blog/<module>.py`，用 `_locked` 與 `ALLOWED_FROM` 表達狀態規則；例外在 `api.py` 對應成 HTTP；路由不需要另外處理驗證。CMS 端在 `api.ts` 加方法，畫面放在 `cms/src/pages/` 對應的 `*-page.tsx`。
 
-**新的公開頁面**：`frontend/src/app/` 下新增路由，資料從 `loadSiteContent()` 與 `queries.ts` 取得。有固定 id 的頁面元素要加進 `headings.ts` 的保留 id。`verify-site.sh` 與 e2e 以範例資料寫死斷言，需要時一起更新。
+**新的公開頁面**：`frontend/src/app/` 下新增路由，多個頁面共用的元件放 `frontend/src/components/`，資料從 `loadSiteContent()` 與 `queries.ts` 取得。有固定 id 的頁面元素要加進 `headings.ts` 的保留 id。`verify-site.sh` 與 e2e 以範例資料寫死斷言，需要時一起更新。
 
 **新的定期工作**：加進 `maintenance.run()`，不要另外起排程。
 
-**Release 狀態變更**：`models.py` 的 `ReleaseStatus`、`release.py` 的 `TERMINAL`／`RETRYABLE`、`retention.py` 的 `_PENDING`、`cms/src/releases.tsx` 的 `RETRYABLE`、`deploy-delay.ts` 的 `deploying` 與 `labels.ts`。
+**Release 狀態變更**：`models.py` 的 `ReleaseStatus`、`release.py` 的 `TERMINAL`／`RETRYABLE`、`retention.py` 的 `_PENDING`、`cms/src/releases/releases.tsx` 的 `RETRYABLE`、`deploy-delay.ts` 的 `deploying` 與 `labels.ts`。
 
 ## 5. 容易出錯的地方
 
@@ -496,8 +502,8 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 3. **程式碼 push 到 main 也會跑 `deploy.yml`**（標題為 `Deploy content HEAD`）。有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 時才會 build，並和 CMS 的 run 共用 `pages-build`／`pages-deploy` concurrency group。它可能取消一個排隊中的 CMS run，CMS 顯示 superseded，但內容其實隨那次 push 的 run（建置內容 HEAD）上線。只改文件、後端或 CMS 的 push 只跑 ci，網站不會重新部署。
 4. **Snapshot 契約跨三個專案。** 匯出由 `exporter.render_snapshot` 寫，網站由 `parse.ts` 讀，後端測試用 `check-snapshot.ts` 當契約測試。`test_snapshot_schema.py` 把同一批壞掉的檔案交給 `snapshot.schema.json` 與 `parse.ts`，兩邊要一起接受或拒絕。改欄位要三邊一起改（見第 4 節）。
 5. **手寫鏡像要一起改**：
-   - `cms/src/preview.ts` 對 `frontend/src/content/markdown.ts`（沒有測試確認兩者輸出相同）。
-   - `cms/src/url-policy.ts` 對 `frontend/src/content/url-policy.ts`（有測試確認開頭註解以外逐字相等）。
+   - `cms/src/markdown/preview.ts` 對 `frontend/src/content/markdown.ts`（沒有測試確認兩者輸出相同）。
+   - `cms/src/markdown/url-policy.ts` 對 `frontend/src/content/url-policy.ts`（有測試確認開頭註解以外逐字相等）。
    - 圖片引用：`images.refs`、`imagePaths`、`cover.ts`，共用 `image-refs.json`。
    - `DEFAULT_PROFILE`／`DEFAULT_SITE`：`parse.ts` 對 `profile.py`。
    - Release 狀態清單：`release.py` 對 `releases.tsx`。

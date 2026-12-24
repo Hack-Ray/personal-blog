@@ -3,11 +3,11 @@ import { authorImageOf, thumbnailOf } from "../../content/card.ts";
 import { loadSiteContent } from "../../content/load.ts";
 import { renderMarkdown } from "../../content/markdown.ts";
 import { profilePage } from "../../content/structured-data.ts";
-import { JsonLd } from "../json-ld.tsx";
+import { JsonLd } from "../../components/json-ld.tsx";
 import { absoluteUrl, BASE_PATH } from "../../site.ts";
-import { ArticleBody } from "../article-body.tsx";
-import { LinkIcon } from "../link-icon.tsx";
-import { PostDate } from "../post-date.tsx";
+import { ArticleBody } from "../../components/article-body.tsx";
+import { LinkIcon } from "../../components/link-icon.tsx";
+import { PostDate } from "../../components/post-date.tsx";
 
 export function generateMetadata(): Metadata {
   return {
