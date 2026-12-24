@@ -165,8 +165,10 @@ def _crashed(_request: Request, _exc: Exception) -> JSONResponse:
 @app.exception_handler(DataError)
 @app.exception_handler(UnicodeEncodeError)
 def _not_storable(_request: Request, exc: DataError | UnicodeEncodeError) -> JSONResponse:
-    reason = str(exc.orig if isinstance(exc, DataError) else exc)
-    log.warning("refused a value the database cannot store: %s", reason)
+    # The first line: PostgreSQL can add details that quote the text.
+    reason = str(exc.orig if isinstance(exc, DataError) else exc).partition("\n")[0]
+    # With the traceback, in case the fault is the CMS's own.
+    log.warning("refused a value the database cannot store: %s", reason, exc_info=exc)
     return JSONResponse({"detail": f"the database cannot store this: {reason}"}, status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 

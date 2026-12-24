@@ -84,6 +84,7 @@ Starlette 依註冊順序的**反向**執行 middleware。最外層的 `logs.Req
 | `TaxonInUse` | 409 | |
 | `ExportError`、`ReleaseError`（含 `ReleaseBusy`） | 409 | |
 | `NotPublishable`、`InvalidMerge` | 422 | |
+| `DataError`、`UnicodeEncodeError` | 422 | 資料庫存不下的文字（NUL、半個 surrogate）或超出範圍的數字；編輯器顯示原因，不重試 |
 | `ImageTooLarge` | 413 | |
 | `UnsupportedImage` | 415 | |
 | 登入被鎖 `TooManyAttempts` | 429 | `Retry-After` |
