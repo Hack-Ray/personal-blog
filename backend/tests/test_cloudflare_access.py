@@ -133,7 +133,12 @@ def _no_keys(_client):
     return {"keys": []}
 
 
-@pytest.mark.parametrize("fetch", [_refused, _not_json, _no_keys])
+def _reset(_client):
+    # Raised while the response is read; PyJWT leaves it as it is.
+    raise ConnectionResetError("connection reset by peer")
+
+
+@pytest.mark.parametrize("fetch", [_refused, _not_json, _no_keys, _reset])
 def test_unusable_signing_keys_answer_503_and_are_logged(behind_access, monkeypatch, caplog, fetch):
     monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", fetch)
     r = as_author().get("/api/articles")
