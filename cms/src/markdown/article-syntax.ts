@@ -79,6 +79,11 @@ export function articleSyntax(): MarkedExtension {
   const defs = new Map<string, FootnoteDef>();
   return {
     renderer: {
+      // marked passes text inside inline <code>, <kbd>, <pre> and <script> on unescaped, as those tags would be HTML.
+      // Here they are text, so a malformed tag between them must be escaped too.
+      text(token) {
+        return Renderer.prototype.text.call(this, "escaped" in token ? { ...token, escaped: false } : token);
+      },
       // A wide table scrolls inside its own box, which the keyboard can reach too.
       table(token) {
         const table = Renderer.prototype.table.call(this, token);

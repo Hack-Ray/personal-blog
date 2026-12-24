@@ -35,6 +35,7 @@ SIGNATURES: list[tuple[bytes, int, str, str]] = [
     (b"GIF89a", 0, "gif", "image/gif"),
     (b"WEBP", 8, "webp", "image/webp"),
 ]
+FORMATS = ("PNG", "JPEG", "GIF", "WEBP")
 
 MARKDOWN = parser()
 # An image id never needs percent-encoding, which took a quarter of each parse.
@@ -75,7 +76,8 @@ def _to_webp(data: bytes) -> bytes:
 
     Re-encoding also drops EXIF metadata such as a photo's GPS location."""
     try:
-        with Pillow.open(io.BytesIO(data)) as im:
+        # Without this list Pillow tries all its decoders on a file that only starts like one of these.
+        with Pillow.open(io.BytesIO(data), formats=FORMATS) as im:
             # A multi-picture JPEG (MPO) is a photo plus extra pictures such as
             # a preview or depth map; only the photo is kept.
             animated = getattr(im, "is_animated", False) and im.format != "MPO"
