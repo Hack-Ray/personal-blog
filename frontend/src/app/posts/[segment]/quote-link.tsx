@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { type TextPoint, textFragment } from "../../../content/text-fragment.ts";
+import { type CopyState, useCopy } from "../../use-copy.ts";
 
-const COPIED_MS = 2000;
 const SETTLE_MS = 200;
-const LABEL = { idle: "複製這段的連結", copied: "已複製", failed: "複製失敗" };
+const LABEL: Record<CopyState, string> = { idle: "複製這段的連結", copied: "已複製", failed: "複製失敗" };
 
 const elementOf = (node: Node) => (node instanceof Element ? node : node.parentElement!);
 
@@ -73,7 +73,7 @@ function linkTo(range: Range): string | undefined {
 /** A button under selected article text that copies a link to it. Phones show their own menu there. */
 export function QuoteLink() {
   const [spot, setSpot] = useState<{ left: string; top: number }>();
-  const [state, setState] = useState<keyof typeof LABEL>("idle");
+  const { state, copy, reset } = useCopy();
 
   useEffect(() => {
     if (!navigator.clipboard || !("fragmentDirective" in document) || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
@@ -88,7 +88,7 @@ export function QuoteLink() {
     };
     const onChange = () => {
       setSpot(undefined);
-      setState("idle");
+      reset();
       settle();
     };
     const onDown = () => (selecting = true);
@@ -107,19 +107,11 @@ export function QuoteLink() {
       removeEventListener("pointerup", onUp);
       removeEventListener("pointercancel", onUp);
     };
-  }, []);
+  }, [reset]);
 
-  const onCopy = async () => {
+  const onCopy = () => {
     const range = selectedRange();
-    const url = range && linkTo(range);
-    try {
-      if (!url) throw new Error("nothing to link to");
-      await navigator.clipboard.writeText(url);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-    setTimeout(() => setState("idle"), COPIED_MS);
+    copy(range && linkTo(range));
   };
 
   if (!spot) return null;

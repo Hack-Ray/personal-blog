@@ -344,3 +344,24 @@ test("topics found in older years join the filter without a second row, and thei
     older.release();
   }
 });
+
+test("a search made with Enter is offered at once when the box is emptied", async ({ page }) => {
+  await page.goto("search/");
+  const box = page.getByRole("searchbox").first();
+  await box.fill("fastapi");
+  await box.press("Enter");
+  await box.fill("");
+  await expect(page.locator(".recent-searches li")).toHaveText(["fastapi"]);
+});
+
+test("Escape that ends an input method's composition leaves the results open", async ({ page }) => {
+  await page.goto("");
+  const box = page.getByRole("searchbox").first();
+  await box.fill("fastapi");
+  const preview = page.locator(".search-preview li a").first();
+  await expect(preview).toBeVisible();
+  await box.evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", isComposing: true, bubbles: true })));
+  await expect(preview).toBeVisible();
+  await box.press("Escape");
+  await expect(preview).toBeHidden();
+});

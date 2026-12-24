@@ -69,20 +69,24 @@ export function HeaderSearch() {
 
   const change = (q: string) => {
     setQuery(q);
+    // A search made since the box got the focus is one of them.
+    if (q.trim() === "") setRecent(readRecent());
     setOpen(true);
     if (onSearchPage) writeQuery(q);
   };
 
   // The arrow keys move the focus through the box and the results or recent searches, so Enter picks the focused one.
   const onKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
+    // An input method uses the arrows to pick characters, and Escape to give them up.
+    if (e.nativeEvent.isComposing) return;
     const box = e.currentTarget.querySelector("input")!;
     if (e.key === "Escape") {
       if (e.target !== box) box.focus();
       setOpen(false);
       return;
     }
-    // An input method uses the arrows to pick characters; with a modifier they move or select text.
-    if (e.nativeEvent.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    // With a modifier the arrows move or select text.
+    if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
     if ((onSearchPage && !showRecent) || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
     if (!open) return setOpen(true);
     const stops: HTMLElement[] = [box, ...e.currentTarget.querySelectorAll<HTMLElement>(".search-preview a, .search-preview li button")];

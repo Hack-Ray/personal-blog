@@ -1005,6 +1005,25 @@ test("a post offers share links to its slug URL and copies it", async ({ page, c
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 });
 
+test("copying again shows the result for the full time again", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.clock.install();
+  await page.goto(FASTAPI_POST);
+  const code = page.locator(".copy-code").first();
+  const link = page.getByRole("region", { name: "分享這篇文章" }).locator("button");
+  for (const [button, idle] of [[code, "複製程式碼"], [link, "複製連結"]] as const) {
+    await expect(button).toHaveAccessibleName(idle);
+    await button.click();
+    await expect(button).toHaveAccessibleName("已複製");
+    await page.clock.runFor(1500);
+    await button.click();
+    await page.clock.runFor(1000);
+    await expect(button).toHaveAccessibleName("已複製");
+    await page.clock.runFor(1500);
+    await expect(button).toHaveAccessibleName(idle);
+  }
+});
+
 test("the meta CSP is enforced without violations and blocks unlisted inline scripts", async ({ page }) => {
   type Probe = { __violations: string[]; __ran?: number };
   await page.addInitScript(() => {
