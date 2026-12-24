@@ -17,7 +17,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 etc="${HOST_PREFIX:-}/etc"
 region="" ssm_path=/blog/cms root=/srv/blog s3="" tunnel_token_param="" github_app_pem_param="" gsc_credentials_param="" container=blog-cms
-cloudflared_image=cloudflare/cloudflared:2026.10.0
+cloudflared_image=cloudflare/cloudflared:2026.12.2
 while [ $# -gt 0 ]; do
   case "$1" in
     --region|--ssm-path|--root|--s3|--tunnel-token-param|--github-app-pem-param|--gsc-credentials-param|--container|--cloudflared-image)

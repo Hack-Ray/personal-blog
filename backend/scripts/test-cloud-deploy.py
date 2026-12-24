@@ -465,7 +465,7 @@ class HostSetupTest(unittest.TestCase):
         self.assertEqual(token_file.read_text(), "TUNNEL_TOKEN=tunnel-token-1\n")
         self.assertEqual(token_file.stat().st_mode & 0o777, 0o600)
         run = next(call for call in self.docker_runs() if "blog-cloudflared" in call)
-        self.assertEqual(run[-4:], ["cloudflare/cloudflared:2026.10.0", "tunnel", "--no-autoupdate", "run"])
+        self.assertEqual(run[-4:], ["cloudflare/cloudflared:2026.12.2", "tunnel", "--no-autoupdate", "run"])
         for flag in ("--network", "--read-only", "ALL", "no-new-privileges", str(token_file)):
             self.assertIn(flag, run)
         self.assertNotIn("tunnel-token-1", (self.root / "calls").read_text() + result.stdout + result.stderr)
