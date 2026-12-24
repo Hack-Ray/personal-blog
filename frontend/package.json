@@ -16,24 +16,24 @@
     "icons": "node scripts/make-icons.ts"
   },
   "dependencies": {
-    "marked": "18.4.0",
-    "next": "16.5.0",
+    "marked": "18.4.2",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "shiki": "4.6.1"
+    "shiki": "4.7.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.12",
-    "@playwright/test": "1.65.2",
-    "@types/node": "26.6.11",
-    "@types/react": "19.3.3",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "knip": "6.57.0",
-    "lighthouse": "13.7.0",
+    "lighthouse": "13.9.1",
     "mermaid": "12.4.1",
     "sharp": "0.35.6",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "knip": {
     "entry": ["scripts/*.ts", "src/app/**/page.dev.tsx"]
