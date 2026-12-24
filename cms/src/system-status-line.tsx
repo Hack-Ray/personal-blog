@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { api } from "./api.ts";
+import { api, errorMessage } from "./api.ts";
 import { type StatusItem, backupItem, deployItem, tokenItem } from "./system-status.ts";
 
-const unreadable = (label: string) => (e: unknown): StatusItem[] => [{ label, value: "", warning: `讀不到（${e instanceof Error ? e.message : String(e)}）` }];
+const unreadable = (label: string) => (e: unknown): StatusItem[] => [{ label, value: "", warning: `讀不到（${errorMessage(e)}）` }];
 
 /** Each half appears when its answer arrives, because the token check waits for GitHub. */
 export function SystemStatusLine() {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { pageLink, SyncError, Tile, TopTable } from "./analytics-page.tsx";
 import { formatCount } from "./analytics.ts";
-import { api, type Review } from "./api.ts";
+import { api, errorMessage, type Review } from "./api.ts";
 import { type Period, type Span, bounds, change, isCurrent, periodLabel, periodOf, shift } from "./review.ts";
 
 const SPANS: Record<Span, string> = { month: "每月", quarter: "每季" };
@@ -17,7 +17,7 @@ export function ReviewPage() {
     setError("");
     Promise.all([api.review(...bounds(period)), api.review(...bounds(shift(period, -1)))]).then(
       ([now, before]) => !stale && setLoaded({ period, now, before }),
-      (e) => !stale && setError(e instanceof Error ? e.message : String(e)),
+      (e) => !stale && setError(errorMessage(e)),
     );
     return () => void (stale = true);
   }, [period]);

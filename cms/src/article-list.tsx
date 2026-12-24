@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ACCESS_LOGOUT, api, type ArticleState, type ArticleSummary, type SignInMethod, type Taxon } from "./api.ts";
+import { ACCESS_LOGOUT, api, errorMessage, type ArticleState, type ArticleSummary, type SignInMethod, type Taxon } from "./api.ts";
 import { copyOf } from "./article-copy.ts";
 import { type ArticleFilter, NO_FILTER, distinctTaxa, filterArticles, isFiltering } from "./article-filter.ts";
 import { STATE_LABEL } from "./labels.ts";
@@ -31,9 +31,11 @@ const ACTIONS: Record<ArticleState, { label: string; run: (docId: string) => Pro
 export function ArticleList({ method }: { method: SignInMethod }) {
   const [tab, setTab] = useState<Tab>("live");
   const [filter, setFilter] = useState(lastFilter);
-  const [items, setItems] = useState<ArticleSummary[]>([]);
+  const [articles, setArticles] = useState<ArticleSummary[]>();
   const [error, setError] = useState("");
   const [copying, setCopying] = useState(false);
+  const acting = useRef(new Set<string>());
+  const latest = useRef(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const toolbar = useRef<HTMLDivElement>(null);
   const titleBox = useRef<HTMLInputElement>(null);
@@ -56,18 +58,21 @@ export function ArticleList({ method }: { method: SignInMethod }) {
   }, [menuOpen]);
 
   const load = useCallback(async () => {
-    const all = await api.list(tab === "pending_deletion" ? "pending_deletion" : undefined);
-    setItems(tab === "live" ? all.filter((a) => a.state !== "pending_deletion") : all);
-  }, [tab]);
+    const request = ++latest.current;
+    const all = await api.list();
+    if (request === latest.current) setArticles(all); // not an answer from before a later change
+  }, []);
 
+  // Both tabs come from one list, so changing tabs shows the right rows at once and only refreshes them.
   useEffect(() => {
     load().catch((e) => setError(String(e)));
-  }, [load]);
+  }, [load, tab]);
 
   const narrow = (next: ArticleFilter) => {
     lastFilter = next;
     setFilter(next);
   };
+  const items = useMemo(() => (articles ?? []).filter((a) => (a.state === "pending_deletion") === (tab === "pending_deletion")), [articles, tab]);
   const topics = useMemo(() => distinctTaxa(items.map((a) => a.topic)), [items]);
   const series = useMemo(() => distinctTaxa(items.map((a) => a.series)), [items]);
   // The deleted list has no filters of its own.
@@ -76,13 +81,17 @@ export function ArticleList({ method }: { method: SignInMethod }) {
   const reminder = tab === "live" ? writingReminder(items, Date.now()) : "";
 
   const act = async (run: (docId: string) => Promise<unknown>, docId: string, confirmText?: string) => {
+    if (acting.current.has(docId)) return; // the second click of a double click
     if (confirmText && !window.confirm(confirmText)) return;
+    acting.current.add(docId);
     setError("");
     try {
       await run(docId);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
+    } finally {
+      acting.current.delete(docId);
     }
   };
 
@@ -93,7 +102,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
       const created = await api.create(copyOf(await api.draft(docId)));
       location.hash = `#/edit/${created.doc_id}`;
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
       setCopying(false);
     }
   };
@@ -132,7 +141,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
             <>
               <button
                 type="button"
-                onClick={() => api.signOut().then(() => location.reload(), (e) => setError(`登出失敗：${e instanceof Error ? e.message : String(e)}`))}
+                onClick={() => api.signOut().then(() => location.reload(), (e) => setError(`登出失敗：${errorMessage(e)}`))}
               >
                 登出
               </button>
@@ -140,7 +149,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
                 type="button"
                 onClick={() => {
                   if (!window.confirm("登出所有裝置與瀏覽器（包括這一個）？")) return;
-                  api.signOutEverywhere().then(() => location.reload(), (e) => setError(`登出失敗：${e instanceof Error ? e.message : String(e)}`));
+                  api.signOutEverywhere().then(() => location.reload(), (e) => setError(`登出失敗：${errorMessage(e)}`));
                 }}
               >
                 登出所有裝置
@@ -247,7 +256,7 @@ export function ArticleList({ method }: { method: SignInMethod }) {
           ))}
         </tbody>
       </table>
-      {shown.length === 0 && <p className="hint">{items.length === 0 ? "沒有文章。" : "沒有符合篩選的文章。"}</p>}
+      {articles && shown.length === 0 && <p className="hint">{items.length === 0 ? "沒有文章。" : "沒有符合篩選的文章。"}</p>}
     </>
   );
 }

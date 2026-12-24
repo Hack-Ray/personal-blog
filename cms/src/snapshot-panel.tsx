@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type Snapshot } from "./api.ts";
+import { api, errorMessage, type Snapshot } from "./api.ts";
 import { DiffView } from "./diff-view.tsx";
 
 const time = new Intl.DateTimeFormat("zh-TW", { dateStyle: "short", timeStyle: "short" });
@@ -19,7 +19,7 @@ export function SnapshotPanel({ docId, current, blocked, onRestore }: Props) {
   const [selected, setSelected] = useState<Snapshot>();
 
   useEffect(() => {
-    api.snapshots(docId).then(setSnapshots, (e) => setError(e instanceof Error ? e.message : String(e)));
+    api.snapshots(docId).then(setSnapshots, (e) => setError(errorMessage(e)));
   }, [docId]);
 
   if (error) return <p className="banner">無法讀取快照：{error}</p>;

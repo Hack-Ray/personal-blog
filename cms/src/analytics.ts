@@ -43,8 +43,8 @@ export function daysBetween(start: string, end: string): string[] {
   return days;
 }
 
-/** One value per day in `days`; a day with no row is null, so the chart shows a gap instead of a false zero. */
-export function seriesFor<T extends { day: string }>(days: string[], rows: T[], pick: (row: T) => number): (number | null)[] {
+/** One value per day in `days`; a day with no row or no value is null, so the chart shows a gap instead of a false zero. */
+export function seriesFor<T extends { day: string }>(days: string[], rows: T[], pick: (row: T) => number | null): (number | null)[] {
   const byDay = new Map(rows.map((r) => [r.day, pick(r)]));
   return days.map((d) => byDay.get(d) ?? null);
 }

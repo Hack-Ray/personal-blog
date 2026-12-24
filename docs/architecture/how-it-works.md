@@ -311,7 +311,7 @@ stateDiagram-v2
 | 寫作回顧 `#/review` | `GET /api/review?start=&end=`（帶時區的時間，這一期與上一期各一次） |
 | 操作紀錄 `#/audit` | `GET /api/audit`、`GET /api/articles`（文章標題） |
 
-`GET /api/articles` 不帶 `state` 時回傳所有狀態，「文章」分頁在前端濾掉 pending_deletion。回傳的 `first_published_at` 用來算距離上次發布新文章幾天（`writing-reminder.ts`）。`/healthz` 給 `scripts/start.sh` 和雲端部署的健康檢查用，CMS 介面沒有用到。
+`GET /api/articles` 不帶 `state` 時回傳所有狀態；CMS 一律這樣讀，「所有文章」與「待刪除區」兩個分頁在前端分開。回傳的 `first_published_at` 用來算距離上次發布新文章幾天（`writing-reminder.ts`）。`/healthz` 給 `scripts/start.sh` 和雲端部署的健康檢查用，CMS 介面沒有用到。
 
 **DraftSync**（`draft-sync.ts`）是編輯器的核心：
 
@@ -481,7 +481,7 @@ Dockerfile          CMS image（後端與建置好的 CMS）
 
 **新的定期工作**：加進 `maintenance.run()`，不要另外起排程。
 
-**Release 狀態變更**：`models.py` 的 `ReleaseStatus`、`release.py` 的 `TERMINAL`／`RETRYABLE`、`retention.py` 的 `_PENDING`、`cms/src/releases.tsx` 的 `RETRYABLE`／`PENDING` 與 `labels.ts`。
+**Release 狀態變更**：`models.py` 的 `ReleaseStatus`、`release.py` 的 `TERMINAL`／`RETRYABLE`、`retention.py` 的 `_PENDING`、`cms/src/releases.tsx` 的 `RETRYABLE`、`deploy-delay.ts` 的 `deploying` 與 `labels.ts`。
 
 ## 5. 容易出錯的地方
 

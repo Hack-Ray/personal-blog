@@ -58,6 +58,10 @@ test("a day without data is a gap, not a zero", () => {
     seriesFor(days, [{ day: "2026-10-01", n: 0 }, { day: "2026-10-03", n: 7 }], (r) => r.n),
     [0, null, 7],
   );
+  assert.deepEqual(
+    seriesFor(["2026-10-01"], [{ day: "2026-10-01", n: null }], (r) => r.n),
+    [null],
+  );
 });
 
 test("axis ticks are round and reach the largest value", () => {

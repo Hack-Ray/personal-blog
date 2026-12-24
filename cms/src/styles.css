@@ -100,9 +100,6 @@ textarea {
   align-items: center;
   flex-wrap: wrap;
   margin-bottom: var(--space-3);
-}
-
-.toolbar {
   position: relative;
 }
 
@@ -174,6 +171,11 @@ textarea {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--danger);
   border-radius: var(--radius);
+}
+
+/* Scrolled to when a publish fails, clear of the sticky toolbar. */
+.editor > .banner {
+  scroll-margin-top: 80px;
 }
 
 .banner.ok {
@@ -628,7 +630,10 @@ td {
     border-top: 1px solid var(--border);
   }
 
+  /* A long error scrolls in its own box instead of covering the text. */
   .editor-actions > .status {
+    max-height: 5.1em;
+    overflow-y: auto;
     white-space: normal;
     overflow-wrap: anywhere;
   }

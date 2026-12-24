@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api, type AnalyticsReport, type AnalyticsSourceName, type Infrastructure, type SearchItem, type SourceStatus } from "./api.ts";
+import { api, errorMessage, type AnalyticsReport, type AnalyticsSourceName, type Infrastructure, type SearchItem, type SourceStatus } from "./api.ts";
 import {
   RANGES,
   type Range,
@@ -31,6 +31,8 @@ export function AnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
+  const [syncError, setSyncError] = useState("");
+  const [infraError, setInfraError] = useState("");
   const [infra, setInfra] = useState<Infrastructure>();
   const rangeRef = useRef(range);
   const latest = useRef(0);
@@ -40,9 +42,11 @@ export function AnalyticsPage() {
     const request = ++latestInfra.current;
     try {
       const r = await api.infrastructure(rangeRef.current, refresh);
-      if (request === latestInfra.current) setInfra(r);
+      if (request !== latestInfra.current) return;
+      setInfra(r);
+      setInfraError("");
     } catch (e) {
-      if (request === latestInfra.current) setError(e instanceof Error ? e.message : String(e));
+      if (request === latestInfra.current) setInfraError(errorMessage(e));
     }
   }, []);
 
@@ -57,7 +61,7 @@ export function AnalyticsPage() {
       setError("");
       return r;
     } catch (e) {
-      if (request === latest.current) setError(e instanceof Error ? e.message : String(e));
+      if (request === latest.current) setError(errorMessage(e));
       return undefined;
     } finally {
       if (request === latest.current) setLoading(false);
@@ -67,10 +71,11 @@ export function AnalyticsPage() {
   const sync = useCallback(
     async (force: boolean) => {
       setSyncing(true);
+      setSyncError("");
       try {
         await api.syncAnalytics(force);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        setSyncError(errorMessage(e));
       }
       await Promise.all([load(), force && loadInfra(true)]);
       setSyncing(false);
@@ -126,7 +131,7 @@ export function AnalyticsPage() {
           </span>
         </div>
       )}
-      {error && <p className="banner">{error}</p>}
+      {[error, syncError, infraError].map((text, i) => text && <p key={i} className="banner">{text}</p>)}
       {!report && !error && <p>載入中…</p>}
       {report && (
         <div className={loading || syncing ? "analytics-body refreshing" : "analytics-body"}>
@@ -317,8 +322,8 @@ function InfrastructureSection({ infra }: { infra: Infrastructure }) {
             <LineChart
               days={days}
               series={[
-                { name: "平均", color: "var(--series-1)", values: seriesFor(days, infra.host, (d) => d.cpu_average ?? 0) },
-                { name: "最高", color: "var(--series-2)", values: seriesFor(days, infra.host, (d) => d.cpu_maximum ?? 0) },
+                { name: "平均", color: "var(--series-1)", values: seriesFor(days, infra.host, (d) => d.cpu_average) },
+                { name: "最高", color: "var(--series-2)", values: seriesFor(days, infra.host, (d) => d.cpu_maximum) },
               ]}
             />
           </ChartCard>
@@ -466,7 +471,8 @@ function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] 
 
 function LineChart({ days, series }: { days: string[]; series: Series[] }) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const [active, setActive] = useState<number | null>(null);
+  const [picked, setActive] = useState<number | null>(null);
+  const active = picked !== null && picked < days.length ? picked : null; // a shorter range may have loaded since
   const plotWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
   const max = Math.max(0, ...series.flatMap((s) => s.values.map((v) => v ?? 0)));
   const ticks = niceTicks(max);

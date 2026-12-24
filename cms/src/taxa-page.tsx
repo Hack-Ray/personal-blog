@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, type TaxonKind, type TaxonUsage } from "./api.ts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, errorMessage, type TaxonKind, type TaxonUsage } from "./api.ts";
 
 const KINDS: { kind: TaxonKind; label: string }[] = [
   { kind: "topics", label: "Topic" },
@@ -7,7 +7,7 @@ const KINDS: { kind: TaxonKind; label: string }[] = [
   { kind: "series", label: "系列" },
 ];
 
-function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage; others: TaxonUsage[]; run: (action: () => Promise<unknown>) => void }) {
+function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage; others: TaxonUsage[]; run: (taxon: TaxonUsage, action: () => Promise<unknown>) => void }) {
   const [name, setName] = useState(taxon.name);
   const [into, setInto] = useState("");
   const renamed = name.trim() !== "" && name.trim() !== taxon.name;
@@ -15,7 +15,7 @@ function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage;
     <tr>
       <td>
         <input aria-label={`${taxon.slug} 的名稱`} value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="button" disabled={!renamed} onClick={() => run(() => api.renameTaxon(kind, taxon.slug, name.trim()))}>
+        <button type="button" disabled={!renamed} onClick={() => run(taxon, () => api.renameTaxon(kind, taxon.slug, name.trim()))}>
           改名
         </button>
       </td>
@@ -39,7 +39,7 @@ function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage;
               disabled={!into}
               onClick={() =>
                 window.confirm(`把「${taxon.name}」合併到「${others.find((o) => o.slug === into)?.name}」？已發布的文章也會改用後者，原本的網址 /${kind}/${taxon.slug}/ 會失效。`) &&
-                run(() => api.mergeTaxon(kind, taxon.slug, into))
+                run(taxon, () => api.mergeTaxon(kind, taxon.slug, into))
               }
             >
               合併
@@ -47,7 +47,7 @@ function Row({ kind, taxon, others, run }: { kind: TaxonKind; taxon: TaxonUsage;
           </>
         )}
         {!taxon.in_use && (
-          <button type="button" onClick={() => run(() => api.deleteTaxon(kind, taxon.slug))}>
+          <button type="button" onClick={() => run(taxon, () => api.deleteTaxon(kind, taxon.slug))}>
             刪除
           </button>
         )}
@@ -62,14 +62,18 @@ export function TaxaPage() {
   const load = useCallback(() => api.taxa().then(setTaxa, (e) => setError(String(e))), []);
   useEffect(() => void load(), [load]);
 
-  const run = async (action: () => Promise<unknown>) => {
+  const running = useRef(new Set<TaxonUsage>());
+  const run = async (taxon: TaxonUsage, action: () => Promise<unknown>) => {
+    if (running.current.has(taxon)) return; // the second click of a double click
+    running.current.add(taxon);
     setError("");
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     }
     await load();
+    running.current.delete(taxon);
   };
 
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type AuditEntry } from "./api.ts";
+import { api, errorMessage, type AuditEntry } from "./api.ts";
 import { describe, outcome } from "./audit.ts";
 
 const time = new Intl.DateTimeFormat("zh-TW", { dateStyle: "short", timeStyle: "medium" });
@@ -10,7 +10,7 @@ export function AuditPage() {
   const [titles, setTitles] = useState(new Map<string, string>());
   const [error, setError] = useState("");
   useEffect(() => {
-    api.audit().then(setAudit, (e) => setError(e instanceof Error ? e.message : String(e)));
+    api.audit().then(setAudit, (e) => setError(errorMessage(e)));
     // Without the titles the rows show article ids.
     api.list().then((all) => setTitles(new Map(all.map((a) => [a.doc_id, a.title || "（無標題）"]))), () => {});
   }, []);

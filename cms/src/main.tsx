@@ -2,7 +2,7 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { AnalyticsPage } from "./analytics-page.tsx";
-import { EMPTY_METADATA, SIGNED_IN, SIGNED_OUT, api, isAccessError, type Draft, type SignInMethod } from "./api.ts";
+import { EMPTY_METADATA, SIGNED_IN, SIGNED_OUT, api, errorMessage, isAccessError, type Draft, type SignInMethod } from "./api.ts";
 import { ArticleList } from "./article-list.tsx";
 import { TEMPLATES, templateMarkdown } from "./article-templates.ts";
 import { AuditPage } from "./audit-page.tsx";
@@ -11,6 +11,7 @@ import { ImagesPage } from "./images-page.tsx";
 import { confirmLeave } from "./leave-guard.ts";
 import { ProfilePage } from "./profile-page.tsx";
 import { Releases } from "./releases.tsx";
+import { useRetryAfterSignIn } from "./retry.ts";
 import { ReviewPage } from "./review-page.tsx";
 import { CHECK_INTERVAL_MS, endsSoon, expiryNotice } from "./session-expiry.ts";
 import { AccessExpired, SignIn } from "./sign-in.tsx";
@@ -66,14 +67,18 @@ function NewArticle() {
   const [topic, setTopic] = useState({ slug: "", name: "" });
   const [template, setTemplate] = useState(TEMPLATES[0]!.id);
   const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false); // disables the button, so a second click cannot make a second draft
   const valid = isSlug(topic.slug) && topic.name.trim() !== "";
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCreating(true);
+    setError("");
     try {
       const d = await api.create({ title, topic, tags: [], markdown: templateMarkdown(template), ...EMPTY_METADATA });
       location.replace(`#/edit/${d.doc_id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
+      setCreating(false);
     }
   };
   return (
@@ -102,7 +107,7 @@ function NewArticle() {
         </select>
       </label>
       {error && <p className="banner">{error}</p>}
-      <button type="submit" className="button-primary" disabled={!valid}>
+      <button type="submit" className="button-primary" disabled={!valid || creating}>
         建立草稿
       </button>
       <a href="#/">取消</a>
@@ -114,12 +119,17 @@ function EditArticle({ docId }: { docId: string }) {
   const [draft, setDraft] = useState<Draft>();
   const [error, setError] = useState("");
   const load = useCallback(() => {
+    setError("");
     api.draft(docId).then(setDraft, (e) => setError(String(e)));
   }, [docId]);
   useEffect(load, [load]);
+  useRetryAfterSignIn(error !== "", load);
   if (error) return <p className="banner">{error}</p>;
   return draft ? <Editor key={`${draft.doc_id}@${draft.revision}`} draft={draft} onReload={load} /> : <p>載入中…</p>;
 }
+
+/** Where signing in again after the session ended must not reset what the author typed. */
+const KEEPS_TEXT: Route["page"][] = ["new", "profile", "edit"];
 
 function Page({ route, method }: { route: Route; method: SignInMethod }) {
   switch (route.page) {
@@ -153,6 +163,7 @@ function App() {
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [endingSoon, setEndingSoon] = useState(false);
   const [renewing, setRenewing] = useState(false);
+  const [signIns, setSignIns] = useState(0);
   const renewButton = useRef<HTMLButtonElement>(null);
   const sessionRequest = useRef(0);
   const checkSession = useCallback(async () => {
@@ -198,7 +209,8 @@ function App() {
     <>
       {everSignedIn && (
         <div inert={!signedIn || renewing}>
-          <Page route={route} method={method} />
+          {/* The other pages start over, as what they asked for may have failed. */}
+          <Page key={KEEPS_TEXT.includes(route.page) ? "" : signIns} route={route} method={method} />
           {signedIn && endingSoon && expiresAt && (
             <p className="banner session-notice" role="status">
               {expiryNotice(expiresAt, method)}
@@ -216,6 +228,7 @@ function App() {
         <SignIn
           onClose={signedIn ? closeRenewal : undefined}
           onSignedIn={() => {
+            if (!signedIn) setSignIns((n) => n + 1);
             setSignedIn(true);
             setRenewing(false);
             setEndingSoon(false);

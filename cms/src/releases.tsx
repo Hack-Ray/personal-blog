@@ -1,37 +1,62 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, type Release, type ReleaseJob, type ReleaseStatus } from "./api.ts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, errorMessage, type Release, type ReleaseJob, type ReleaseStatus } from "./api.ts";
 import { RELEASE_LABEL } from "./labels.ts";
 import { jobPending, jobMessage } from "./release-job.ts";
-import { isSlow, SLOW_AFTER_MINUTES } from "./deploy-delay.ts";
+import { deploying, isSlow, SLOW_AFTER_MINUTES } from "./deploy-delay.ts";
 import { tokenWarning } from "./token-warning.ts";
 
 // exported and pushed only last while 更新網站 runs; one left there was cut off.
 const RETRYABLE: ReleaseStatus[] = ["exported", "push_failed", "pushed", "dispatch_failed", "failed", "superseded"];
-const PENDING: ReleaseStatus[] = ["dispatched", "building"];
 const time = new Intl.DateTimeFormat("zh-TW", { dateStyle: "short", timeStyle: "short" });
 
+const NONE: Release[] = [];
+
 export function Releases() {
-  const [releases, setReleases] = useState<Release[]>([]);
+  const [answer, setAnswer] = useState<Release[]>();
+  const releases = answer ?? NONE;
   const [tokenNotice, setTokenNotice] = useState("");
   useEffect(() => {
     api.githubToken().then((t) => setTokenNotice(tokenWarning(t.expires_at, new Date())), () => {});
   }, []);
-  const [message, setMessage] = useState<{ text: string; ok: boolean }>();
+  const [submitError, setSubmitError] = useState("");
+  const [jobsError, setJobsError] = useState("");
+  const [releasesError, setReleasesError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [jobs, setJobs] = useState<ReleaseJob[]>([]);
   const latestJob = jobs[0];
   const busy = submitting || jobs.some(jobPending);
-  const loadJobs = useCallback(() => api.releaseJobs().then(setJobs, (error) => setMessage({ text: String(error), ok: false })), []);
+  const submits = useRef(0);
+  const loadJobs = useCallback(() => {
+    const asked = submits.current;
+    return api.releaseJobs().then(
+      (list) => {
+        if (asked !== submits.current) return; // from before the latest submit, so without its job
+        setJobs(list);
+        setJobsError("");
+      },
+      (e) => setJobsError(String(e)),
+    );
+  }, []);
   useEffect(() => {
     void loadJobs();
     const timer = setInterval(loadJobs, 2000);
     return () => clearInterval(timer);
   }, [loadJobs]);
 
-  const load = useCallback(() => api.releases().then(setReleases, (e) => setMessage({ text: String(e), ok: false })), []);
+  const load = useCallback(
+    () =>
+      api.releases().then(
+        (list) => {
+          setAnswer(list);
+          setReleasesError("");
+        },
+        (e) => setReleasesError(String(e)),
+      ),
+    [],
+  );
   useEffect(() => void load(), [load, latestJob?.id, latestJob?.status]);
   useEffect(() => {
-    if (!releases.some((r) => PENDING.includes(r.status))) return;
+    if (!releases.some((r) => deploying(r.status))) return;
     const timer = setInterval(load, 15000);
     return () => clearInterval(timer);
   }, [releases, load]);
@@ -51,12 +76,13 @@ export function Releases() {
 
   const submit = async (releaseId?: string) => {
     setSubmitting(true);
-    setMessage(undefined);
+    setSubmitError("");
     try {
       const job = await api.submitRelease(releaseId);
+      submits.current += 1;
       setJobs((previous) => [job, ...previous.filter((item) => item.id !== job.id)]);
     } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : String(error), ok: false });
+      setSubmitError(errorMessage(error));
       await loadJobs();
     } finally {
       setSubmitting(false);
@@ -105,7 +131,7 @@ export function Releases() {
       )}
       <p className="hint">把所有已發布、已封存的文章與「網站與關於」頁的內容匯出到內容 repo，並啟動 GitHub Pages 部署。</p>
       {latestJob && <p className={latestJob.status === "failed" ? "banner" : "banner ok"} role="status">{jobMessage(latestJob)}</p>}
-      {message && <p className={message.ok ? "banner ok" : "banner"}>{message.text}</p>}
+      {[submitError, jobsError, releasesError].map((error, i) => error && <p key={i} className="banner">{error}</p>)}
       <table className="card-table">
         <thead>
           <tr>
@@ -142,7 +168,7 @@ export function Releases() {
           ))}
         </tbody>
       </table>
-      {releases.length === 0 && <p className="hint">還沒有發布紀錄。</p>}
+      {answer?.length === 0 && <p className="hint">還沒有發布紀錄。</p>}
     </>
   );
 }

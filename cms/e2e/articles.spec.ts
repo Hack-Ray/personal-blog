@@ -377,6 +377,7 @@ test("the list says how long ago the last new article came out, once that is 30 
   await expect(reminder).toContainText("1 篇草稿");
   await page.getByRole("tab", { name: "待刪除區" }).click();
   await expect(reminder).toBeHidden();
+  await page.unrouteAll({ behavior: "wait" }); // changing tabs asks for the list again
 });
 
 test("a snapshot shows what restoring it would change", async ({ page, context }) => {
@@ -419,6 +420,24 @@ test("a double click publishes once, and a refused publish says why and keeps th
   const doc = `/api/articles/${url.split("/").at(-1)}`;
   expect((await (await context.request.get(`${doc}/draft`)).json()).markdown).toBe("第二版");
   expect((await (await context.request.get(`${doc}/published`)).json()).version).toBe(1);
+});
+
+test("on a phone a publish that fails says so on the screen, and a long save error leaves room for the text", async ({ page, context }) => {
+  await signIn(context);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await createDraft(page, "手機發布失敗");
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.route("**/publish", (route) => route.fulfill({ status: 422, json: { detail: "images not found" } }));
+  await markdown(page).fill("內文");
+  await expect(status(page)).toHaveText("已儲存");
+  await markdown(page).scrollIntoViewIfNeeded();
+  await publish(page).click();
+  await expect(page.getByText("發布失敗，或沒有收到結果：images not found")).toBeInViewport();
+
+  await page.route("**/draft", (route) => route.fulfill({ status: 422, json: { detail: "很長的錯誤 ".repeat(100) } }));
+  await markdown(page).fill("改過的內文");
+  await expect(status(page)).toContainText("很長的錯誤");
+  expect((await page.locator(".editor-actions").boundingBox())!.height).toBeLessThan(160);
 });
 
 test("another article's address opens that article, also when the first one answers late", async ({ page, context }) => {
