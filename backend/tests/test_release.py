@@ -167,7 +167,7 @@ def test_failed_build_can_be_retried_only_while_latest(repos):
         second = release.create(s, repo, deployer)
         with pytest.raises(release.ReleaseError, match="newer release"):
             release.retry(s, first.id, repo, deployer)
-        with pytest.raises(release.ReleaseError, match="only failed, interrupted or superseded"):
+        with pytest.raises(release.ReleaseError, match="only an interrupted, failed or superseded"):
             release.retry(s, second.id, repo, deployer)
 
 
