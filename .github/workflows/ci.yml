@@ -31,6 +31,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+<<<<<<< HEAD
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -38,9 +39,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+=======
+      - uses: ./.github/actions/site-setup
+>>>>>>> origin/main
       # A tag can be moved to other code; a commit can't. Dependabot updates the commit and the version comment.
       - name: Check that actions are pinned to commits
-        run: "! grep -rnE '^ *(- +)?uses: [^.]' ../.github/workflows | grep -vE '@[0-9a-f]{40} # v[0-9]'"
+        run: "! grep -rnE '^ *(- +)?uses: [^.]' ../.github/workflows ../.github/actions | grep -vE '@[0-9a-f]{40} # v[0-9]'"
       - name: Test the scripts in .github/scripts
         run: node --test "../.github/scripts/*.test.mjs"
       - name: Select Lighthouse check
@@ -48,10 +52,6 @@ jobs:
         env:
           FORCE_LIGHTHOUSE: ${{ inputs.run_lighthouse || false }}
         run: node ../.github/scripts/lighthouse-needed.mjs
-      # The share images' CJK titles need a font; the runner image's fonts vary, so install Noto once.
-      - name: Install a CJK font
-        run: fc-list | grep -q 'Noto Sans CJK' || { sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk; }
-      - run: npm ci
       - run: npm run test:coverage
       - run: npm run typecheck
       # The runner image already has the libraries Chromium needs, so there is

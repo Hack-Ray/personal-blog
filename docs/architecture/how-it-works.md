@@ -64,12 +64,13 @@ GitHub 認證有兩種，每一邊各選一種：
 
 設定由 `config.py` 的 `load()` 在 import 時讀一次，存成 frozen dataclass `config.settings`。`CMS_ENV=local`（預設）或 `cloud` 只決定預設值：`cloud` 必須設定 `DATABASE_URL`、`ALLOWED_HOSTS`、`CMS_ORIGIN`，並預設 `COOKIE_SECURE=1`、`ENABLE_DOCS=0`。格式錯誤丟 `ConfigError`，`ALLOWED_HOSTS='*'` 會被拒絕。`db.py` 在 import 時建立 engine。
 
-Starlette 依註冊順序的**反向**執行 middleware。最外層的 `logs.RequestId` 給每個請求一個 id，放進 `X-Request-ID` 回應標頭與這個請求的每一行 log。其餘由 `api.py` 依序註冊 `require_admin`、`security_headers`、`trusted_host`，所以請求經過的順序是：
+Starlette 依註冊順序的**反向**執行 middleware。最外層的 `logs.RequestId` 給每個請求一個 id，放進 `X-Request-ID` 回應標頭與這個請求的每一行 log。其餘由 `api.py` 依序註冊 `BodyLimit`、`require_admin`、`security_headers`、`trusted_host`，所以請求經過的順序是：
 
 1. **`trusted_host`**：`Host` 不在 `ALLOWED_HOSTS` 回 400。`/healthz` 例外。用來擋 DNS rebinding。
 2. **`security_headers`**：回應時對 `/admin*`、`/api/*`、`/` 加上 CSP（`script-src 'self'`、`frame-ancestors 'none'` 等）、`nosniff`、`Referrer-Policy: same-origin`，`COOKIE_SECURE` 時加 HSTS。也替不安全方法的 `/api` 呼叫寫一行 `blog.audit` log，並放進記憶體給「操作紀錄」頁（`audit.py`，BE-030）。
 3. **`require_admin`**：只管 `/api/*`。不安全方法（POST/PUT/PATCH/DELETE）帶了 `Origin` 而且不等於 `CMS_ORIGIN`（未設定時用請求本身的 scheme://netloc）回 403。除了 `/api/session`，其他路徑都要 `auth.session_expiry()` 有回傳到期時間，否則回 401。這個檢查在 threadpool 裡用自己的 `SessionLocal` 跑。
-4. **路由函式**：拿到 `SessionDep` 與 Pydantic body。例如 `DraftBody.content()` 轉成 `articles.DraftContent`，再交給領域模組。
+4. **`BodyLimit`**（`body_limit.py`）：讀取內容時計算大小，登入請求超過約 13 KB、其他請求超過 11 MB 回 413。沒有登入的請求在上一步就被拒絕，內容不會被讀取。
+5. **路由函式**：拿到 `SessionDep` 與 Pydantic body。例如 `DraftBody.content()` 轉成 `articles.DraftContent`，再交給領域模組。
 
 驗證是 middleware 不是 `Depends`，新增路由不用另外加驗證，也無法對單一路由豁免（除非改 `PUBLIC_API`）。
 
@@ -85,7 +86,7 @@ Starlette 依註冊順序的**反向**執行 middleware。最外層的 `logs.Req
 | `ExportError`、`ReleaseError`（含 `ReleaseBusy`） | 409 | |
 | `NotPublishable`、`InvalidMerge` | 422 | |
 | `DataError`、`UnicodeEncodeError` | 422 | 資料庫存不下的文字（NUL、半個 surrogate）或超出範圍的數字；編輯器顯示原因，不重試 |
-| `ImageTooLarge` | 413 | |
+| `ImageTooLarge`、請求內容超過 `BodyLimit` | 413 | |
 | `UnsupportedImage` | 415 | |
 | 登入被鎖 `TooManyAttempts` | 429 | `Retry-After` |
 | scrypt 忙碌 | 503 | |
@@ -245,7 +246,7 @@ stateDiagram-v2
 
 **建置流程**：
 
-1. `scripts/copy-snapshot-images.ts`（`npm run build`／`dev` 之前）：刪除並重建 `public/images`、`public/thumbs`、`public/banners`、`public/resized`，用 sharp 產生 704 px 寬的 WebP 縮圖、內文圖片的多種寬度 WebP 與 AVIF，以及置頂文章與文章頁頂部封面的 1440 px 版本。接著 `scripts/render-diagrams.ts` 用 headless Chromium 把 Mermaid 區塊算繪成淺色與深色 SVG，寫入 `.generated/diagrams.json`；沒有圖表時不啟動瀏覽器（FE-023）。
+1. `scripts/copy-snapshot-images.ts`（`npm run build`／`dev` 之前）：刪除並重建 `public/images`、`public/thumbs`、`public/banners`、`public/resized`，用 sharp 產生 704 px 寬的 WebP 縮圖、內文圖片的多種寬度 WebP 與 AVIF，以及置頂文章與文章頁頂部封面的 1440 px 版本。處理過的圖存在 `.generated/image-cache`（`content/image-cache.ts`），之後的 build 只處理新的圖；改了這支腳本或 sharp 版本就全部重做。接著 `scripts/render-diagrams.ts` 用 headless Chromium 把 Mermaid 區塊算繪成淺色與深色 SVG，寫入 `.generated/diagrams.json`；沒有圖表時不啟動瀏覽器（FE-023）。
 2. `scripts/generate-share-images.ts`：刪除並重建 `public/og`，替沒有封面也沒有上傳圖片的已發布文章，依標題畫 1200×630 的 `og/<docId>.png`（見下方「分享圖」）。
    `scripts/fetch-code-snippets.ts` 抓取文章嵌入的 GitHub 程式碼，寫入 `.generated/code-snippets.json`；抓不到時只警告（FE-024）。
 3. `content/load.ts` 的 `loadSiteContent()` 讀檔並快取，交給 `content/parse.ts` 的 `parseSnapshot()`。
@@ -277,7 +278,7 @@ stateDiagram-v2
 
 **搜尋**：`content/search.ts` 的 `buildIndex` 由 server 與瀏覽器共用。內文取摘要加純文字最多 5000 個 UTF-16 單位，在空白與全形標點處切成片語，每個片語只留第一次出現（連同它後面的分隔符號），保留原本的大小寫與標點，所以沒有詞頻排序。權重：標題 10、Topic／Tag 5、內文 1，同分較新的優先。`search-assets.ts` 把它拆成 `search-metadata.json`（`version: 2`，每篇 metadata 與內文前 160 字）與依台北年份切的內文 chunk（也是 version 2，檔名含內容雜湊，可長期快取）。瀏覽器端 `prepareDoc` 才把 `text` 轉成小寫的 `textKey` 比對。
 
-`/search/` 的每筆結果顯示內文片段（`snippet`：第一個命中前約 30 個單位起、共約 120 個單位，沒命中內文時取開頭），標題與片段中的關鍵字用 `highlight` 切成 `<mark>` 片段（`app/search/highlight.tsx`）；header 下拉選單只標標題。小寫後長度改變（`İ`）時，片段直接取自小寫文字。見 Addendum 04 FE-020。
+`/search/` 一次顯示 50 筆結果，按「顯示更多」再加 50 筆，因為每次輸入都會重畫全部的列。每筆結果顯示內文片段（`snippet`：第一個命中前約 30 個單位起、共約 120 個單位，沒命中內文時取開頭），標題與片段中的關鍵字用 `highlight` 切成 `<mark>` 片段（`app/search/highlight.tsx`）；header 下拉選單只標標題。小寫後長度改變（`İ`）時，片段直接取自小寫文字。見 Addendum 04 FE-020。
 
 瀏覽器端（`app/search/load-index.ts`）是一個 `useSyncExternalStore` store：先以 `no-store` 抓 metadata 並檢查 version，接著從最新年份開始逐年抓 chunk，每年抓完就更新結果。某年失敗時保留已載入的文章，`retry` 從失敗的年份繼續。header 的搜尋框 focus 時才開始載入；指標移進搜尋框時先抓 metadata（`prefetchSearch`），搜尋沿用同一次下載，超過一分鐘的重新下載，因為部署會換掉 metadata 指到的檔案。
 
@@ -367,8 +368,8 @@ CMS 執行期間有執行「更新網站」的 `release_jobs.py` worker；`BACKU
 
 | Workflow | 觸發 | 內容 |
 |---|---|---|
-| `ci.yml` | pull_request、`workflow_call`（push 到 main 時由 `deploy.yml` 呼叫） | **frontend**：單元測試與覆蓋率門檻、typecheck、build、`verify-site.sh`、`check-links`、`check-budget`（頁面、圖片與搜尋索引的位元組預算）、Playwright（含 axe 無障礙檢查）、Lighthouse（僅影響效能的異動或手動指定時執行；報告以 artifact 上傳）、空 Snapshot build。覆蓋率以外的門檻都在 `frontend/quality-budget.json`（FE-021）。覆蓋率門檻寫在兩個 `package.json` 的 `test:coverage`，比現況低一點；只算 `.ts` 模組，元件（`.tsx`）由瀏覽器測試檢查。`frontend/src/content` 與 `cms/src` 第一層沒有測試的新模組也算進去（`every-module.test.ts`）。**cms**：測試與覆蓋率門檻、build、Playwright（登入、建立、儲存、發布、409 衝突，以及每一頁的 axe 無障礙檢查；`cms/e2e/serve.sh` 用拋棄式資料庫啟動真正的後端，沒有 GitHub 憑證）。**backend**：Postgres 16 service、`ruff check`、`ruff format --check`、pytest（也安裝 frontend，因為 `test_exporter` 用前端 parser 驗證匯出結果） |
-| `deploy.yml` | push 到 main、`workflow_dispatch`（`content_sha`） | **ci**：只在 push 時呼叫 `ci.yml`。**site-changes**：只在 push 時執行，比對 `github.event.before` 與這次 commit，有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 才輸出 `changed=true`；找不到前一個 commit 時也視為有改。**build**：push 時只在 site-changes 不是 `false` 時執行，`workflow_dispatch` 一律執行；checkout 程式於觸發的 ref、checkout 內容 repo 於 `content_sha`（沒給就用 HEAD）到 `site-data`、`configure-pages`、`npm ci && npm run build`、`check-links.ts`、`index-now.ts`（和線上的 sitemap 比較，找出有變的網址）、上傳 `frontend/out`。**deploy**：build 成功且 ci 成功或被 skip 時執行；`ls-remote` 內容 HEAD，等於建置的 commit 才執行 `Deploy to GitHub Pages`，上線後以 IndexNow 通知搜尋引擎有變的網址（FE-014） |
+| `ci.yml` | pull_request、`workflow_call`（push 到 main 時由 `deploy.yml` 呼叫） | **frontend**：單元測試與覆蓋率門檻、typecheck、build、`verify-site.sh`、`check-links`、`check-budget`（頁面、圖片與搜尋索引的位元組預算）、Playwright（含 axe 無障礙檢查）、Lighthouse（僅影響效能的異動或手動指定時執行，`cms-v*` tag 不執行；報告以 artifact 上傳）、空 Snapshot build。覆蓋率以外的門檻都在 `frontend/quality-budget.json`（FE-021）。覆蓋率門檻寫在兩個 `package.json` 的 `test:coverage`，比現況低一點；只算 `.ts` 模組，元件（`.tsx`）由瀏覽器測試檢查。`frontend/src/content` 與 `cms/src` 第一層沒有測試的新模組也算進去（`every-module.test.ts`）。**cms**：測試與覆蓋率門檻、build、Playwright（登入、建立、儲存、發布、409 衝突，以及每一頁的 axe 無障礙檢查；`cms/e2e/serve.sh` 用拋棄式資料庫啟動真正的後端，沒有 GitHub 憑證）。**backend**：Postgres 16 service、`ruff check`、`ruff format --check`、pytest（也安裝 frontend，因為 `test_exporter` 用前端 parser 驗證匯出結果） |
+| `deploy.yml` | push 到 main、`workflow_dispatch`（`content_sha`） | **ci**：只在 push 時呼叫 `ci.yml`。**site-changes**：只在 push 時執行，比對 `github.event.before` 與這次 commit，有改到 `frontend/`、`.nvmrc` 或 `deploy.yml` 才輸出 `changed=true`；找不到前一個 commit 時也視為有改。**build**：push 時只在 site-changes 不是 `false` 時執行，`workflow_dispatch` 一律執行；checkout 程式於觸發的 ref、checkout 內容 repo 於 `content_sha`（沒給就用 HEAD）到 `site-data`、`configure-pages`、`site-setup`、還原先前處理過的圖片、`npm run build`、`check-links.ts`、`index-now.ts`（和線上的 sitemap 比較，找出有變的網址）、上傳 `frontend/out`。**deploy**：build 成功且 ci 成功或被 skip 時執行；`ls-remote` 內容 HEAD，等於建置的 commit 才執行 `Deploy to GitHub Pages`，上線後以 IndexNow 通知搜尋引擎有變的網址（FE-014） |
 | `deploy-alert.yml` | `Deploy site` 在 `main` 的 run 結束時（`workflow_run`） | 失敗時開一個「網站部署失敗」issue，附 run 連結與失敗的工作（這次 push 不需要部署網站時不開）；issue 還開著時改為留言；之後真的部署到 Pages 的 run 會關閉它。部署成功後另外看 `github-pages` artifact 的大小，超過 700 MB（Pages 上限是 1 GB）時開 issue 提醒，低於時關閉；並在這個 run 的摘要列出最近 10 次 build 的秒數，這次比平常慢很多時加上警告。獨立於 `deploy.yml`，所以不影響部署時間，也不改變 CMS 讀到的結果；不 checkout 程式碼 |
 | `token-expiry.yml` | 每週一 01:00 UTC | 只用於 personal token：設了 `APP_CLIENT_ID` 時整個 job 略過。讀 `CONTENT_REPO_TOKEN` 的 `github-authentication-token-expiration` header，30 天內到期或 token 被拒絕時開 issue（已有未關閉的就不重開）；GitHub 沒有回應、限流或 5xx 時只讓 run 失敗 |
 | `external-links.yml` | 每週一 02:00 UTC、`workflow_dispatch` | 讀內容 repo，用 `frontend/scripts/check-external-links.ts` 請求已發布文章與關於頁的每個外部連結。404、410、5xx 與連不上（重試兩次）算失效，寫進一個 issue；下次檢查會更新它，全部正常時關閉。401、403、429 等拒絕自動檢查的回應不算失效。不影響部署 |
@@ -380,6 +381,8 @@ CMS 執行期間有執行「更新網站」的 `release_jobs.py` worker；`BACKU
 | `lint.yml` | pull_request、push 到 main | `frontend/` 與 `cms/` 各自跑 `npm run lint`：Biome 的 lint 規則（根目錄 `biome.jsonc`，不改寫檔案、不檢查排版）與 knip（沒有用到的檔案、export 與套件）。獨立於 `ci.yml`，所以不影響部署 |
 | `codeql.yml` | pull_request、push 到 main、每週一 01:30 UTC | 用 CodeQL 掃描 TypeScript、Python 與 workflow，結果在 repo 的 Security 頁。不影響部署；private repo 會略過。 |
 | `cms-deploy.yml` | push `cms-v*` tag | repo variable `CMS_DEPLOY_ENABLED=true` 時才執行：先跑 `ci.yml` 與 `cms-image.yml`，兩者都通過才建置並發布 image，再依 `CMS_DEPLOY_VIA` 經 Tailscale SSH（預設）或 AWS SSM Run Command（OIDC 取得短期憑證，輪詢結果最多 35 分鐘）在主機執行 `deploy-cloud.sh`（`docs/cms-deployment.md`、`docs/cloud-ec2.md`、`docs/cloud-tailscale.md`）。預設停用；作者的 repo 已啟用並設 `CMS_DEPLOY_VIA=ssm` |
+
+`ci.yml` 的 frontend、`deploy.yml` 與 `visual-diff.yml` 共用 `.github/actions/site-setup`：安裝 Node、分享圖用的中文字型與 `frontend/node_modules`。字型的套件檔與 `node_modules` 放在 Actions cache，lock 檔與 Node 版本沒變就不重新下載。
 
 `deploy.yml` 的 `run-name` 是 `Deploy content ${{ inputs.content_sha || 'HEAD' }}`。CMS 靠這個標題找 run，靠 step 名稱 `Deploy to GitHub Pages` 判斷是否真的部署。只有 deploy job 有 `pages: write` 與 `id-token: write`。內容 repo 由 `vars.CONTENT_REPO` 指定，預設 `<本 repo>-content`。
 

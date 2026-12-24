@@ -80,7 +80,7 @@
 - **Status**：Accepted (delegated)
 - **Context**：Baseline 5.2、8.1–8.3；PUB-003、PUB-005。
 - **Decision**：
-  - 只能從編輯器上傳（選擇檔案、貼上、拖曳）。接受 PNG、JPEG、GIF、WebP，最大 10 MB；格式由檔案內容判斷。任何請求的內容超過 11 MB 都回 413；不必登入就能送的登入請求上限約 13 KB（`blog/body_limit.py`）。不接受 SVG。上傳時縮圖並轉成 WebP（BE-014）。
+  - 只能從編輯器上傳（選擇檔案、貼上、拖曳）。接受 PNG、JPEG、GIF、WebP，最大 10 MB；格式由檔案內容判斷。CMS 讀取任何請求的內容時，超過 11 MB 就回 413；不必登入就能送的登入請求上限約 13 KB（`blog/body_limit.py`）。不接受 SVG。上傳時縮圖並轉成 WebP（BE-014）。
   - 圖片 id 是內容的 SHA-256 加副檔名；相同內容重複上傳得到相同 id。`images`（索引）與 `image_data`（BYTEA）分開，`image_data` 由 trigger 拒絕 `UPDATE`。
   - Markdown 以 `images/<id>` 引用，與 Snapshot 路徑相同；編輯器預覽由 `/api/images/<id>` 載入。
   - 引用是 Markdown parser 找出的圖片 token（行內或參考式），且 href 以 `images/` 開頭。code span、code block 內的文字、一般連結與 HTML `<img>` 都不算引用。後端（GC、Exporter）與前端（Snapshot 檢查）以同一份測試資料 `frontend/test-fixtures/image-refs.json` 確保規則一致。

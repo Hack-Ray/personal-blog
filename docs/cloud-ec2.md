@@ -213,7 +213,7 @@ sudo bash <repo>/backend/scripts/cloud-restore.sh --url '<presign 產生的網�
 
 - **更新 CMS。** 合併 PR 到 `main` 只更新公開網站。要更新雲端 CMS，再推送新的 `cms-v*` tag。
 - **更新設定。** 修改 SSM 參數後，在主機重新執行 `cloud-host-setup.sh` 產生 `cms.env`，再推送新的 `cms-v*` tag。執行中的容器不會讀取新值。
-- **更新 `cloudflared` 與 PostgreSQL。** 這兩個容器不會自動更新，`dnf-automatic` 也管不到它們，大約每季更新一次。先在 clone 裡 `git pull`，執行 `sudo bash /srv/blog/cloud-maintenance.sh backup blog-cms /srv/blog/backups <BackupTarget>` 做一份備份，再執行 `sudo docker pull postgres:16 && sudo docker rm -f blog-db`，最後用第 5 節的參數重新執行 `cloud-host-setup.sh`。腳本會換成 repo 指定的 `cloudflared` 版本，並以新的 image 重建 `blog-db`。資料在 volume `blog-pgdata`，不受影響。過程中 CMS 會中斷幾分鐘，公開網站不受影響。
+- **更新 `cloudflared` 與 PostgreSQL。** 這兩個容器不會自動更新，`dnf-automatic` 也管不到它們，大約每季更新一次。先在 clone 裡 `git pull`，執行 `sudo bash /srv/blog/cloud-maintenance.sh backup blog-cms /srv/blog/backups <BackupTarget>` 做一份備份，再執行 `sudo docker pull postgres:16 && sudo docker stop blog-db && sudo docker rm blog-db`，最後用第 5 節的參數重新執行 `cloud-host-setup.sh`。腳本會換成 repo 指定的 `cloudflared` 版本，並以新的 image 重建 `blog-db`。資料在 volume `blog-pgdata`，不受影響。過程中 CMS 會中斷幾分鐘，公開網站不受影響。
 - **更換 tunnel token。** 更新 `/blog/cloudflared-token`，再重新執行 `cloud-host-setup.sh`。
 - **還原主機上的備份。** 用 `cloud-restore.sh --dump /srv/blog/backups/<檔名>.dump`，其他參數和第 8 節相同。
 - **檢查備份。** `aws s3 ls <BackupTarget>` 應該每天多一份 `.dump` 與 `.sha256`。CMS 的流量數據頁在設定 `BACKUP_BUCKET` 時也會顯示最近一次備份。
