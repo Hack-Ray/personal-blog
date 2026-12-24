@@ -2,6 +2,7 @@
 PUB-004): export a snapshot, push it to the content repo, start the deploy
 workflow, and follow that run until the site is live."""
 
+import http.client
 import json
 import urllib.error
 import urllib.parse
@@ -80,8 +81,8 @@ class GitHubActions:
     def token_expires_at(self) -> datetime | None:
         """When the token stops working; None for a token without an expiry date."""
         expiry = self.client.request("GET", f"/repos/{self.repo}")[1].get(TOKEN_EXPIRY_HEADER)
-        # GitHub sends e.g. "2027-01-18 00:00:00 UTC".
-        return datetime.strptime(expiry, "%Y-%m-%d %H:%M:%S %Z").replace(tzinfo=UTC) if expiry else None
+        # GitHub sends "2027-01-18 00:00:00 UTC", or an offset such as "+0800" in place of "UTC".
+        return datetime.strptime(expiry.replace("UTC", "+0000"), "%Y-%m-%d %H:%M:%S %z").astimezone(UTC) if expiry else None
 
     def dispatch(self, content_commit: str) -> None:
         inputs = {"content_sha": content_commit}
@@ -130,9 +131,9 @@ class Incident:
     url: str
 
 
-def github_incidents(status_url: str | None = None) -> list[Incident]:
+def github_incidents() -> list[Incident]:
     """Unresolved GitHub incidents that touch Actions or Pages, from githubstatus.com."""
-    base = (status_url or config.settings.github_status_url).rstrip("/")
+    base = config.settings.github_status_url.rstrip("/")
     try:
         with urllib.request.urlopen(f"{base}/api/v2/incidents/unresolved.json", timeout=10) as response:
             payload = json.loads(response.read())
@@ -144,8 +145,9 @@ def github_incidents(status_url: str | None = None) -> list[Incident]:
         ]
     except urllib.error.HTTPError as e:
         raise ReleaseError(f"GitHub Status returned {e.code}") from e
-    except urllib.error.URLError as e:
-        raise ReleaseError(f"GitHub Status unreachable: {e.reason}") from e
+    except (OSError, http.client.HTTPException) as e:
+        # A failure while waiting for or reading the response is not a URLError, so it has no reason.
+        raise ReleaseError(f"GitHub Status unreachable: {getattr(e, 'reason', e)}") from e
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         raise ReleaseError(f"GitHub Status sent an unexpected response: {e!r}") from e
 
@@ -214,21 +216,17 @@ def latest(session: Session) -> Release | None:
     return session.scalars(select(Release).order_by(Release.id.desc()).limit(1)).first()
 
 
+@exclusive()
 def create(session: Session, repo: GitHubRepository, deployer: Deployer | None, on_prepared: Callable[[Release], None] | None = None) -> Release | None:
     """Exports the published content and starts deploying it. Returns None
     when nothing changed since the last release."""
-    with exclusive():
-        return _create(session, repo, deployer, on_prepared)
-
-
-def _create(session: Session, repo: GitHubRepository, deployer: Deployer | None, on_prepared: Callable[[Release], None] | None = None) -> Release | None:
     last = session.scalar(select(func.max(Release.created_at)))
     if last is not None and (wait := last + COOLDOWN - datetime.now(UTC)) > timedelta(0):
         raise ReleaseBusy(f"{JUST_STARTED}; try again in {int(wait.total_seconds()) + 1} seconds")
     previous = latest(session)
     session.commit()
     result = repo.prepare(previous)
-    if result is None or session.get(Release, result.release_id) is not None:
+    if result is None:
         return None
     release = record_export(session, result, deployer)
     if on_prepared is not None:
@@ -269,20 +267,18 @@ def record_export(session: Session, result: exporter.ExportResult, deployer: Dep
     return release
 
 
-def retry(session: Session, release_id: str, repo: GitHubRepository, deployer: Deployer | None) -> Release:
-    with exclusive():
-        return _retry(session, release_id, repo, deployer)
-
-
-def _retry(session: Session, release_id: str, repo: GitHubRepository, deployer: Deployer | None) -> Release:
+def retryable(session: Session, release_id: str) -> Release:
     release = session.get(Release, release_id)
-    if release is None:
-        raise ReleaseError(f"release {release_id} not found")
-    if release.status not in RETRYABLE:
-        raise ReleaseError(f"release is {release.status}; only failed, interrupted or superseded releases can be retried")
+    if release is None or release.status not in RETRYABLE:
+        raise ReleaseError("only an interrupted, failed or superseded release can be retried")
     if latest(session).id != release.id:
         raise ReleaseError("a newer release exists; retry that one instead")
-    return _advance(session, release, repo, deployer)
+    return release
+
+
+@exclusive()
+def retry(session: Session, release_id: str, repo: GitHubRepository, deployer: Deployer | None) -> Release:
+    return _advance(session, retryable(session, release_id), repo, deployer)
 
 
 def _outcome(run: Run, deployer: Deployer) -> dict:

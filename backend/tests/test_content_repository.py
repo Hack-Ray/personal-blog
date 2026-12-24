@@ -108,6 +108,20 @@ def test_next_snapshot_deletes_only_stale_managed_files(repository, snapshot):
     assert api.head() == first.content_commit
 
 
+def test_a_managed_file_with_another_mode_is_written_again(repository, snapshot):
+    repo, api = repository
+    first = saved(repo.prepare(None))
+    repo.publish(first)
+    blob = api.git("rev-parse", f"{first.content_commit}:profile.json")
+    api.git("read-tree", first.content_commit)
+    api.git("update-index", "--cacheinfo", f"100755,{blob},profile.json")
+    changed = api.git("commit-tree", api.git("write-tree"), "-p", first.content_commit, "-m", "Mode")
+    api.git("update-ref", "refs/heads/main", changed)
+    first.content_commit = changed
+    result = repo.prepare(first)
+    assert api.git("ls-tree", result.commit, "profile.json").startswith("100644")
+
+
 def test_truncated_tree_is_refused_before_writes(repository):
     repo, api = repository
     api.truncated = True

@@ -26,6 +26,11 @@ def managed(path: str) -> bool:
     return path in ("manifest.json", "profile.json") or path.startswith(("articles/", "images/"))
 
 
+def _content(manifest: dict) -> dict:
+    """A manifest without what differs in every release."""
+    return {k: v for k, v in manifest.items() if k not in ("release_id", "created_at")}
+
+
 def _empty(manifest: bytes, paths: dict[str, dict]) -> bool:
     """An empty Snapshot (docs/fork-and-deploy.md step 2): no articles, profile or images a first release could overwrite."""
     data = json.loads(manifest)
@@ -70,61 +75,47 @@ class GitHubRepository:
         if last is None and "manifest.json" in current and not adopt and not _empty(self.read_blob(current["manifest.json"]["sha"]), current):
             raise exporter.ExportError("existing remote Snapshot has no local release history; restore its database or run the verified adopt command")
         with tempfile.TemporaryDirectory(prefix="blog-snapshot-") as tmp:
-            root = Path(tmp)
+            changed: dict[str, str] = {}  # path -> blob SHA, for files the branch does not have like this
+
+            def compare(path: str, data: bytes) -> None:
+                sha, there = blob_sha(data), current.get(path)
+                if there is None or there["sha"] != sha or there["mode"] != "100644":
+                    changed[path] = sha
+                    Path(tmp, sha).write_bytes(data)
+
             with engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn, Session(bind=conn) as session:
                 files, ids = exporter.render_snapshot(session)
                 for path, data in files.items():
-                    dest = root / path
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes(data)
-                for image_id in sorted(ids):
-                    dest = root / "images" / image_id
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes(session.scalars(select(ImageData.data).where(ImageData.image_id == image_id)).one())
+                    compare(path, data)
+                for image_id in ids:
+                    compare(f"images/{image_id}", session.scalars(select(ImageData.data).where(ImageData.image_id == image_id)).one())
+            manifest = json.loads(files["manifest.json"])
             wanted = files.keys() | {f"images/{i}" for i in ids}
             existing = {path for path in current if managed(path)}
-            same = wanted == existing
-            if same:
-                same = all(
-                    current[path]["mode"] == "100644" and current[path]["sha"] == blob_sha((root / path).read_bytes())
-                    for path in wanted
-                    if path != "manifest.json"
-                )
-            old_manifest = None
-            if same:
-                old_manifest = self.read_blob(current["manifest.json"]["sha"])
-                same = exporter._without_release(old_manifest) == exporter._without_release(files["manifest.json"])
+            same = False
+            if wanted == existing and changed.keys() <= {"manifest.json"}:
+                old_manifest = json.loads(self.read_blob(current["manifest.json"]["sha"]))
+                same = _content(old_manifest) == _content(manifest)
             if adopt:
-                if not same or old_manifest is None:
+                if not same:
                     raise exporter.ExportError("remote Snapshot differs from this database; adoption refused")
-                return self._result(json.loads(old_manifest), parent, None)
+                return exporter.ExportResult.of(old_manifest, parent, None, self.target)
             if same:
                 return None
             entries = [{"path": p, "mode": current[p]["mode"], "type": current[p]["type"], "sha": None} for p in sorted(existing - wanted)]
-            for path in sorted(wanted):
-                data = (root / path).read_bytes()
-                sha = blob_sha(data)
-                if current.get(path, {}).get("sha") == sha and current[path]["mode"] == "100644":
-                    continue
+            for path, sha in sorted(changed.items()):
+                data = Path(tmp, sha).read_bytes()
                 uploaded = self.client.call("POST", f"{self.prefix}/blobs", {"content": base64.b64encode(data).decode(), "encoding": "base64"})
                 if uploaded["sha"] != sha:
                     raise exporter.ExportError("GitHub returned an unexpected blob hash")
                 entries.append({"path": path, "mode": "100644", "type": "blob", "sha": sha})
-            tree = self.client.call("POST", f"{self.prefix}/trees", {"base_tree": tree_sha, "tree": entries})
-            manifest = json.loads(files["manifest.json"])
-            commit = self.client.call(
-                "POST",
-                f"{self.prefix}/commits",
-                {
-                    "message": f"Release {manifest['release_id']}",
-                    "tree": tree["sha"],
-                    "parents": [parent],
-                },
-            )
-            return self._result(manifest, commit["sha"], parent)
-
-    def _result(self, manifest: dict, commit: str, parent: str | None) -> exporter.ExportResult:
-        return exporter.ExportResult.of(manifest, commit, parent, self.target)
+        tree = self.client.call("POST", f"{self.prefix}/trees", {"base_tree": tree_sha, "tree": entries})
+        commit = self.client.call(
+            "POST",
+            f"{self.prefix}/commits",
+            {"message": f"Release {manifest['release_id']}", "tree": tree["sha"], "parents": [parent]},
+        )
+        return exporter.ExportResult.of(manifest, commit["sha"], parent, self.target)
 
     def publish(self, release: Release) -> None:
         if release.content_target != self.target:

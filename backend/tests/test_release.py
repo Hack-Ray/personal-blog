@@ -167,7 +167,7 @@ def test_failed_build_can_be_retried_only_while_latest(repos):
         second = release.create(s, repo, deployer)
         with pytest.raises(release.ReleaseError, match="newer release"):
             release.retry(s, first.id, repo, deployer)
-        with pytest.raises(release.ReleaseError, match="only failed, interrupted or superseded"):
+        with pytest.raises(release.ReleaseError, match="only an interrupted, failed or superseded"):
             release.retry(s, second.id, repo, deployer)
 
 
@@ -437,10 +437,11 @@ def test_a_release_is_found_behind_many_newer_runs(repos, github, clock_skew):
         assert refresh(s, r, github).status == R.DEPLOYED
 
 
-def test_token_expiry_comes_from_the_response_header(github):
+@pytest.mark.parametrize("header", ["2027-01-18 08:30:00 UTC", "2027-01-18 16:30:00 +0800"])
+def test_token_expiry_comes_from_the_response_header(github, header):
     FakeGitHub.responses = {"GET /repos/o/r": (200, {})}
     assert github.token_expires_at() is None
-    FakeGitHub.headers = {release.TOKEN_EXPIRY_HEADER: "2027-01-18 08:30:00 UTC"}
+    FakeGitHub.headers = {release.TOKEN_EXPIRY_HEADER: header}
     assert github.token_expires_at() == datetime(2027, 1, 18, 8, 30, tzinfo=UTC)
 
 

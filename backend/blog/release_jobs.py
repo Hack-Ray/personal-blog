@@ -27,11 +27,7 @@ def submit(session: Session, action: str, requested_release_id: str | None = Non
         if not acquired or session.scalar(select(ReleaseJob.id).where(ReleaseJob.status.in_(ACTIVE)).limit(1)):
             raise release.ReleaseBusy("a website update is already queued or running")
         if action == "retry":
-            previous = session.get(Release, requested_release_id)
-            if previous is None or previous.status not in release.RETRYABLE:
-                raise release.ReleaseError("only an interrupted, failed or superseded release can be retried")
-            if release.latest(session).id != previous.id:
-                raise release.ReleaseError("a newer release exists; retry that one instead")
+            release.retryable(session, requested_release_id)
         job = ReleaseJob(id=str(ULID()), action=action, requested_release_id=requested_release_id, status="queued")
         session.add(job)
         session.commit()

@@ -6,7 +6,7 @@ repository (content_repository.GitHubRepository).
 """
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -30,13 +30,13 @@ class ExportResult:
     release_id: str
     commit: str
     versions: dict[str, int]
-    parent_commit: str | None = None
-    target: str | None = None
+    parent_commit: str | None
+    target: str
     # doc_id -> the URL segment each published or archived article was exported under.
-    segments: dict[str, str] = field(default_factory=dict)
+    segments: dict[str, str]
 
     @classmethod
-    def of(cls, manifest: dict, commit: str, parent_commit: str | None = None, target: str | None = None) -> "ExportResult":
+    def of(cls, manifest: dict, commit: str, parent_commit: str | None, target: str) -> "ExportResult":
         return cls(
             release_id=manifest["release_id"],
             commit=commit,
@@ -53,15 +53,6 @@ def _json(data: object) -> bytes:
 
 def _iso(dt: datetime) -> str:
     return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
-
-
-def _url_keys(doc_id: str, slug: str | None, exported: set[str]) -> dict:
-    """Left out when unset, so manifests of articles without a slug or an
-    earlier URL stay as they were."""
-    keys: dict = {"slug": slug} if slug else {}
-    if earlier := sorted(exported - {slug or doc_id}):
-        keys["redirect_from"] = earlier
-    return keys
 
 
 def render_snapshot(session: Session) -> tuple[dict[str, bytes], set[str]]:
@@ -84,7 +75,13 @@ def render_snapshot(session: Session) -> tuple[dict[str, bytes], set[str]]:
     archived = sorted(session.scalars(select(Article.id).where(Article.state == ArticleState.ARCHIVED)), key=doc_ids.get)
 
     def url_keys(article_id: int) -> dict:
-        return _url_keys(doc_ids[article_id], slugs[article_id], exported.get(article_id, set()))
+        """Left out when unset, so manifests of articles without a slug or an
+        earlier URL stay as they were."""
+        slug = slugs[article_id]
+        keys: dict = {"slug": slug} if slug else {}
+        if earlier := sorted(exported.get(article_id, set()) - {slug or doc_ids[article_id]}):
+            keys["redirect_from"] = earlier
+        return keys
 
     files: dict[str, bytes] = {}
     entries = []
@@ -140,10 +137,3 @@ def render_snapshot(session: Session) -> tuple[dict[str, bytes], set[str]]:
     if problems := snapshot_schema.problems(files):
         raise ExportError(f"the exported Snapshot breaks its format: {'; '.join(problems[:3])}")
     return files, image_ids
-
-
-def _without_release(manifest: bytes) -> dict:
-    data = json.loads(manifest)
-    data.pop("release_id", None)
-    data.pop("created_at", None)
-    return data
