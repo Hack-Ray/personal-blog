@@ -40,6 +40,8 @@ test("an address copied from HTML, with &amp; for &, is the one the site links t
 test("raw HTML and disallowed URLs are shown as text, as on the site", () => {
   assert.equal(renderPreview("<img src=x onerror=alert(1)>"), "<p>&lt;img src=x onerror=alert(1)&gt;</p>\n");
   assert.equal(renderPreview("a <b>x</b>"), "<p>a &lt;b&gt;x&lt;/b&gt;</p>\n");
+  // Not valid HTML, but a browser would still run it.
+  assert.equal(renderPreview("a <code><img src=x onerror=b=1></code>"), "<p>a &lt;code&gt;&lt;img src=x onerror=b=1&gt;&lt;/code&gt;</p>\n");
   assert.equal(renderPreview("[x](javascript:alert(1)) [y](&#106;avascript:alert(1))"), "<p>x y</p>\n");
   assert.equal(renderPreview("![alt](data:image/png;base64,AAAA)"), "<p>alt</p>\n");
 });

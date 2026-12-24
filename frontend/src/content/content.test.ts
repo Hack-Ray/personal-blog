@@ -665,6 +665,10 @@ test("an address copied from HTML, with &amp; for &, leads to the same page", ()
 test("raw HTML in Markdown is shown as text", () => {
   assert.equal(renderMarkdown("<script>alert(1)</script>", ""), "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n");
   assert.equal(renderMarkdown("a <img src=x onerror=alert(1)> b", ""), "<p>a &lt;img src=x onerror=alert(1)&gt; b</p>\n");
+  // Not valid HTML, but a browser would still run it.
+  for (const tag of ["code", "kbd", "pre", "script"]) {
+    assert.equal(renderMarkdown(`a <${tag}><img src=x onerror=b=1></${tag}>`, ""), `<p>a &lt;${tag}&gt;&lt;img src=x onerror=b=1&gt;&lt;/${tag}&gt;</p>\n`);
+  }
 });
 
 test("URLs outside the policy are not output as links or images", () => {

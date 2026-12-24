@@ -64,12 +64,13 @@ GitHub 認證有兩種，每一邊各選一種：
 
 設定由 `config.py` 的 `load()` 在 import 時讀一次，存成 frozen dataclass `config.settings`。`CMS_ENV=local`（預設）或 `cloud` 只決定預設值：`cloud` 必須設定 `DATABASE_URL`、`ALLOWED_HOSTS`、`CMS_ORIGIN`，並預設 `COOKIE_SECURE=1`、`ENABLE_DOCS=0`。格式錯誤丟 `ConfigError`，`ALLOWED_HOSTS='*'` 會被拒絕。`db.py` 在 import 時建立 engine。
 
-Starlette 依註冊順序的**反向**執行 middleware。最外層的 `logs.RequestId` 給每個請求一個 id，放進 `X-Request-ID` 回應標頭與這個請求的每一行 log。其餘由 `api.py` 依序註冊 `require_admin`、`security_headers`、`trusted_host`，所以請求經過的順序是：
+Starlette 依註冊順序的**反向**執行 middleware。最外層的 `logs.RequestId` 給每個請求一個 id，放進 `X-Request-ID` 回應標頭與這個請求的每一行 log。其餘由 `api.py` 依序註冊 `BodyLimit`、`require_admin`、`security_headers`、`trusted_host`，所以請求經過的順序是：
 
 1. **`trusted_host`**：`Host` 不在 `ALLOWED_HOSTS` 回 400。`/healthz` 例外。用來擋 DNS rebinding。
 2. **`security_headers`**：回應時對 `/admin*`、`/api/*`、`/` 加上 CSP（`script-src 'self'`、`frame-ancestors 'none'` 等）、`nosniff`、`Referrer-Policy: same-origin`，`COOKIE_SECURE` 時加 HSTS。也替不安全方法的 `/api` 呼叫寫一行 `blog.audit` log，並放進記憶體給「操作紀錄」頁（`audit.py`，BE-030）。
 3. **`require_admin`**：只管 `/api/*`。不安全方法（POST/PUT/PATCH/DELETE）帶了 `Origin` 而且不等於 `CMS_ORIGIN`（未設定時用請求本身的 scheme://netloc）回 403。除了 `/api/session`，其他路徑都要 `auth.session_expiry()` 有回傳到期時間，否則回 401。這個檢查在 threadpool 裡用自己的 `SessionLocal` 跑。
-4. **路由函式**：拿到 `SessionDep` 與 Pydantic body。例如 `DraftBody.content()` 轉成 `articles.DraftContent`，再交給領域模組。
+4. **`BodyLimit`**（`body_limit.py`）：讀取內容時計算大小，登入請求超過約 13 KB、其他請求超過 11 MB 回 413。沒有登入的請求在上一步就被拒絕，內容不會被讀取。
+5. **路由函式**：拿到 `SessionDep` 與 Pydantic body。例如 `DraftBody.content()` 轉成 `articles.DraftContent`，再交給領域模組。
 
 驗證是 middleware 不是 `Depends`，新增路由不用另外加驗證，也無法對單一路由豁免（除非改 `PUBLIC_API`）。
 
@@ -85,7 +86,7 @@ Starlette 依註冊順序的**反向**執行 middleware。最外層的 `logs.Req
 | `ExportError`、`ReleaseError`（含 `ReleaseBusy`） | 409 | |
 | `NotPublishable`、`InvalidMerge` | 422 | |
 | `DataError`、`UnicodeEncodeError` | 422 | 資料庫存不下的文字（NUL、半個 surrogate）或超出範圍的數字；編輯器顯示原因，不重試 |
-| `ImageTooLarge` | 413 | |
+| `ImageTooLarge`、請求內容超過 `BodyLimit` | 413 | |
 | `UnsupportedImage` | 415 | |
 | 登入被鎖 `TooManyAttempts` | 429 | `Retry-After` |
 | scrypt 忙碌 | 503 | |

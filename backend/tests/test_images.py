@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import shutil
+import struct
 import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -172,6 +173,17 @@ def test_upload_rejects_non_images_and_svg(client):
 
 def test_upload_rejects_images_over_10_mb(client):
     assert upload(client, PNG + b"\x00" * images.MAX_BYTES).status_code == 413
+
+
+def test_a_file_of_another_format_with_a_jpeg_signature_is_rejected(client):
+    # Pillow recognizes an FLI animation by bytes 4 and 5, so its first bytes can be those of a JPEG.
+    pixels = struct.pack("<IH", 6 + 64, 16) + bytes(64)
+    frame = struct.pack("<IHH8x", 16 + len(pixels), 0xF1FA, 1) + pixels
+    header = b"\xff\xd8\xff\x00" + struct.pack("<6HI", 0xAF11, 1, 8, 8, 8, 3, 100)
+    fli = header.ljust(128, b"\x00") + frame
+    with Pillow.open(io.BytesIO(fli)) as im:
+        assert im.format == "FLI"
+    assert upload(client, fli, "a.jpg").status_code == 415
 
 
 def test_image_bytes_are_immutable(client):
