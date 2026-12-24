@@ -5,7 +5,7 @@
 // must not block a release.
 import { writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { brokenLinksReport, classify, externalLinks, type LinkResult } from "../src/content/external-links.ts";
+import { brokenLinksReport, classify, externalLinks, type LinkResult } from "../src/tooling/external-links.ts";
 import { loadSiteContent } from "../src/content/load.ts";
 import { legacySiteUrls } from "../src/content/site-links.ts";
 import { eachOf } from "./pool.ts";

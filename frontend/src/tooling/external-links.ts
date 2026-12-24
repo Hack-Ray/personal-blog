@@ -1,8 +1,8 @@
 import { absoluteUrl } from "../site.ts";
-import { walkArticle } from "./article-syntax.ts";
-import type { SiteContent } from "./model.ts";
-import { postPath, published } from "./queries.ts";
-import { migrateSiteLink } from "./site-links.ts";
+import { walkArticle } from "../content/article-syntax.ts";
+import type { SiteContent } from "../content/model.ts";
+import { postPath, published } from "../content/queries.ts";
+import { migrateSiteLink } from "../content/site-links.ts";
 
 /** Links under a legacy root are left out: the site turns them into its own (LEGACY_SITE_URLS). */
 function urlsIn(markdown: string, legacyRoots: readonly string[]): string[] {

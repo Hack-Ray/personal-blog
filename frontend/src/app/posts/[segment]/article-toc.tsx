@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Heading } from "../../../content/headings.ts";
-import { Icon } from "../../site-icon.tsx";
+import { Icon } from "../../../components/site-icon.tsx";
 
 // A heading counts as read from this far before the spot where its anchor lands (scroll-margin-top).
 const ACTIVE_SLACK = 16;

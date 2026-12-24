@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BASE_PATH } from "../site.ts";
-import { LatestPosts } from "./latest-posts.tsx";
+import { LatestPosts } from "../components/latest-posts.tsx";
 
 export default function NotFound() {
   return (

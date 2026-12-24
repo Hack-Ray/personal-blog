@@ -1,5 +1,5 @@
-import type { DocId, PublishedArticle, SiteContent, Slug } from "./model.ts";
-import { published, seriesList } from "./queries.ts";
+import type { DocId, PublishedArticle, SiteContent, Slug } from "../content/model.ts";
+import { published, seriesList } from "../content/queries.ts";
 
 const KINDS = ["topics", "tags", "series"] as const;
 type Kind = (typeof KINDS)[number];

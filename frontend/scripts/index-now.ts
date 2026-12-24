@@ -4,7 +4,7 @@
 // none do. deploy.yml sends it once the build is live.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { changedUrls, indexNowKey, indexNowRequest } from "../src/content/index-now.ts";
+import { changedUrls, indexNowKey, indexNowRequest } from "../src/tooling/index-now.ts";
 
 const out = process.argv[2] ?? join(import.meta.dirname, "..", "out");
 const { SITE_ORIGIN, BASE_PATH = "" } = process.env;

@@ -4,8 +4,8 @@ import { taxonDescription } from "../../../content/card.ts";
 import { loadSiteContent } from "../../../content/load.ts";
 import { isThinTag, tags, withTag } from "../../../content/queries.ts";
 import { collectionPage } from "../../../content/structured-data.ts";
-import { ArticleList } from "../../article-list.tsx";
-import { JsonLd } from "../../json-ld.tsx";
+import { ArticleList } from "../../../components/article-list.tsx";
+import { JsonLd } from "../../../components/json-ld.tsx";
 import { absoluteUrl } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
 

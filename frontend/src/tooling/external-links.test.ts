@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { brokenLinksReport, classify, externalLinks } from "./external-links.ts";
-import type { DocId, SiteContent, Slug } from "./model.ts";
-import { DEFAULT_PROFILE } from "./parse.ts";
+import type { DocId, SiteContent, Slug } from "../content/model.ts";
+import { DEFAULT_PROFILE } from "../content/parse.ts";
 
 const post = (slug: string, markdown: string) => ({
   state: "published" as const,

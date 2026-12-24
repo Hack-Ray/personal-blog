@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { DocId, PublishedArticle, SiteContent, Slug, Taxon } from "./model.ts";
-import { DEFAULT_PROFILE } from "./parse.ts";
+import type { DocId, PublishedArticle, SiteContent, Slug, Taxon } from "../content/model.ts";
+import { DEFAULT_PROFILE } from "../content/parse.ts";
 import { retiredPages, taxaOf } from "./retired-taxa.ts";
 
 const taxon = (slug: string): Taxon => ({ slug: slug as Slug, name: slug });

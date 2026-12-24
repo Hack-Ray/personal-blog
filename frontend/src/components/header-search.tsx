@@ -6,11 +6,11 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExtern
 import { highlight, search, terms } from "../content/search.ts";
 import { BASE_PATH } from "../site.ts";
 import { Icon } from "./site-icon.tsx";
-import { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, prefetchSearch, startSearch } from "./search/load-index.ts";
-import { Highlight } from "./search/highlight.tsx";
-import { forgetSearches, readRecent, rememberSearch } from "./search/recent.ts";
-import { SearchStatus } from "./search/search-status.tsx";
-import { onQueryChange, readQuery, writeQuery } from "./search/query.ts";
+import { subscribeSearch, getSearchSnapshot, getServerSearchSnapshot, prefetchSearch, startSearch } from "../app/search/load-index.ts";
+import { Highlight } from "../app/search/highlight.tsx";
+import { forgetSearches, readRecent, rememberSearch } from "../app/search/recent.ts";
+import { SearchStatus } from "../app/search/search-status.tsx";
+import { onQueryChange, readQuery, writeQuery } from "../app/search/query.ts";
 
 const PREVIEW_LIMIT = 5;
 

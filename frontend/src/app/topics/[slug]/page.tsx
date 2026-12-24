@@ -5,8 +5,8 @@ import { topicFeedPath, topicFeedTitle } from "../../../content/feed.ts";
 import { loadSiteContent } from "../../../content/load.ts";
 import { inTopic, topics } from "../../../content/queries.ts";
 import { collectionPage } from "../../../content/structured-data.ts";
-import { ArticleList } from "../../article-list.tsx";
-import { JsonLd } from "../../json-ld.tsx";
+import { ArticleList } from "../../../components/article-list.tsx";
+import { JsonLd } from "../../../components/json-ld.tsx";
 import { absoluteUrl, BASE_PATH } from "../../../site.ts";
 import { staticParams } from "../../static-params.ts";
 

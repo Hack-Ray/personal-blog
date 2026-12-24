@@ -5,15 +5,15 @@ import { loadSiteContent } from "../content/load.ts";
 import { absoluteUrl, BASE_PATH, DEFAULT_OG_IMAGE, siteOg, TIME_ZONE } from "../site.ts";
 import "./globals.css";
 import { THEME_COLOR, THEME_COLOR_MEDIA, THEME_SCRIPT } from "../theme.ts";
-import { GitHubPinned } from "./github-pinned.tsx";
-import { HeaderNav } from "./header-nav.tsx";
-import { HeaderSearch } from "./header-search.tsx";
-import { LinkIcon } from "./link-icon.tsx";
-import { NavLink } from "./nav-link.tsx";
-import { PageFade } from "./page-fade.tsx";
-import { PostDate } from "./post-date.tsx";
-import { ScrollToTop } from "./scroll-to-top.tsx";
-import { ThemeToggle } from "./theme-toggle.tsx";
+import { GitHubPinned } from "../components/github-pinned.tsx";
+import { HeaderNav } from "../components/header-nav.tsx";
+import { HeaderSearch } from "../components/header-search.tsx";
+import { LinkIcon } from "../components/link-icon.tsx";
+import { NavLink } from "../components/nav-link.tsx";
+import { PageFade } from "../components/page-fade.tsx";
+import { PostDate } from "../components/post-date.tsx";
+import { ScrollToTop } from "../components/scroll-to-top.tsx";
+import { ThemeToggle } from "../components/theme-toggle.tsx";
 
 // styles/base.css keeps content out of the unsafe areas.
 export const viewport: Viewport = { viewportFit: "cover" };

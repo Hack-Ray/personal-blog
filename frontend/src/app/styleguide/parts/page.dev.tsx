@@ -2,10 +2,10 @@ import Link from "next/link";
 import { loadSiteContent } from "../../../content/load.ts";
 import { renderMarkdown } from "../../../content/markdown.ts";
 import { published } from "../../../content/queries.ts";
-import { ArticleBody } from "../../article-body.tsx";
-import { ArticleList } from "../../article-list.tsx";
-import { Icon, ICON_NAMES } from "../../site-icon.tsx";
-import { LinkIcon } from "../../link-icon.tsx";
+import { ArticleBody } from "../../../components/article-body.tsx";
+import { ArticleList } from "../../../components/article-list.tsx";
+import { Icon, ICON_NAMES } from "../../../components/site-icon.tsx";
+import { LinkIcon } from "../../../components/link-icon.tsx";
 import { SearchStatus } from "../../search/search-status.tsx";
 
 const COLORS = ["bg", "surface", "code-bg", "accent-soft", "border", "muted", "fg", "link", "accent", "mark", "code-marked", "code-added", "code-removed"];

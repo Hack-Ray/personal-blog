@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type TextPoint, textFragment } from "../../../content/text-fragment.ts";
-import { type CopyState, useCopy } from "../../use-copy.ts";
+import { type CopyState, useCopy } from "../../../components/use-copy.ts";
 
 const SETTLE_MS = 200;
 const LABEL: Record<CopyState, string> = { idle: "複製這段的連結", copied: "已複製", failed: "複製失敗" };
