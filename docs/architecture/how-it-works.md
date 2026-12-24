@@ -450,7 +450,7 @@ frontend/
                     url-policy.ts、headings.ts、search.ts、search-assets.ts、feed.ts、feed-html.ts、year-review.ts、sitemap.ts、llms.ts、index-now.ts、retired-taxa.ts、outdated.ts、
                     cdn-headers.ts（CSP 與快取標頭）
   src/app/          路由與 client component
-  scripts/          copy-snapshot-images.ts、render-diagrams.ts、fetch-code-snippets.ts、generate-share-images.ts、create-cdn-config.ts（CSP、`cdn-headers.json`、`security.txt`）、check-snapshot.ts、check-links.ts、check-external-links.ts、index-now.ts、retired-taxa.ts、check-budget.ts、page-size.ts、compare-builds.ts、visual-diff.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
+  scripts/          copy-snapshot-images.ts、render-diagrams.ts、fetch-code-snippets.ts、generate-share-images.ts、create-cdn-config.ts（CSP、`cdn-headers.json`、`security.txt`）、check-snapshot.ts、check-links.ts、check-external-links.ts、index-now.ts、retired-taxa.ts、check-budget.ts、page-size.ts、compare-builds.ts、visual-diff.ts、pool.ts、lighthouse.ts、quality-budget.ts、verify-site.sh
   sample-site-data/ 本機與 CI 用的範例 Snapshot（3 篇已發布、1 篇封存、2 張圖）
   test-fixtures/    跨專案共用的測試資料
   e2e/              Playwright

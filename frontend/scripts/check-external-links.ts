@@ -8,6 +8,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { brokenLinksReport, classify, externalLinks, type LinkResult } from "../src/content/external-links.ts";
 import { loadSiteContent } from "../src/content/load.ts";
 import { legacySiteUrls } from "../src/content/site-links.ts";
+import { eachOf } from "./pool.ts";
 
 const CONCURRENCY = 8;
 const ATTEMPTS = 3;
@@ -40,12 +41,9 @@ async function check(url: string): Promise<LinkResult> {
 
 const links = externalLinks(loadSiteContent(), legacySiteUrls(process.env.LEGACY_SITE_URLS ?? ""));
 const results = new Map<string, LinkResult>();
-const queue = [...links.keys()];
-await Promise.all(
-  Array.from({ length: CONCURRENCY }, async () => {
-    for (let url = queue.shift(); url !== undefined; url = queue.shift()) results.set(url, await check(url));
-  }),
-);
+await eachOf(links.keys(), CONCURRENCY, async (url) => {
+  results.set(url, await check(url));
+});
 for (const [url, r] of results) if (r.state !== "ok") console.log(`${r.state}: ${url} (${r.reason})`);
 console.log(`checked ${results.size} external links`);
 writeFileSync(reportFile, brokenLinksReport(links, results));

@@ -14,6 +14,7 @@ import {
   shareImageSvg,
 } from "../src/content/share-image.ts";
 import { TIME_ZONE } from "../src/site.ts";
+import { eachOf } from "./pool.ts";
 
 const CONCURRENCY = 4;
 const publicDir = join(import.meta.dirname, "..", "public");
@@ -47,22 +48,17 @@ if (articles.length > 0) {
     .png()
     .toBuffer();
   const started = performance.now();
-  const queue = [...articles];
-  await Promise.all(
-    Array.from({ length: CONCURRENCY }, async () => {
-      for (let a = queue.shift(); a; a = queue.shift()) {
-        const svg = shareImageSvg({
-          title: a.title,
-          siteTitle: profile.site.title,
-          topic: a.topic.name,
-          date: dateFormat.format(a.publishedAt),
-        });
-        await sharp(Buffer.from(svg))
-          .composite([{ input: icon, ...ICON_POSITION }])
-          .png({ palette: true, effort: 1, compressionLevel: 6 })
-          .toFile(join(publicDir, shareImageOf(a)));
-      }
-    }),
-  );
+  await eachOf(articles, CONCURRENCY, async (a) => {
+    const svg = shareImageSvg({
+      title: a.title,
+      siteTitle: profile.site.title,
+      topic: a.topic.name,
+      date: dateFormat.format(a.publishedAt),
+    });
+    await sharp(Buffer.from(svg))
+      .composite([{ input: icon, ...ICON_POSITION }])
+      .png({ palette: true, effort: 1, compressionLevel: 6 })
+      .toFile(join(publicDir, shareImageOf(a)));
+  });
   console.log(`Drew ${articles.length} share images in ${Math.round(performance.now() - started)} ms.`);
 }
