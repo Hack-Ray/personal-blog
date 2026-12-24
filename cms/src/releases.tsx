@@ -3,6 +3,7 @@ import { api, errorMessage, type Release, type ReleaseJob, type ReleaseStatus } 
 import { RELEASE_LABEL } from "./labels.ts";
 import { jobPending, jobMessage } from "./release-job.ts";
 import { deploying, isSlow, SLOW_AFTER_MINUTES } from "./deploy-delay.ts";
+import { useRetryAfterSignIn } from "./retry.ts";
 import { tokenWarning } from "./token-warning.ts";
 
 // exported and pushed only last while 更新網站 runs; one left there was cut off.
@@ -55,6 +56,7 @@ export function Releases() {
     [],
   );
   useEffect(() => void load(), [load, latestJob?.id, latestJob?.status]);
+  useRetryAfterSignIn(releasesError !== "", load);
   useEffect(() => {
     if (!releases.some((r) => deploying(r.status))) return;
     const timer = setInterval(load, 15000);

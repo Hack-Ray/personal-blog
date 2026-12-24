@@ -115,7 +115,7 @@ test("a page that failed because the session had ended loads after signing in ag
   await expect(name).toHaveValue("打到一半的名稱");
   await expect(page.locator(".banner")).toHaveText("sign in required");
 
-  for (const [hash, content] of [["", docId], ["images", "全部（"], ["audit", "保留最近"], ["review", "發文數"], ["analytics", "Cloudflare 流量"]] as const) {
+  for (const [hash, content] of [["", docId], ["images", "全部（"], ["releases", "還沒有發布紀錄。"], ["audit", "保留最近"], ["review", "發文數"], ["analytics", "Cloudflare 流量"]] as const) {
     await page.waitForLoadState("networkidle");
     await context.clearCookies();
     await page.evaluate((to) => (location.hash = to), `#/${hash}`);
