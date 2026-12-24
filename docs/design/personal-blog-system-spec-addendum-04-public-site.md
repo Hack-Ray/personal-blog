@@ -179,7 +179,7 @@
 - **Status**：Confirmed（使用者 2026-10-22 決定）
 - **Context**：若 CMS 預覽與公開網站輸出文章裡的 HTML 與 `javascript:` 連結，因為預覽與 CMS 同源，貼上的內容一顯示就能帶著 session 發布或刪除文章。只跳脫 HTML 也不夠，`[x](javascript:...)` 是標準的 Markdown 語法。
 - **Decision**：
-  - 文章與關於頁介紹裡的原始 HTML 一律跳脫成純文字。
+  - 文章與關於頁介紹裡的原始 HTML 一律跳脫成純文字，包括 `<code>` 等標籤之間寫壞的標籤：瀏覽器仍會執行它們，marked 預設卻原樣輸出。
   - 連結只允許 `https:`、`http:`、`mailto:`、`#` 錨點和相對路徑；圖片只允許 `images/` 開頭的路徑和 `https:`。
   - 其他網址讓 build 失敗（`frontend/src/content/url-policy.ts`），CMS 預覽不輸出、發布前檢查擋下。CMS 另外警告含原始 HTML 的文章。
   - 規則的測試案例放在 `frontend/test-fixtures/url-policy.json`，前端與 CMS 共用。

@@ -63,6 +63,15 @@ Highlights and upgrade notes for forks. Every pull request is listed under [Rele
 - 修正：只放在註腳裡的圖片會被當成沒有使用，7 天後刪除。已經被刪除的圖片要重新上傳。同步後先更新 CMS 再發布，否則網站建置會指出缺少的註腳圖片。
   Fixed: an image used only in a footnote counted as unused and was deleted after 7 days. Upload images already lost that way again. After you sync, update the CMS before you publish, or the site build reports such images as missing.
 
+### 安全 / Security
+
+- 修正：`<code>`、`<kbd>`、`<pre>` 之間寫壞的 HTML 標籤會原樣輸出到網站、RSS 與 CMS 預覽。CSP 會擋下其中的程式，但擋不住 `<meta>` 把讀者或作者轉到別的網站。請同步後重新部署網站，並更新 CMS。
+  Fixed: a malformed HTML tag between `<code>`, `<kbd>` or `<pre>` reached the site, the RSS feed and the CMS preview as HTML. The CSP stopped its scripts, but not a `<meta>` that sends the reader or author to another site. Deploy the site and update the CMS after you sync.
+- CMS 限制請求的大小；沒有登入的人不能再用很大的登入請求耗盡主機記憶體。上傳的圖片只交給 PNG、JPEG、GIF 與 WebP 的解碼器。
+  The CMS limits the size of a request, so nobody can use up the host's memory with a huge sign-in request. Uploaded images only reach the PNG, JPEG, GIF and WebP decoders.
+- 雲端主機的 `cloudflared` 預設版本更新了，但容器不會自己更新，步驟見 [`docs/cloud-ec2.md`](docs/cloud-ec2.md) 第 9 節。
+  The default `cloudflared` for a cloud host is newer, but the containers do not update themselves; see section 9 of [`docs/cloud-ec2.md`](docs/cloud-ec2.md).
+
 ### 維運 / Operations
 
 - 部署失敗、網站太大與外部連結失效時自動開 issue；PR 會附上畫面前後對照，並留言比較頁面大小與 Lighthouse 分數。
