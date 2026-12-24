@@ -285,6 +285,8 @@ biome.jsonc            Lint rules that cms/ and frontend/ share
 AGENTS.md, .claude/    Project notes and workflows for AI agents
 ```
 
+For where a new feature goes, see [`how-it-works.md` section 4](docs/architecture/how-it-works.md#4-程式碼位置).
+
 The documents are in Traditional Chinese, except the [architecture diagrams](docs/architecture/diagrams.en.md).
 
 | To | Read |
@@ -304,6 +306,8 @@ The documents are in Traditional Chinese, except the [architecture diagrams](doc
 | `cms-image.yml`, `dev-compose.yml`, `cms-deploy.yml`, `sbom.yml` | Check the CMS container and the local trial setup, deploy a cloud CMS (off by default), attach the package list to a release |
 | `codeql.yml`, `scorecard.yml` | Scan the code and the repo settings for security problems |
 | `token-expiry.yml`, `external-links.yml` | Check the token's expiry and external links every week, and open an issue when something is wrong |
+
+The triggers and details of each workflow are in [`how-it-works.md` section 3.7](docs/architecture/how-it-works.md#37-ci-與部署-workflow).
 
 ### Publishing
 
