@@ -314,13 +314,15 @@ test("restoring a snapshot first saves the edit made after a save whose answer w
   assert.deepEqual(server.calls, ["save@1:one", "save@1:one two", "draft", "save@2:one two", "restore@3:7"]);
 });
 
-test("a save that fails on the network is retried until it succeeds", async () => {
+test("a save that fails on the network or the server is retried until it succeeds", async () => {
   const server = fakeServer();
-  let failures = 2;
+  const failures = [new TypeError("Failed to fetch"), new ApiError(500, {}), new ApiError(503, {})];
   const flaky = {
     ...server.api,
-    save: (...args: Parameters<typeof server.api.save>) =>
-      failures-- > 0 ? Promise.reject(new TypeError("Failed to fetch")) : server.api.save(...args),
+    save: (...args: Parameters<typeof server.api.save>) => {
+      const failure = failures.shift();
+      return failure ? Promise.reject(failure) : server.api.save(...args);
+    },
   };
   const sync = new DraftSync(flaky, "D", { revision: 1, content: content("initial") }, () => {}, 0, 0);
   sync.edit(content("typed offline"));

@@ -48,7 +48,7 @@ test("the About page's intro, now section, links and projects are checked, and a
 test("only answers that mean gone or down are broken", () => {
   assert.deepEqual([200, 204, 304].map((s) => classify(s).state), ["ok", "ok", "ok"]);
   assert.deepEqual([404, 410, 500, 503].map((s) => classify(s).state), ["broken", "broken", "broken", "broken"]);
-  assert.deepEqual([401, 403, 405, 429, 999].map((s) => classify(s).state), ["refused", "refused", "refused", "refused", "refused"]);
+  assert.deepEqual([400, 401, 403, 405, 429, 999].map((s) => classify(s).state), ["refused", "refused", "refused", "refused", "refused", "refused"]);
 });
 
 test("the report lists each broken link with its pages, and is empty when none is broken", () => {
