@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 import textwrap
@@ -559,6 +560,48 @@ class PagesCodeHeadTest(unittest.TestCase):
                 result = subprocess.run(["bash", "-e", "-c", shell], env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
                 self.assertEqual(result.stderr, "")
+
+
+class WorkflowTest(unittest.TestCase):
+    WORKFLOWS = SCRIPT.parents[2] / ".github/workflows"
+
+    def test_every_job_has_a_time_limit(self):
+        # GitHub's own limit is six hours, and a hung build holds back every release queued behind it.
+        for workflow in sorted(self.WORKFLOWS.glob("*.yml")):
+            for job in re.split(r"^  (?=[\w-]+:$)", workflow.read_text().split("\njobs:\n", 1)[1], flags=re.MULTILINE)[1:]:
+                if "\n    runs-on:" in job:
+                    with self.subTest(workflow=workflow.name, job=job.split(":", 1)[0]):
+                        self.assertIn("\n    timeout-minutes:", job)
+
+    def test_only_an_answer_about_the_token_opens_a_token_issue(self):
+        shell = textwrap.dedent((self.WORKFLOWS / "token-expiry.yml").read_text().split("        run: |\n", 1)[1])
+        for answer, code, opened in (
+            ("HTTP/2 200", 0, False),
+            ("HTTP/2 200\ngithub-authentication-token-expiration: 2020-01-01 00:00:00 UTC", 0, True),
+            ("HTTP/2 401", 0, True),
+            ("HTTP/2 404", 0, True),
+            ("HTTP/2 503", 1, False),
+            ("", 1, False),
+        ):
+            with self.subTest(answer=answer), tempfile.TemporaryDirectory() as temp:
+                stubs = {
+                    "curl": 'printf "%s\\n" "$ANSWER"; [ -n "$ANSWER" ]',
+                    "gh": 'case "$2" in list) echo 0 ;; create) touch "$ROOT/opened" ;; esac',
+                }
+                for command, body in stubs.items():
+                    stub = Path(temp) / command
+                    stub.write_text(f"#!/bin/sh\n{body}\n")
+                    stub.chmod(0o755)
+                env = {
+                    "PATH": f"{temp}:{os.environ['PATH']}",
+                    "ROOT": temp,
+                    "ANSWER": answer,
+                    "WARN_DAYS": "30",
+                    "CONTENT_REPO": "o/c",
+                    "GITHUB_REPOSITORY": "o/r",
+                }
+                result = subprocess.run(["bash", "-e", "-c", shell], env=env, capture_output=True, text=True)
+                self.assertEqual((result.returncode, (Path(temp) / "opened").exists()), (code, opened), result.stdout + result.stderr)
 
 
 class IssueAlertTest(unittest.TestCase):

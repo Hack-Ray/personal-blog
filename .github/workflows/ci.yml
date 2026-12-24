@@ -25,6 +25,7 @@ jobs:
     # Pinned because Playwright 1.56 could not install Chromium on ubuntu-latest (26.04);
     # recheck before moving to ubuntu-latest.
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: frontend
@@ -110,6 +111,7 @@ jobs:
   cms:
     # The same image as the frontend job, for Playwright.
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: cms
@@ -152,6 +154,7 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend

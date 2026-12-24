@@ -37,6 +37,7 @@ jobs:
   site-changes:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
     steps:
@@ -64,6 +65,7 @@ jobs:
     if: ${{ !cancelled() && needs.site-changes.outputs.changed != 'false' }}
     # The image ci.yml builds and tests the site on; sharp is a native dependency.
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     # One build and one deploy at a time; a newer queued job replaces an older
     # queued one and a running job finishes (Baseline 9.2). Set per job, not
     # per run, so a run that skips them never cancels a queued release.
@@ -210,6 +212,7 @@ jobs:
     # A skipped ci would otherwise skip deploy too.
     if: ${{ !cancelled() && needs.build.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
