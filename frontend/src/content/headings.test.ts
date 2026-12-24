@@ -61,3 +61,7 @@ test("a heading with keys or a footnote has the same id in the table of contents
   }
   assert.equal(headings("## 結束 <kbd>Ctrl</kbd>+<kbd>\\</kbd>")[0]!.text, "結束 Ctrl+\\");
 });
+
+test("a heading does not take the id of the page's own elements", () => {
+  assert.deepEqual(headings("## Main\n\n## TOC").map((h) => h.id), ["main-2", "toc-2"]);
+});

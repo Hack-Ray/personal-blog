@@ -9,8 +9,8 @@ export interface Heading {
   nested: boolean;
 }
 
-// Ids the article page already uses (article-toc.tsx, page.tsx).
-const PAGE_IDS = ["toc", "related-title"];
+// Ids the article page already uses (layout.tsx, article-toc.tsx, page.tsx).
+const PAGE_IDS = ["main", "toc", "related-title"];
 
 const TOC_MIN_HEADINGS = 3;
 
