@@ -129,6 +129,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
   const [taxa, setTaxa] = useState<Partial<Record<TaxonKind, TaxonUsage[]>>>({});
   const [status, setStatus] = useState<SyncStatus>({ kind: "saved" });
   const [notice, setNotice] = useState("");
+  const [publishError, setPublishError] = useState("");
   const [state, setState] = useState(draft.state);
   const [published, setPublished] = useState<PublishedContent | null>(null);
   const [showDiff, setShowDiff] = useState(false);
@@ -207,15 +208,27 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
     if (unsavedReason(next) === undefined) sync.current?.edit(next);
   };
 
+  const publishing = useRef(false);
   const publish = async () => {
+    if (publishing.current) return; // a double click would publish twice
+    publishing.current = true;
+    await publishOnce().finally(() => (publishing.current = false));
+  };
+  const publishOnce = async () => {
     const warnings = prePublishWarnings(content);
     if (hasPostLinks(content.markdown)) {
       const links = api.list().then((articles) => brokenPostLinks(content.markdown, articles, draft.doc_id));
       warnings.push(...(await links.catch(() => ["無法讀取文章列表，沒有檢查站內連結"])));
     }
     if (warnings.length > 0 && !window.confirm(`發布前請確認：\n\n${warnings.map((w) => `・${w}`).join("\n")}\n\n仍要發布嗎？`)) return;
-    const result = await sync.current?.publish();
-    if (!result) return;
+    setNotice("");
+    setPublishError("");
+    const current = sync.current!;
+    const result = await current.publish();
+    if (!result) {
+      if (current.status.kind === "error") setPublishError(current.status.message);
+      return;
+    }
     setState("published");
     setShowDiff(false);
     void loadPublished();
@@ -344,6 +357,7 @@ export function Editor({ draft, onReload }: { draft: Draft; onReload: () => void
         </p>
       )}
       {notice && <p className="banner ok">{notice}</p>}
+      {publishError && <p className="banner">沒有發布：{publishError}</p>}
       <div className="meta-fields">
         <Field label="標題">
           <input value={content.title} onChange={(e) => update({ ...content, title: e.target.value })} />

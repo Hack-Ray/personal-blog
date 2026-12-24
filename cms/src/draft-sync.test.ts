@@ -161,6 +161,54 @@ test("a save stored by the server whose answer was lost is no conflict", async (
   assert.equal(sync.status.kind, "saved");
 });
 
+test("a lost answer is still recognised after newer text failed to reach the server", async () => {
+  const server = fakeServer();
+  let offline = false;
+  const flaky = {
+    ...server.api,
+    save: (...args: Parameters<typeof server.api.save>) => (offline ? Promise.reject(new TypeError("Failed to fetch")) : server.api.save(...args)),
+  };
+  const sync = new DraftSync(flaky, "D", { revision: 1, content: content("initial") }, () => {}, 60_000, 60_000);
+  server.loseNextAnswer();
+  sync.edit(edited(content("stored, answer lost")));
+  await Promise.all([sync.flush(), server.releaseAll()]);
+  offline = true;
+  sync.edit(edited(content("never arrived")));
+  await sync.flush();
+  offline = false;
+  sync.edit(edited(content("typed afterwards")));
+  const restored = sync.restoreSnapshot(7); // saves first, without waiting for a timer
+  await server.releaseAll();
+  assert.equal((await restored)?.markdown, "snapshot 7");
+  assert.equal(server.calls.at(-2), "save@2:typed afterwards");
+});
+
+test("text typed before a refused publish is saved afterwards", async () => {
+  const server = fakeServer();
+  const refusing = { ...server.api, publish: () => Promise.reject(new ApiError(422, { detail: "images not found" })) };
+  const sync = new DraftSync(refusing, "D", { revision: 1, content: content("initial") }, () => {}, 0);
+  sync.edit(content("typed just before"));
+  assert.equal(await sync.publish(), undefined);
+  assert.deepEqual(sync.status, { kind: "error", message: "images not found" });
+  while (server.calls.length === 0) await new Promise((r) => setTimeout(r, 1));
+  await server.releaseAll();
+  assert.equal(server.stored(), "typed just before");
+  assert.equal(sync.status.kind, "saved");
+});
+
+test("text typed before a publish that failed on the network is saved later", async () => {
+  const server = fakeServer();
+  const offline = { ...server.api, publish: () => Promise.reject(new TypeError("Failed to fetch")) };
+  const sync = new DraftSync(offline, "D", { revision: 1, content: content("initial") }, () => {}, 0, 0);
+  sync.edit(content("typed just before"));
+  assert.equal(await sync.publish(), undefined);
+  assert.equal(sync.status.kind, "error");
+  while (server.calls.length === 0) await new Promise((r) => setTimeout(r, 1));
+  await server.releaseAll();
+  assert.equal(server.stored(), "typed just before");
+  assert.equal(sync.status.kind, "saved");
+});
+
 test("a lost answer is a conflict when the server then holds another series", async () => {
   const server = fakeServer();
   const sync = new DraftSync(server.api, "D", { revision: 1, content: content("initial") }, () => {}, 60_000, 60_000);

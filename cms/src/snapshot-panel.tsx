@@ -15,12 +15,14 @@ type Props = {
 
 export function SnapshotPanel({ docId, current, blocked, onRestore }: Props) {
   const [snapshots, setSnapshots] = useState<Snapshot[]>();
+  const [error, setError] = useState("");
   const [selected, setSelected] = useState<Snapshot>();
 
   useEffect(() => {
-    api.snapshots(docId).then(setSnapshots, () => setSnapshots([]));
+    api.snapshots(docId).then(setSnapshots, (e) => setError(e instanceof Error ? e.message : String(e)));
   }, [docId]);
 
+  if (error) return <p className="banner">無法讀取快照：{error}</p>;
   if (!snapshots) return <aside className="snapshots">載入中…</aside>;
   return (
     <aside className="snapshots" aria-label="草稿快照">

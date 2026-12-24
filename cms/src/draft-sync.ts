@@ -29,8 +29,8 @@ export class DraftSync {
   /** A flush still waiting its turn. It sends whatever is current when it runs, so a second one would add nothing. */
   private queued: Promise<void> | undefined;
   private closed = false;
-  /** A save or publish whose answer never arrived (network or server error); the server may have stored it. */
-  private unanswered: DraftContent | undefined;
+  /** Saves and publishes since the last answer that never got theirs (network or server error); the server may have stored one. */
+  private unanswered: DraftContent[] = [];
   status: SyncStatus = { kind: "saved" };
 
   constructor(
@@ -138,31 +138,35 @@ export class DraftSync {
         if (this.dirty) this.flushIn(0);
         return;
       }
-      if (!(e instanceof ApiError) || e.status >= 500) this.unanswered = sent;
+      this.unsure(e, sent);
       this.fail(e);
       this.retryLater(e, this.content !== sent);
       return;
     }
-    this.unanswered = undefined;
+    this.unanswered = [];
     this.failures = 0;
     this.set(this.dirty ? { kind: "dirty" } : { kind: "saved" });
     if (this.dirty) this.flushIn(this.debounceMs);
   }
 
+  private unsure(e: unknown, sent: DraftContent): void {
+    if ((!(e instanceof ApiError) || e.status >= 500) && !this.unanswered.includes(sent)) this.unanswered.push(sent);
+  }
+
   /** A stale-revision answer after a save whose answer was lost is no
-   * conflict when the server holds exactly that save: carry on from its
+   * conflict when the server holds exactly such a save: carry on from its
    * revision. */
   private async storedBefore(e: unknown): Promise<boolean> {
-    if (!(e instanceof ApiError && e.status === 409) || this.unanswered === undefined) return false;
+    if (!(e instanceof ApiError && e.status === 409) || this.unanswered.length === 0) return false;
     let server: Draft;
     try {
       server = await this.api.draft(this.docId);
     } catch {
       return false;
     }
-    if (!sameContent(server, this.unanswered)) return false;
+    if (!this.unanswered.some((sent) => sameContent(server, sent))) return false;
     this.revision = server.revision;
-    this.unanswered = undefined;
+    this.unanswered = [];
     this.dirty = !sameContent(server, this.content);
     return true;
   }
@@ -177,15 +181,17 @@ export class DraftSync {
       for (let recovered = false; ; recovered = true) {
         try {
           const published = await this.api.publish(this.docId, this.revision, sent);
-          this.unanswered = undefined;
+          this.unanswered = [];
           this.revision = published.revision;
           this.dirty = this.content !== sent;
           this.set(this.dirty ? { kind: "dirty" } : { kind: "saved" });
           return published;
         } catch (e) {
           if (!recovered && (await this.storedBefore(e))) continue;
-          if (!(e instanceof ApiError) || e.status >= 500) this.unanswered = sent;
+          this.unsure(e, sent);
           this.fail(e);
+          // Publishing cancelled the autosave, so an edit it was to send still has to be saved.
+          if (this.dirty) this.flushIn(this.debounceMs);
           return undefined;
         }
       }
