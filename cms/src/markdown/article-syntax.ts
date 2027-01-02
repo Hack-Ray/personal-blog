@@ -300,7 +300,6 @@ export const mermaidConfig = (theme: DiagramTheme) => ({
   startOnLoad: false,
   securityLevel: "strict" as const,
   htmlLabels: false,
-  flowchart: { htmlLabels: false },
   theme: theme === "dark" ? ("dark" as const) : ("default" as const),
   fontFamily: 'system-ui, "Noto Sans TC", sans-serif',
 });
