@@ -18,7 +18,7 @@
   - 發布流程：Publish（持久化 Published Version）→ 「更新網站」由 Content Exporter 產生完整 Snapshot → 以單一 commit 寫進內容 repo → GitHub Actions 驗證並執行 Next.js Static Export → 部署至 GitHub Pages。
   - GitHub Actions 不存取 FastAPI 或 PostgreSQL。
   - 發布流程不使用 Redis、Message Queue 或獨立微服務；背景工作存在 PostgreSQL（BE-022）。
-  - CMS 與 PostgreSQL 放在哪裡由部署者決定：作者的 CMS 在 AWS EC2（BE-027），fork 預設在自己的電腦，也可以放在 Tailscale 主機（BE-020）。
+  - CMS 與 PostgreSQL 放在哪裡由部署者決定：作者的 CMS 在自己的 Mac（BE-032），fork 預設也在自己的電腦，也可以放在 EC2（BE-027）或 Tailscale 主機（BE-020）。
 - **Consequences**：
   - CMS 停機時無法發布；已部署網站不受影響（符合 Baseline 1.2）。
   - Exporter 與 Snapshot 格式是 CMS 與公開網站之間唯一的介面；CMS 換位置時 Actions／Pages 不需修改。

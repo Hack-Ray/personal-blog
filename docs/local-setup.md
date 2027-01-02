@@ -271,7 +271,7 @@ scripts/restore.sh backups/blog-20261020T120000Z.dump
 
 雲端 CMS 有兩種做法，都用容器部署，主機排程備份與清理：
 
-- [`cloud-ec2.md`](cloud-ec2.md)：AWS EC2，經 Cloudflare Tunnel 與 Cloudflare Access 登入。作者使用這種做法。
+- [`cloud-ec2.md`](cloud-ec2.md)：AWS EC2，經 Cloudflare Tunnel 與 Cloudflare Access 登入。
 - [`cloud-tailscale.md`](cloud-tailscale.md)：任何 Linux 主機，經 Tailscale 連線，用 CMS 的密碼登入。
 
 兩者共用的部署、還原與驗證見 [`cms-deployment.md`](cms-deployment.md)。搬移資料時，照上面「同一時間只用一個 CMS」停用本機 CMS 並備份，再在主機上用 `backend/scripts/cloud-restore.sh` 還原（[`cms-deployment.md`](cms-deployment.md) 第 5 節）。
@@ -318,7 +318,7 @@ TEST_DATABASE_URL=postgresql+psycopg://blog:blog@127.0.0.1:5432/blog_test uv run
 
 ## 16. （選用）Mac 常開，從其他裝置寫作
 
-不搬到雲端，也可以讓 Mac 一直開著，再從手機或其他電腦透過 Tailscale 連到這台 Mac 上的 CMS。CMS 仍只監聽 `127.0.0.1:8000`，區域網路與網際網路都連不到。只有登入你 Tailscale 帳號、並經過核准的裝置連得到。
+不搬到雲端，也可以讓 Mac 一直開著，再從手機或其他電腦透過 Tailscale 連到這台 Mac 上的 CMS。網域在 Cloudflare 時，也可以改用第 17 節的 Cloudflare Tunnel，寫作的裝置不用安裝 app。CMS 仍只監聽 `127.0.0.1:8000`，區域網路與網際網路都連不到。只有登入你 Tailscale 帳號、並經過核准的裝置連得到。
 
 這一節的做法還沒有在真的 Mac 上實測過。
 
@@ -374,6 +374,109 @@ CMS 一直開著時，`start.sh` 很久才執行一次，到期的清理與啟�
 ### 16.6 之後要搬到雲端時
 
 照第 13 節選一種雲端做法。改用 [`cloud-tailscale.md`](cloud-tailscale.md) 時，Tailscale 的裝置核准可以沿用，policy 要加上主機與 CI 的 tag。
+
+## 17. （選用）Mac 常開，經 Cloudflare Tunnel 從外面寫作
+
+和第 16 節一樣讓 Mac 常開，但改用 `https://cms.<網域>` 連線，由 Cloudflare Access 以 GitHub 帳號登入。寫作的裝置只需要瀏覽器。網域要先在 Cloudflare。作者 2027-01-02 起使用這種做法，已在 macOS 14 上實測登入、更新網站、備份與重新開機。
+
+PostgreSQL 留在 Docker，CMS 與 `cloudflared` 直接跑在 macOS，登入 Mac 後由 `launchd` 啟動。
+
+### 17.1 設定 Cloudflare
+
+照 [`cloud-ec2.md`](cloud-ec2.md) 第 2 節建立 Access 應用程式、tunnel 與 zone 設定。Service URL 一樣是 `http://127.0.0.1:8000`。複製 AUD tag 與 tunnel token，不需要 SSM。
+
+同一個 tunnel 同時只在一台機器上執行。兩台都連上時，Cloudflare 會把請求分給兩邊的 CMS，資料會分歧。
+
+### 17.2 設定 `.env`
+
+在 `backend/.env` 加入以下設定。`CMS_ENV` 保持 `local`。
+
+```dotenv
+ALLOWED_HOSTS=127.0.0.1,localhost,cms.<網域>
+CMS_ORIGIN=https://cms.<網域>
+COOKIE_SECURE=1
+CLOUDFLARE_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com
+CLOUDFLARE_ACCESS_AUD=<AUD tag>
+CLOUDFLARE_ACCESS_EMAILS=<你的 email>
+```
+
+之後在 Mac 本機也用 `https://cms.<網域>/admin/`。`http://127.0.0.1:8000/admin/` 沒有 Access 的 JWT，會回 403。
+
+### 17.3 安裝 `cloudflared` 並存放 token
+
+從 [cloudflared 的 Releases](https://github.com/cloudflare/cloudflared/releases) 下載 macOS 版（Apple 晶片選 `darwin-arm64`），解壓縮後把執行檔放到 `~/.local/bin/`。Release 說明裡的 SHA256 是解壓縮後執行檔的值，不是 `.tgz` 的。
+
+```sh
+mkdir -p ~/Library/Application\ Support/blog-cms && chmod 700 ~/Library/Application\ Support/blog-cms
+cd ~/Library/Application\ Support/blog-cms
+(umask 077; pbpaste > tunnel-token)   # 先複製 token
+```
+
+### 17.4 建立啟動腳本
+
+在同一個資料夾建立兩個檔案，路徑換成自己的，再執行 `chmod 700 *.sh`。`docker` 不在這些目錄時，把 `which docker` 顯示的目錄加進 `PATH`。
+
+`start-cms.sh`：
+
+```sh
+#!/bin/bash
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+docker info >/dev/null 2>&1 || open -g -a Docker
+for _ in $(seq 150); do docker info >/dev/null 2>&1 && break; sleep 2; done
+docker info >/dev/null 2>&1 || { echo "Docker did not start within 5 minutes" >&2; exit 1; }
+export BACKUP_KEEP=
+exec /Users/<你>/personal-blog/backend/scripts/start.sh --log
+```
+
+`BACKUP_KEEP=` 關掉舊備份的清理。macOS 讓 `launchd` 啟動的程式寫入雲端硬碟的資料夾，但不讓它列出內容，所以清理會失敗，備份也跟著被當成失敗。備份資料夾不在雲端硬碟時，可以拿掉這一行。CMS 也可能因此讀不到最近一次備份的時間。
+
+`maintenance.sh`：
+
+```sh
+#!/bin/bash
+export PATH="$HOME/.local/bin:/usr/bin:/bin"
+curl -fsS -m 5 http://127.0.0.1:8000/healthz >/dev/null 2>&1 || exit 0
+cd /Users/<你>/personal-blog/backend && exec uv run --no-sync --env-file .env python -m blog.maintenance
+```
+
+### 17.5 建立 LaunchAgent
+
+在 repo 的 `backend/` 執行以下指令，會在 `~/Library/LaunchAgents/` 寫入三個 plist 並啟動。`cms` 登入時啟動，`cms-maintenance` 每小時清理一次，`cloudflared` 中斷時會自動重新啟動。
+
+```sh
+mkdir -p logs ~/Library/LaunchAgents
+python3 - "$PWD/logs" <<'PY'
+import plistlib, sys
+from pathlib import Path
+
+logs, home = sys.argv[1], Path.home()
+app = home / "Library/Application Support/blog-cms"
+
+def agent(name, args, **options):
+    log = f"{logs}/{name}.log"
+    job = {"Label": f"blog.{name}", "ProgramArguments": [str(a) for a in args], "StandardOutPath": log, "StandardErrorPath": log, **options}
+    (home / f"Library/LaunchAgents/blog.{name}.plist").write_bytes(plistlib.dumps(job))
+
+agent("cms", [app / "start-cms.sh"], RunAtLoad=True)
+agent("cms-maintenance", [app / "maintenance.sh"], StartCalendarInterval={"Minute": 0})
+agent("cloudflared", [home / ".local/bin/cloudflared", "tunnel", "--no-autoupdate", "run", "--token-file", app / "tunnel-token"],
+      RunAtLoad=True, KeepAlive=True)
+PY
+for name in cms cms-maintenance cloudflared; do
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/blog.$name.plist
+done
+```
+
+開啟 `https://cms.<網域>/admin/`，用 GitHub 登入後應該直接看到文章列表。
+
+### 17.6 日常使用
+
+- **電源**。照第 16.1 節讓 Mac 不睡眠。重新開機後要登入 Mac，CMS 才會啟動，約需要幾分鐘。
+- **重新啟動 CMS**。執行 `launchctl kickstart -k gui/$(id -u)/blog.cms`。更新程式碼時，先照第 9 節更新套件與建置。
+- **查 log**。`backend/logs/` 的 `cms.log` 與 `cloudflared.log`。
+- **更新 `cloudflared`**。它不會自動更新。換掉執行檔後執行 `launchctl kickstart -k gui/$(id -u)/blog.cloudflared`。
+- **裝置遺失**。見 [`cloud-ec2.md`](cloud-ec2.md) 第 10 節。
+- **停用**。對三個名稱執行 `launchctl bootout gui/$(id -u)/blog.<名稱>`，再刪除對應的 plist。
 
 ## 本機與雲端共用程式
 

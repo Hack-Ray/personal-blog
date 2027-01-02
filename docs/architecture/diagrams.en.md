@@ -8,7 +8,7 @@ The author writes in the CMS. Publishing exports the articles to a private GitHu
 
 ```mermaid
 flowchart LR
-  subgraph cms["CMS (author: container on AWS EC2; default for forks: your own computer)"]
+  subgraph cms["CMS (default: your own computer; optional: a cloud container)"]
     SPA["CMS SPA<br/>cms/ (React)<br/>/admin"]
     API["FastAPI backend<br/>backend/blog/"]
     PG[("PostgreSQL 16<br/>articles, versions, images, releases")]

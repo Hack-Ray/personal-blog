@@ -8,13 +8,13 @@ CMS 透過 GitHub Git Data API 寫入內容 repo，以 PAT 或 GitHub App 認證
 
 ## 1. 概觀
 
-這個專案由五個部分組成。作者在 CMS 寫文章，資料存在 PostgreSQL。作者的 CMS 跑在 AWS EC2 的容器裡，經 Cloudflare Tunnel 與 Access 連線（`docs/cloud-ec2.md`）；fork 預設在自己的電腦上執行（`docs/local-setup.md`），也可以照 `docs/cloud-tailscale.md` 放到雲端。按「更新網站」時，後端把所有已發布內容匯出成一份 JSON Snapshot，經 GitHub API 寫進 private 內容 repo `Hack-Ray/personal-blog-content`，再呼叫 GitHub Actions 的 `deploy.yml`。workflow 把這份 Snapshot 交給 Next.js 建置成純靜態網站，部署到 GitHub Pages。
+這個專案由五個部分組成。作者在 CMS 寫文章，資料存在 PostgreSQL。CMS 預設在自己的電腦上執行（`docs/local-setup.md`）。作者的 CMS 在自己的 Mac 上，經 Cloudflare Tunnel 與 Access 連線（同文件第 17 節）；fork 也可以照 `docs/cloud-ec2.md` 或 `docs/cloud-tailscale.md` 放到雲端。按「更新網站」時，後端把所有已發布內容匯出成一份 JSON Snapshot，經 GitHub API 寫進 private 內容 repo `Hack-Ray/personal-blog-content`，再呼叫 GitHub Actions 的 `deploy.yml`。workflow 把這份 Snapshot 交給 Next.js 建置成純靜態網站，部署到 GitHub Pages。
 
 公開網站在執行期不依賴後端或資料庫。後端只在作者寫作與發布時需要開著。兩邊唯一的介面是內容 repo 裡的 Snapshot 檔案，格式寫在 `backend/blog/snapshot.schema.json`，後端匯出時依它檢查，公開網站由 `frontend/src/content/parse.ts` 讀取並驗證。
 
 ```mermaid
 flowchart LR
-  subgraph cms["CMS（作者：AWS EC2 容器；fork 預設：自己的電腦）"]
+  subgraph cms["CMS（預設：自己的電腦；可選：雲端容器）"]
     SPA["CMS SPA<br/>cms/ (React)<br/>/admin"]
     API["FastAPI 後端<br/>backend/blog/"]
     PG[("PostgreSQL 16<br/>文章、版本、圖片、發布紀錄")]
@@ -439,7 +439,7 @@ backend/
                     test-cloud-deploy.py（以上腳本的測試）
   tests/            每個模組一個測試檔，conftest.py 需要 TEST_DATABASE_URL
   compose.yaml      本機 Postgres 16
-infra/aws/cms-ec2.yaml  作者雲端 CMS 的 CloudFormation template（EC2、S3、IAM、OIDC）
+infra/aws/cms-ec2.yaml  EC2 雲端 CMS 的 CloudFormation template（EC2、S3、IAM、OIDC）
 cms/src/
   main.tsx          hash router、登入閘門
   api.ts            fetch 包裝與 wire type

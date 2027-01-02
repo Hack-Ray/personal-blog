@@ -59,7 +59,7 @@
 
 ### 合理推論
 
-- 「Snapshot 是唯一介面」看起來是為了讓 CMS 的位置不影響公開網站的建置路徑。2026-10-31 作者把 CMS 從本機搬到 EC2 時，`deploy.yml` 讀內容 repo 的方式沒有因此改變，與這個推論一致。
+- 「Snapshot 是唯一介面」看起來是為了讓 CMS 的位置不影響公開網站的建置路徑。2026-10-31 作者把 CMS 從本機搬到 EC2 時，`deploy.yml` 讀內容 repo 的方式沒有因此改變，與這個推論一致。2027-01-02 搬回本機時也一樣。
 - README 的「the whole frontend could be replaced without touching the content.」是對外說法，與 PUB-001 一致，不是獨立證據。
 
 ### 其他可能的解釋
@@ -72,12 +72,12 @@
 
 ---
 
-## 3. CMS（FastAPI + PostgreSQL + React SPA）的位置：作者在 EC2，fork 可選本機或 Tailscale
+## 3. CMS（FastAPI + PostgreSQL + React SPA）的位置：預設在自己的電腦，可選 EC2 或 Tailscale
 
 ### 找到的證據
 
 - [Direct] 學習目標。baseline 1.1「透過自建 CMS／後端實際練習 FastAPI、資料模型、系統設計及可靠性設計」。
-- [Direct] 位置由部署者決定。PUB-001：「CMS 與 PostgreSQL 放在哪裡由部署者決定：作者的 CMS 在 AWS EC2（BE-027），fork 預設在自己的電腦，也可以放在 Tailscale 主機（BE-020）。」
+- [Direct] 位置由部署者決定。PUB-001：「CMS 與 PostgreSQL 放在哪裡由部署者決定：作者的 CMS 在自己的 Mac（BE-032），fork 預設也在自己的電腦，也可以放在 EC2（BE-027）或 Tailscale 主機（BE-020）。」
 - [Direct] 本機 CMS 不常駐。PUB-005：「本機 CMS 只在寫作時啟動，所以由 `start.sh` 在啟動時執行一次（使用者 2026-10-20 確認）。」
 - [Direct] 一份程式碼加 `.env`。old backlog:27「不開長期獨立的雲端分支。分支一分開，每個修正都要做兩次，CI 與部署也都綁在 `main`。」old backlog:29「只有真的不同的地方才放進 `.env`，集中在一個設定模組讀取與檢查（A23）」。已寫入 BE-021。
 - [Direct] `cms-v*` tag。BE-021：「合併到 `main` 只部署公開網站，不更新雲端 CMS。」推送 tag 時才部署 CMS。
@@ -91,7 +91,7 @@
 - [Direct] BE-026（Confirmed 2026-10-29）：作者的 CMS 經 Cloudflare Tunnel 放在 `cms.<網域>`，「不只 tailnet 裡的裝置連得到，所以 BE-020 以核准裝置當第一道驗證的做法不適用」。決定由 Cloudflare Access 以 GitHub 登入，CMS 每個請求驗證 Access 的 JWT，不接受密碼。否決的做法是「用 JWT 換 CMS 自己的 session cookie」與「信任 Access 而不驗證 JWT。tunnel 或 policy 設錯一次，CMS 就直接公開。」
 - [Direct] 離開 Tailscale 的理由，作者 2026-11-01 確認：「手機要能用，而且網域已經在 Cloudflare」。已寫入 BE-026 的 Context。網域在 2026-10-26 改由 Cloudflare 管 DNS 與 CDN（81e720d），兩天後 backlog 改成 EC2 ＋ Cloudflare Tunnel，取代 Tailscale（2b4d474）。
 - [Direct] 兩種雲端做法並存：BE-026「只用 Tailscale 存取的部署以 BE-020 為準，使用密碼登入」；`cms-deploy.yml` 沒有設定 `CMS_DEPLOY_VIA` 時走 Tailscale。
-- [Direct] 2026-10-31 依 `docs/cloud-ec2.md` 完成搬遷，作者的本機 CMS 停用（`docs/maintainer-notes.md`）。
+- [Direct] 作者 2026-10-31 依 `docs/cloud-ec2.md` 把 CMS 搬到 EC2，2027-01-02 搬回自己的 Mac（BE-032）。理由是有了 Cloudflare Tunnel，CMS 在本機也能從外面改文章。
 
 ### 合理推論
 
@@ -237,7 +237,7 @@
 - [Direct] git 模式（BE-028 已移除）：PR #28 加入 `ls-remote` 防護。`backend/blog/release.py` 的錯誤訊息「another CMS may be in use」。`docs/local-setup.md` §12「同一時間只用一個 CMS」。
 - [Direct] API 模式：BE-022「API 模式以 parent 比對遠端 HEAD，其他 writer 改變 HEAD 時拒絕覆蓋」。這是 old backlog A5（「parent 必須是目前的 HEAD」）的做法。
 - [Direct] `release.py` 的 advisory lock：`exclusive()` 的註解「Lets one release or retry run at a time.」
-- [Direct] 作者的本機 CMS 在 2026-10-31 搬到 EC2 後停用（`docs/maintainer-notes.md`）。
+- [Direct] 作者只用一個 CMS：2026-10-31 搬到 EC2 時停用本機的，2027-01-02 搬回時停用 EC2 的（`docs/maintainer-notes.md`）。
 
 ### 合理推論
 
@@ -321,7 +321,7 @@
 ### 不知道的事
 
 - 沒有用真實的 Cloudflare 或 Google 帳號驗證過 API 回應；實作依官方文件，測試用本機假伺服器。
-- 作者的 CMS 現在常駐 EC2，是否改成定期同步，沒有決定。
+- 作者的 CMS 在 Mac 上常駐，是否改成定期同步，沒有決定。
 
 ---
 
@@ -332,7 +332,7 @@
 ### Confirmed：使用者明確選定
 
 - baseline 0 定義「已確認」為「使用者已明確選定的業務規則或架構方向」。baseline 的需求來自 2026-10-11 前的共同設計討論。
-- 清單：ART-009..021；PUB-001..006、PUB-008..010；BE-012..015、BE-017..027；FE-004..023；old backlog 標「2026-10-22 作者決定」的項目（Tailscale、一份程式碼加 `.env`、`cms-v*` tag、不允許原始 HTML，已寫入 BE-020、BE-021、FE-013）。BE-026、BE-027 是搬到 EC2 與 Cloudflare Access 的決定。
+- 清單：ART-009..021；PUB-001..006、PUB-008..010；BE-012..015、BE-017..027；FE-004..023；old backlog 標「2026-10-22 作者決定」的項目（Tailscale、一份程式碼加 `.env`、`cms-v*` tag、不允許原始 HTML，已寫入 BE-020、BE-021、FE-013）。BE-026、BE-027 是搬到 EC2 與 Cloudflare Access 的決定，BE-032 是搬回 Mac 的決定。
 
 ### Accepted (delegated)：作者授權採用助理建議
 
@@ -382,7 +382,7 @@
 - 文章不允許原始 HTML，網址走白名單；新語法以專用 Markdown 加入（FE-013、FE-023）。
 - 一份程式碼加 `.env`，不開長期雲端分支；`cms-v*` tag 才部署 CMS（BE-021）。
 - Cloudflare Access 模式下 CMS 自己驗證每個請求的 JWT，主機不留繞過 Cloudflare 的入口（BE-026）。
-- Fork 仍可選本機 CMS、Tailscale 與密碼登入；作者的 EC2 做法是另一個選項，不是唯一做法（BE-020、BE-022、BE-027）。
+- CMS 的位置與登入方式都可以選：本機、EC2 或 Tailscale，密碼或 Cloudflare Access（BE-020、BE-026、BE-027、BE-032）。
 
 ### Change（delegated，可以提出修改）
 
@@ -403,4 +403,4 @@
 - Cloudflare Access 的 session 撤銷只在 Cloudflare 生效。主機若多了繞過 tunnel 的入口（例如開了 inbound 規則），撤銷就失效（BE-026）。
 - preview renderer 與網站 renderer 是兩份程式碼，只改一份會造成預覽與上線結果不同（FE-012）。
 - Personal token 有到期日。用 `CONTENT_REPO_TOKEN` 或 `CMS_GITHUB_TOKEN` 的部署失敗時先查它（PUB-008）。作者用 GitHub App，沒有到期日，失敗時先查 App 的安裝與私鑰（`docs/maintainer-notes.md`）。
-- 作者的資料庫在 EC2 主機的磁碟上，主機被取代時資料不會跟過去（BE-027）；還原靠 S3 上的備份。
+- 作者的資料庫在 Mac 的 Docker volume 裡（BE-032）；Mac 遺失或損壞時，還原靠同步到 Google Drive 的備份。EC2 做法的資料庫在主機磁碟上，主機被取代時資料不會跟過去（BE-027）。
