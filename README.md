@@ -7,9 +7,9 @@
 
 [繁體中文](#繁體中文) · [English](#english)
 
-自架的部落格系統：在自己的 CMS 寫作，公開網站是部署在 GitHub Pages 的靜態網站。CMS 預設跑在自己的電腦上，也可以放到雲端主機：作者的 CMS 在 AWS EC2，經 Cloudflare Access 登入（[`docs/cloud-ec2.md`](docs/cloud-ec2.md)），fork 另外可選 Tailscale（[`docs/cloud-tailscale.md`](docs/cloud-tailscale.md)）。Fork 之後不需要改程式，照 [`docs/fork-and-deploy.md`](docs/fork-and-deploy.md) 設定就能架出自己的部落格。
+自架的部落格系統：在自己的 CMS 寫作，公開網站是部署在 GitHub Pages 的靜態網站。CMS 預設跑在自己的電腦上，也可以放到雲端主機：AWS EC2 與 Cloudflare（[`docs/cloud-ec2.md`](docs/cloud-ec2.md)）或 Tailscale（[`docs/cloud-tailscale.md`](docs/cloud-tailscale.md)）。作者的 CMS 在自己的 Mac 上，經 Cloudflare Tunnel 從外面連線（[`docs/local-setup.md`](docs/local-setup.md) 第 17 節）。Fork 之後不需要改程式，照 [`docs/fork-and-deploy.md`](docs/fork-and-deploy.md) 設定就能架出自己的部落格。
 
-A self-hosted blog: you write in your own CMS, and the public site is a static site on GitHub Pages. The CMS runs on your computer by default and can move to a cloud host; the author's runs on AWS EC2 behind Cloudflare Access. A fork needs no code changes; [`docs/fork-and-deploy.md`](docs/fork-and-deploy.md) (in Traditional Chinese) walks from the fork to the first published article.
+A self-hosted blog: you write in your own CMS, and the public site is a static site on GitHub Pages. The CMS runs on your computer by default and can move to a cloud host; the author's runs on a Mac, reached through Cloudflare Tunnel and Access. A fork needs no code changes; [`docs/fork-and-deploy.md`](docs/fork-and-deploy.md) (in Traditional Chinese) walks from the fork to the first published article.
 
 範例 / Example: <https://hackray.dev/>
 
@@ -166,7 +166,7 @@ Fork 後不需要改程式，只要設定以下項目（從 Fork 到發布第一
 | repo 的 Actions variable `FEEDBACK_REPO`（選用） | 文章底部「到 GitHub 回報」連結開 issue 的 repo；預設是這個 fork，但要是公開的而且開啟了 Issues |
 | `backend/.env` 的 `DEPLOY_REPO` | 你的 fork，例如 `you/personal-blog` |
 
-預設做法是 CMS 跑在本機，網站部署到 GitHub Pages。API 發布與 GitHub App 認證見 [`docs/portable-cms.md`](docs/portable-cms.md)。把 CMS 放到雲端見 [`docs/cloud-ec2.md`](docs/cloud-ec2.md)（作者使用的 EC2 與 Cloudflare）或 [`docs/cloud-tailscale.md`](docs/cloud-tailscale.md)，兩者共用的部署參考是 [`docs/cms-deployment.md`](docs/cms-deployment.md)。
+預設做法是 CMS 跑在本機，網站部署到 GitHub Pages。API 發布與 GitHub App 認證見 [`docs/portable-cms.md`](docs/portable-cms.md)。把 CMS 放到雲端見 [`docs/cloud-ec2.md`](docs/cloud-ec2.md)（EC2 與 Cloudflare）或 [`docs/cloud-tailscale.md`](docs/cloud-tailscale.md)，兩者共用的部署參考是 [`docs/cms-deployment.md`](docs/cms-deployment.md)。
 
 網站名稱、簡介、關於頁與頁尾在 CMS 的「網站與關於」頁編輯，第一次發布前請換掉預設的 `Your Name`。網站圖示與預設分享圖由 `frontend/public/icon.svg` 產生：換掉這個檔案，在 `frontend/` 執行 `npm run icons`，再 commit 產生的圖檔。
 
@@ -381,7 +381,7 @@ A fork needs no code changes, only these settings ([`docs/fork-and-deploy.md`](d
 | Actions variable `FEEDBACK_REPO` (optional) | The repository where the report-a-mistake link under each article opens an issue; defaults to this fork if it is public and has Issues on |
 | `DEPLOY_REPO` in `backend/.env` | Your fork, e.g. `you/personal-blog` |
 
-The default setup runs the CMS locally and deploys the public site to GitHub Pages. See [`docs/portable-cms.md`](docs/portable-cms.md) for API publishing and GitHub App authentication. To run the CMS on a cloud host, see [`docs/cloud-ec2.md`](docs/cloud-ec2.md) (the author's EC2 and Cloudflare setup) or [`docs/cloud-tailscale.md`](docs/cloud-tailscale.md); [`docs/cms-deployment.md`](docs/cms-deployment.md) covers what both share.
+The default setup runs the CMS locally and deploys the public site to GitHub Pages. See [`docs/portable-cms.md`](docs/portable-cms.md) for API publishing and GitHub App authentication. To run the CMS on a cloud host, see [`docs/cloud-ec2.md`](docs/cloud-ec2.md) (EC2 and Cloudflare) or [`docs/cloud-tailscale.md`](docs/cloud-tailscale.md); [`docs/cms-deployment.md`](docs/cms-deployment.md) covers what both share.
 
 The site name, description, About page and footer are edited in the CMS on the "網站與關於" (Site and About) page. Replace the placeholder `Your Name` before the first release. The site icon and the default share image come from `frontend/public/icon.svg`: replace that file, run `npm run icons` in `frontend/`, and commit the images it writes.
 

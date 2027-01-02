@@ -2,7 +2,7 @@
 
 這份文件帶你從 Fork 開始，到在自己的 GitHub Pages 上發布第一篇文章。全程不需要改程式，也不需要原作者的任何帳號或資源。
 
-這份文件寫最簡單的做法：CMS 與資料庫跑在自己的電腦上，用 personal token 透過 GitHub API 發布，公開網站由 GitHub Actions 部署到 GitHub Pages。作者一開始也是這樣做，之後把 CMS 搬到 AWS EC2（[`cloud-ec2.md`](cloud-ec2.md)）。把 CMS 放到雲端的做法見 [`local-setup.md`](./local-setup.md) 第 13 節；改用 GitHub App 見 [`portable-cms.md`](portable-cms.md)。`frontend/` 建置出來的 `out/` 是純靜態檔案，任何靜態主機都能提供，這份文件不涵蓋其他主機。
+這份文件寫最簡單的做法：CMS 與資料庫跑在自己的電腦上，用 personal token 透過 GitHub API 發布，公開網站由 GitHub Actions 部署到 GitHub Pages。作者也把 CMS 跑在自己的電腦上，另外用 Cloudflare Tunnel 從外面連線（[`local-setup.md`](./local-setup.md) 第 17 節）。把 CMS 放到雲端的做法見 [`local-setup.md`](./local-setup.md) 第 13 節；改用 GitHub App 見 [`portable-cms.md`](portable-cms.md)。`frontend/` 建置出來的 `out/` 是純靜態檔案，任何靜態主機都能提供，這份文件不涵蓋其他主機。
 
 以下的 `<你的帳號>` 換成你的 GitHub 帳號。每一步都列出要做什麼、做完應該看到什麼、失敗時怎麼查。
 

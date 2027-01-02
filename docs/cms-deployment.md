@@ -4,7 +4,7 @@ CMS 可以放到一台有 Docker 的 Linux x86-64 主機。有兩種做法，主
 
 | 做法 | `CMS_DEPLOY_VIA` | 登入 | 文件 |
 | --- | --- | --- | --- |
-| AWS EC2，經 Cloudflare Tunnel 與 Access 連線，SSM Run Command 部署。作者使用這種做法 | `ssm` | Cloudflare Access（GitHub 帳號） | [`cloud-ec2.md`](cloud-ec2.md) |
+| AWS EC2，經 Cloudflare Tunnel 與 Access 連線，SSM Run Command 部署 | `ssm` | Cloudflare Access（GitHub 帳號） | [`cloud-ec2.md`](cloud-ec2.md) |
 | 任何 Linux 主機，經 Tailscale 連線與部署 | 不設定或 `tailscale` | CMS 的密碼 | [`cloud-tailscale.md`](cloud-tailscale.md) |
 
 這份文件寫兩種做法共用的部分。主機的準備、連線與排程寫在各自的文件。Workflow 在標準 Ubuntu runner 建置 amd64 image，尚未提供 ARM64 跨架構建置。本機的 CMS 仍使用 `backend/scripts/start.sh`（[`local-setup.md`](local-setup.md)）。兩邊使用同一份程式與資料格式，設定寫在各自的環境檔案。

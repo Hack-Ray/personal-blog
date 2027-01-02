@@ -267,7 +267,7 @@
   - 不開長期的雲端分支。能用同一種做法同時適用本機與雲端的，就不做成選項，例如定期維護是同一個指令 `python -m blog.maintenance`（PUB-005）。
   - 只有真的不同的設定放進 `.env`，由 `backend/blog/config.py` 啟動時一次讀取並檢查。`CMS_ENV=local|cloud` 只決定預設值，每一項都能個別覆寫。
   - 合併到 `main` 只部署公開網站，不更新雲端 CMS。推送 `cms-v*` tag 時才部署 CMS：先跑 `ci.yml` 與 `cms-image.yml`（image 的 migration、備份還原與 `/healthz` 檢查），兩者都通過才建置並發布 image，再在主機上備份、執行 migration、啟動新容器並檢查 `/healthz`。workflow 經 Tailscale（預設，BE-020）或 AWS SSM（`CMS_DEPLOY_VIA=ssm`，BE-027）連到主機，主機不開進站連接埠。
-- **Consequences**：fork 這個專案的人可以自己選本機或雲端。`cms-v*` 的部署 workflow 是 `.github/workflows/cms-deploy.yml`，預設停用，repo variable `CMS_DEPLOY_ENABLED=true` 才會執行。作者的運算服務見 BE-027。步驟見 [`cms-deployment.md`](../cms-deployment.md)。
+- **Consequences**：fork 這個專案的人可以自己選本機或雲端。`cms-v*` 的部署 workflow 是 `.github/workflows/cms-deploy.yml`，預設停用，repo variable `CMS_DEPLOY_ENABLED=true` 才會執行。EC2 做法見 BE-027。步驟見 [`cms-deployment.md`](../cms-deployment.md)。
 
 ### BE-022：本機與雲端共用發布流程
 
@@ -318,10 +318,10 @@
   - CMS 關閉時，對備份的 process group 送 SIGTERM。`stop_cms` 等 CMS 程序結束而不只等 port 關閉，所以先停 CMS 的 `restore.sh` 不會與排程備份的清理同時進行。強制結束 CMS 時沒有這個保證，正在跑的備份會自己跑完。
 - **Consequences**：CMS 關著時沒有每日備份；資料只在 CMS 開著時改變，所以沒有遺漏。直接執行 `uvicorn` 而不經 `start.sh` 時，第一份排程備份在啟動滿一個間隔後才出現。
 
-### BE-026：經公開網址連線的雲端 CMS 以 Cloudflare Access 登入
+### BE-026：經公開網址連線的 CMS 以 Cloudflare Access 登入
 
 - **Status**：Confirmed（使用者 2026-10-29 決定）
-- **Context**：作者的雲端 CMS 不用 Tailscale，改經 Cloudflare Tunnel 對外，放在 `cms.<網域>`。理由（作者 2026-11-01 確認）：手機要能用，而且網域已經在 Cloudflare。這樣不只 tailnet 裡的裝置連得到，所以 BE-020 以核准裝置當第一道驗證的做法不適用。CMS 自己只有一組密碼。
+- **Context**：作者的 CMS 不用 Tailscale，改經 Cloudflare Tunnel 對外，放在 `cms.<網域>`。理由（作者 2026-11-01 確認）：手機要能用，而且網域已經在 Cloudflare。這樣不只 tailnet 裡的裝置連得到，所以 BE-020 以核准裝置當第一道驗證的做法不適用。CMS 自己只有一組密碼。
 - **Decision**：
   - Cloudflare Access 擋在 `cms.<網域>` 前面，以 GitHub 為登入方式，session 24 小時，policy 只允許作者的 email。
   - 設定 `CLOUDFLARE_ACCESS_TEAM_DOMAIN`、`CLOUDFLARE_ACCESS_AUD` 與 `CLOUDFLARE_ACCESS_EMAILS` 時，CMS 不接受密碼登入。三個要一起設定，否則 CMS 不啟動。沒有設定時，密碼與 session cookie 的行為完全不變。
@@ -335,10 +335,10 @@
   - 信任 Access 而不驗證 JWT。tunnel 或 policy 設錯一次，CMS 就直接公開。
 - **Scope**：只用 Tailscale 存取的部署以 BE-020 為準，使用密碼登入。
 
-### BE-027：作者的雲端 CMS 放在 EC2，經 SSM 部署
+### BE-027：EC2 雲端 CMS 經 SSM 部署
 
-- **Status**：Confirmed（使用者 2026-10-29 決定）
-- **Context**：BE-021 讓 CMS 可以部署到雲端主機，運算服務由部署者選擇。作者的 CMS 放在 AWS；fork 的人預設在自己的電腦執行 CMS。
+- **Status**：Confirmed（使用者 2026-10-29 決定）。作者 2027-01-02 起改用 BE-032，這是 fork 可選的做法
+- **Context**：BE-021 讓 CMS 可以部署到雲端主機，運算服務由部署者選擇。這是放在 AWS 的做法；fork 的人預設在自己的電腦執行 CMS。
 - **Decision**：
   - 單台 EC2（x86-64、Amazon Linux 2023）執行 CMS、PostgreSQL 與 `cloudflared` 三個容器。主機沒有進站規則，也沒有 SSH 金鑰，管理用 SSM Session Manager。
   - 作者經 Cloudflare Tunnel 連到 `cms.<網域>`，登入方式見 BE-026。
@@ -389,3 +389,14 @@
 - **Status**：Confirmed（使用者 2026-12-23 授權依 issue #148 的 B97 實作）
 - **Decision**：`#/review` 以月或季顯示第一次發布的文章、頁面瀏覽、搜尋點擊與熱門頁面，並和上一期比較。`GET /api/review` 只讀資料庫，流量沿用 BE-024 存下的每日資料，不新增資料表。期間的起訖由瀏覽器帶時區送出，所以文章算在作者所在時區的月份。
 - **Consequences**：已刪除的文章不算。流量是 UTC 日、搜尋是太平洋時間日，月初與月底的一天可能和作者的日期差幾小時。
+
+### BE-032：作者的 CMS 在自己的 Mac，經 Cloudflare Tunnel 連線
+
+- **Status**：Confirmed（使用者 2027-01-02 決定）
+- **Context**：作者要能從外面改文章。原本為此把 CMS 放在 EC2（BE-027），但讓它可以從外面連到的是 Cloudflare Tunnel，不是雲端主機。Tunnel 接到本機也有同樣的效果。
+- **Decision**：
+  - PostgreSQL 在 Docker，CMS 用 `start.sh`、`cloudflared` 用官方執行檔，兩者直接跑在 macOS，登入後由 `launchd` 啟動。CMS 保持 `CMS_ENV=local`。
+  - 網址、tunnel 與登入方式不變（BE-026）。CMS 只監聽 `127.0.0.1:8000`，沒有 Access JWT 的請求一律回 403，從 Mac 本機連也一樣。
+  - 雲端部署停用（`CMS_DEPLOY_ENABLED=false`）。EC2 做法的程式與文件保留給 fork。
+- **Consequences**：Mac 睡眠、關機或重新開機後還沒登入時，CMS 連不到；公開網站不受影響。備份沿用本機的每日備份（BE-025），寫到同步到雲端硬碟的資料夾。步驟見 [`local-setup.md`](../local-setup.md) 第 17 節。
+- **Rejected**：CMS 與 `cloudflared` 也放進 Docker。Mac 的容器跑在虛擬機裡，`127.0.0.1` 不是 Mac 本身，tunnel 與資料庫的連線設定都要改，`start.sh` 的備份與更新流程也要另做一套。

@@ -2,7 +2,7 @@
 
 這是 fork 可以選的雲端做法。CMS 放在一台有 Docker 的 Linux x86-64 主機，主機不對網際網路開任何連接埠，作者的裝置與 GitHub Actions 都經 Tailscale 連線。CMS 仍用自己的密碼登入。決策紀錄見 Addendum 03 BE-020、BE-021。
 
-作者自己的 CMS 改用 EC2 與 Cloudflare，見 [`cloud-ec2.md`](cloud-ec2.md)。兩種做法共用的部分（GitHub environment 與 tag ruleset、部署腳本的步驟、容器限制、CloudWatch Logs、RDS、還原、驗證腳本）見 [`cms-deployment.md`](cms-deployment.md)。這份文件只寫 Tailscale 做法自己的步驟。`cms-production` environment 沒有設 `CMS_DEPLOY_VIA`，或設成 `tailscale` 時，`cms-deploy.yml` 走這份流程。
+另一種雲端做法是 EC2 與 Cloudflare，見 [`cloud-ec2.md`](cloud-ec2.md)。兩種做法共用的部分（GitHub environment 與 tag ruleset、部署腳本的步驟、容器限制、CloudWatch Logs、RDS、還原、驗證腳本）見 [`cms-deployment.md`](cms-deployment.md)。這份文件只寫 Tailscale 做法自己的步驟。`cms-production` environment 沒有設 `CMS_DEPLOY_VIA`，或設成 `tailscale` 時，`cms-deploy.yml` 走這份流程。
 
 ## 1. 先設定誰可以連到主機
 

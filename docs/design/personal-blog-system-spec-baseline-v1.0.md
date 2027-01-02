@@ -76,7 +76,7 @@
 
 - GitHub Actions 不連 FastAPI 或 PostgreSQL，只讀內容 repo 的 Snapshot（PUB-001、PUB-002）。
 - CMS 介面由 FastAPI 在 `/admin/` 提供，與 API 同源（BE-006）。
-- 作者的 CMS 跑在 AWS EC2，經 Cloudflare Tunnel 與 Access 連線（BE-026、BE-027）。Fork 預設在自己的電腦執行，也可以放在 Tailscale 主機（BE-020、BE-021）。
+- 作者的 CMS 跑在自己的 Mac，經 Cloudflare Tunnel 與 Access 連線（BE-026、BE-032）。Fork 預設在自己的電腦執行，也可以放在 EC2（BE-027）或 Tailscale 主機（BE-020、BE-021）。
 
 ### 2.2 前端與公開網站（已確認）
 

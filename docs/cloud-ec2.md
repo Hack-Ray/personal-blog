@@ -1,6 +1,6 @@
 # 雲端 CMS：AWS EC2 與 Cloudflare
 
-作者的 CMS 用這份流程跑在 AWS EC2。作者經 Cloudflare Tunnel 連到 `cms.<網域>`，由 Cloudflare Access 以 GitHub 帳號登入，CMS 本身沒有密碼。GitHub Actions 經 AWS SSM Run Command 部署。主機不開任何進站連接埠，也不需要 SSH 金鑰。決策紀錄見 Addendum 03 BE-026、BE-027。
+這份流程把 CMS 放在 AWS EC2。作者從 2026-10-31 到 2027-01-02 使用這種做法，之後把 CMS 搬回自己的 Mac（[`local-setup.md`](local-setup.md) 第 17 節）。登入時經 Cloudflare Tunnel 連到 `cms.<網域>`，由 Cloudflare Access 以 GitHub 帳號登入，CMS 本身沒有密碼。GitHub Actions 經 AWS SSM Run Command 部署。主機不開任何進站連接埠，也不需要 SSH 金鑰。決策紀錄見 Addendum 03 BE-026、BE-027。
 
 只有在 `cms-production` environment 設 `CMS_DEPLOY_VIA=ssm` 才使用這份流程。沒有設定時，`cms-deploy.yml` 走 Tailscale，見 [`cloud-tailscale.md`](cloud-tailscale.md)。兩種做法共用的部分（GitHub environment 與 tag ruleset、部署腳本的步驟、容器限制、CloudWatch Logs、還原、驗證腳本）見 [`cms-deployment.md`](cms-deployment.md)。
 
@@ -233,7 +233,7 @@ CMS 從 `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` 取得驗證�
 
 - **回到上一版 CMS。** 推送指向舊 commit 的新 tag，例如 `git tag cms-v1.0.1 <舊 commit>`。只有兩版之間沒有新增 migration 時才能直接這樣做；有新增時，照 [`cms-deployment.md`](cms-deployment.md) 第 5 節的「更新後要退回舊版」先還原資料庫。
 - **改用 Tailscale。** 把 `CMS_DEPLOY_VIA` 刪掉或設成 `tailscale`，並照 [`cloud-tailscale.md`](cloud-tailscale.md) 設定主機與 Tailscale variables。
-- **回到本機。** 在主機執行 `sudo bash /srv/blog/cloud-maintenance.sh backup blog-cms /srv/blog/backups <BackupTarget>`，再停止主機上的 CMS（`sudo docker stop blog-cms`）。用作者自己的帳號從 `<BackupTarget>` 下載這份備份，用本機的 `restore.sh` 還原（[`local-setup.md`](local-setup.md) 第 11 節）。
+- **回到本機。** 先停止主機上的 tunnel（`sudo docker stop blog-cloudflared`），讓備份之後沒有新的寫入，並移走 `/etc/cron.d/blog-cms`。在主機執行 `sudo bash /srv/blog/cloud-maintenance.sh backup blog-cms /srv/blog/backups <BackupTarget>`，再停止主機上的 CMS（`sudo docker stop blog-cms`）。用作者自己的帳號從 `<BackupTarget>` 下載這份備份，用本機的 `restore.sh` 還原（[`local-setup.md`](local-setup.md) 第 11 節）。要保留同一個網址與登入方式，照該文件第 17 節把同一個 tunnel 接到本機。最後把 `CMS_DEPLOY_ENABLED` 設成 `false`。
 - **刪除 stack。** 刪除後主機與資料庫一起消失，S3 bucket 與裡面的備份會保留，要自己刪除。
 
 ## 12. 費用（概估）

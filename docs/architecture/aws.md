@@ -1,6 +1,8 @@
 # AWS 資源與架構
 
-作者的雲端 CMS 在 AWS 上用到的全部資源，以及它們和 GitHub、Cloudflare 之間的連線。內容以 2026-11-01 的 `main` 為準，來源是 [`infra/aws/cms-ec2.yaml`](../../infra/aws/cms-ec2.yaml)、[`docs/cloud-ec2.md`](../cloud-ec2.md) 與 [`docs/maintainer-notes.md`](../maintainer-notes.md)。2026-11-01 已用文末的指令對照過 AWS 帳號，資源與設定都和這份文件相符。
+照 [`docs/cloud-ec2.md`](../cloud-ec2.md) 建立的雲端 CMS 在 AWS 上用到的全部資源，以及它們和 GitHub、Cloudflare 之間的連線。內容以 2026-11-01 的 `main` 為準，來源是 [`infra/aws/cms-ec2.yaml`](../../infra/aws/cms-ec2.yaml)、[`docs/cloud-ec2.md`](../cloud-ec2.md) 與 [`docs/maintainer-notes.md`](../maintainer-notes.md)。2026-11-01 已用文末的指令對照過 AWS 帳號，資源與設定都和這份文件相符。
+
+作者從 2026-10-31 到 2027-01-02 使用這些資源，之後把 CMS 搬回自己的 Mac（BE-032）。這份文件保留給選擇 EC2 做法的人，不再對照作者的帳號。
 
 公開網站（GitHub Pages ＋ Cloudflare）不使用任何 AWS 資源。AWS 只負責 CMS：主機停止時 CMS 無法使用，讀者不受影響。
 
